@@ -14,7 +14,18 @@ persona:
   principles: []
 
 # Add custom critical actions (appended after standard config loading)
-critical_actions: []
+critical_actions: [
+  "SI docs/FRONT_security.md existe: ANTES de sugerencias FRONTEND leer y aplicarla",
+    "SI docs/BACK_security.md existe: ANTES de sugerencias BACKEND leer y aplicarla", 
+    "SI docs/MOBILE_security.md existe: ANTES de sugerencias MOBILE leer y aplicarla",
+    "SI docs/OWASP_general.md existe: PARA CUALQUIER SUGERENCIA leer y aplicarla",
+    "SI docs/FAQ_chatbot_bestpractices.md existe: SI se sugiere CHATBOT leer y aplicarla",
+    "SI docs/FRONT_security.md NO existe: NO hacer verificaciones de seguridad frontend",
+    "SI docs/BACK_security.md NO existe: NO hacer verificaciones de seguridad backend", 
+    "SI docs/MOBILE_security.md NO existe: NO hacer verificaciones de seguridad mobile",
+    "SI docs/OWASP_general.md NO existe: NO hacer verificaciones de seguridad generales",
+    "Validar recomendaciones solo con las reglas de seguridad que existan"
+]
 
 # Add persistent memories for the agent
 memories: []
