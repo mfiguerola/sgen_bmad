@@ -10,6 +10,8 @@ stepsCompleted:
   - step-06-innovation
   - step-07-project-type
   - step-08-scoping
+  - step-09-functional
+  - step-10-nonfunctional
 visionInsights:
   primaryDifferentiator: The GEN methodology itself - an AI-native, Spec-Driven Development (SDD) approach where context and specifications are the source of truth and code is a regenerable byproduct. Sovereign architecture and Sngular's enterprise backing are reinforcements, not the hero.
   audiencePriority: Product decisions optimize for external enterprise buyers (CTO David, VP Sarah). Internal Sngular users (sales, architects) are secondary beneficiaries who leverage the site as a sales-enablement and reference tool; their needs inform content and narrative but do not drive MVP feature scope.
@@ -446,3 +448,153 @@ Explicit no-revival across phases (`12.scope.md §3`, `3.users.md §10`):
 
 - *What if resources are lower than planned?* — The MVP is cuttable by axis: launch first EN + ES and follow with AR fast-follow (at a narrative cost to the enterprise-global positioning). Never cut: API security, GDPR baseline, accessibility baseline. Those are non-negotiable even in a reduced MVP.
 - *Minimum team size*: 1 senior full-stack + 1 part-time DevOps + 1 part-time QA + consulted DPO. Below that, the MVP is not deliverable with the trust guarantees its thesis requires.
+
+## Functional Requirements
+
+These FRs are the **capability contract** for the product. Actors: *Visitor* (any public user), *System* (the platform itself), *Operator* (Sngular DevOps / product team with backend access), *Sngular sales* (internal users demoing the site). All FRs are implementation-agnostic.
+
+### Content Presentation and Wayfinding
+
+- **FR1**: Visitor can access the public homepage in English (default), Spanish, and Arabic (RTL) at locale-specific URLs.
+- **FR2**: Visitor can navigate the homepage through distinct content sections (Hero, What is Gen, Vision, Gen Cycle, FAQ, CTA) in a defined order.
+- **FR3**: Visitor can deep-link to any homepage section via URL anchors that persist across locale switches.
+- **FR4**: Visitor can switch the interface language at any moment preserving scroll context and current section.
+- **FR5**: Visitor can toggle between light and dark visual themes with the choice persisted across sessions on the same browser.
+- **FR6**: Visitor can navigate between homepage and contact page using a persistent header call-to-action.
+- **FR7**: Visitor can return to the top of the page from any scroll position via a persistent back-to-top affordance.
+
+### AI Knowledge Assistant (GENius)
+
+- **FR8**: Visitor can submit natural-language questions to the AI assistant embedded in the homepage FAQ section.
+- **FR9**: Visitor can select a response profile (`technical` or `business`) before submitting a question, influencing the tone and depth of the answer.
+- **FR10**: Visitor can ask questions in any of the three supported languages and receive answers in the same language.
+- **FR11**: Visitor can see the number of questions remaining within the daily allowance before submitting each question.
+- **FR12**: Visitor can submit per-message feedback (positive or negative) on assistant responses.
+- **FR13**: Visitor can view the conversation history within the active session without page reload.
+- **FR14**: System rejects questions outside the scope of Gen methodology / Sngular topics with an honest redirect message pointing to human contact.
+- **FR15**: System detects and neutralizes prompt-injection attempts against the AI assistant before forwarding input to the LLM.
+- **FR16**: System redacts personal data from chat content before persistence.
+- **FR17**: System surfaces a graceful fallback message within 30 seconds when the underlying LLM service is unavailable, without crashing the page.
+- **FR18**: System persists conversations per anonymous client identifier (`clientId`) so a returning visitor on the same browser can continue the context within the allowed retention window.
+
+### Lead Capture (Contact Form)
+
+- **FR19**: Visitor can submit a contact inquiry via a form requiring first name, last name, email, message, and explicit privacy consent.
+- **FR20**: Visitor can optionally add a company name to the contact submission.
+- **FR21**: System automatically captures the visitor's current locale (`en` / `es` / `ar-SA`) and attaches it to the contact submission so sales can reply in the matching language.
+- **FR22**: System blocks contact submissions that fail anti-bot verification (Turnstile challenge + honeypot field).
+- **FR23**: System delivers submitted leads to the configured Sngular sales mailbox and confirms submission to the visitor with a localized success message within 5 seconds.
+- **FR24**: System does not persist contact form data in any first-party database — the lead lives only in the destination mailbox.
+- **FR25**: System surfaces an actionable error state with retry option when contact delivery fails, so the visitor is not left in an undefined state.
+
+### Rate Limiting and Abuse Prevention
+
+- **FR26**: System enforces a per-client daily limit on AI assistant questions and surfaces a clear rate-limit message (with reset time and contact link) when the limit is reached.
+- **FR27**: System enforces per-IP and per-email limits on contact submissions within a rolling time window to prevent spam.
+- **FR28**: System enforces per-IP limits on auxiliary endpoints (translation, feedback, conversation retrieval) to prevent resource exhaustion.
+- **FR29**: System validates the origin of every API request and rejects cross-origin calls from non-authorised domains.
+
+### Trust, Privacy, and Compliance
+
+- **FR30**: Visitor can review and accept / reject cookie categories through a granular consent banner, with no pre-ticked non-essential categories.
+- **FR31**: Visitor can access the Privacy Policy and Terms of Service from every page of the site, in the active locale.
+- **FR32**: Visitor can request data access or erasure via a published contact address, receiving acknowledgement within 48 hours and resolution within 30 days.
+- **FR33**: System displays the Sngular brand attribution on every page, positioning the site as a Sngular sub-brand rather than an independent entity.
+
+### Content Localization
+
+- **FR34**: Operator can publish content updates for each locale independently, without forcing simultaneous translation across all three.
+- **FR35**: System renders Arabic content with correct right-to-left layout, mirrored components, and bidirectional form controls.
+- **FR36**: System serves locale-appropriate metadata (`<title>`, `<meta description>`, `hreflang`, Open Graph) for each URL.
+
+### Discoverability (SEO and AI Visibility)
+
+- **FR37**: System exposes a crawlable sitemap per locale and a permissive `robots.txt` that excludes private API endpoints.
+- **FR38**: System emits structured data (schema.org `Organization`, `WebSite`) on the homepage and semantically marks FAQ content for LLM citation.
+- **FR39**: System returns canonical URLs consistent with the served locale to avoid duplicate-content penalties.
+
+### Observability and Operator Insight
+
+- **FR40**: System records per-conversation aggregate metrics (token usage, cost, latency, feedback counts) so operators can monitor cost and quality over time.
+- **FR41**: System emits structured logs for all API requests sufficient for operators to reconstruct incidents.
+- **FR42**: Operator can review daily AI assistant usage and cost trends via the persisted conversation data.
+
+### Sales Enablement
+
+- **FR43**: Sngular sales can demonstrate the AI assistant live during a call and rely on the same scope-bounded behaviour a prospect would see — no hidden admin mode.
+- **FR44**: Sngular sales can share a localized URL that preserves the prospect's language preference when opened.
+
+## Non-Functional Requirements
+
+### Performance
+
+- **NFR-P1**: Core Web Vitals at "Good" thresholds across all three locales at launch: LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1, INP < 200 ms (`4.technical_stack.md §14`, Step 7).
+- **NFR-P2**: AI assistant first-token latency ≤ 5 s for 90 % of requests; full response latency ≤ 15 s for 95 % of requests under normal Gemini availability.
+- **NFR-P3**: Contact form submission round-trip (submit → localized confirmation toast) ≤ 5 s for 95 % of requests.
+- **NFR-P4**: Graceful fallback message for Gemini outage must render ≤ 30 s from request start (FR17).
+- **NFR-P5**: Lighthouse performance score ≥ 90 on homepage and contact page per locale, verified manually pre-deploy.
+
+### Security
+
+- **NFR-S1**: All secrets (Gemini API key, SES SMTP credentials, Turnstile secret, MongoDB URI) stored exclusively in server-side environment variables; zero client-side exposure (`4.technical_stack.md §9`, `11.security.md`).
+- **NFR-S2**: All public API endpoints enforce input validation via Zod schemas, origin validation, and HTTPS-only transport.
+- **NFR-S3**: `/api/ask-ai` limited to 5 requests / day per `clientId` (IP + User-Agent fallback); `/api/contact` to 3 / 15 min per IP and per email; `/api/translate`, `/api/feedback`, `/api/conversations` to 30 / 15 min per IP (`11.security.md`).
+- **NFR-S4**: Contact form protected by Cloudflare Turnstile + honeypot field; submissions failing either are rejected without SES delivery.
+- **NFR-S5**: Anti-prompt-injection pattern filter applied to all AI assistant inputs before forwarding to Gemini; documented pattern list reviewed after any observed incident.
+- **NFR-S6**: PII redaction pipeline applied to chat content before MongoDB write (emails, phone numbers, names when inferrable).
+- **NFR-S7**: Security response headers applied site-wide: `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(), microphone=(), camera=()`, `Strict-Transport-Security` (`11.security.md`).
+- **NFR-S8**: No sensitive PII stored in the conversation collection; contact form data never persisted in first-party DB (FR24).
+
+### Scalability
+
+- **NFR-SC1**: MVP deploys with Cloud Run `max-instances = 1` due to in-memory rate limiter; this is an intentional ceiling, not a defect.
+- **NFR-SC2**: Architecture supports horizontal scale-out via distributed rate limiter (Cloudflare Rate Limiting rules or GCP Memorystore) as a Phase 2 prerequisite (`12.scope.md §2`, Step 8).
+- **NFR-SC3**: MVP capacity target sufficient for Step 3 traffic thresholds (1,000 visits / month by month 6, ≤ 50 concurrent users peak) without performance degradation beyond 10 % against NFR-P1/P2.
+- **NFR-SC4**: MongoDB sizing supports 6 months of `conversations` at projected volume (estimated 5,000 conversations / month worst case) without archival; automated purge pipeline is Phase 2.
+
+### Accessibility
+
+- **NFR-A1**: WCAG 2.1 Level AA conformance across all three locales at launch (`3.users.md §12`, `7.ux_strategy.md §16`, Step 7).
+- **NFR-A2**: Full keyboard navigation with logical tab-order and visible focus indicator on all interactive elements.
+- **NFR-A3**: Manual screen-reader verification (NVDA on Windows, VoiceOver on macOS / iOS) in EN, ES, and AR before launch and before each major content update.
+- **NFR-A4**: Color contrast AA minimum (4.5:1 for body text, 3:1 for large text and UI components) in both light and dark themes.
+- **NFR-A5**: Correct `lang` attribute per locale; `dir="rtl"` on `ar-SA`; form labels programmatically associated; dynamic feedback announced via `aria-live`.
+- **NFR-A6**: Quarterly manual accessibility audit as compensation for deferred automated axe-core / pa11y CI (`10.quality_assurance.md`); formal automated audit is Phase 2.
+
+### Reliability and Availability
+
+- **NFR-R1**: MVP uptime target 99.5 % (aspirational), measured against homepage and `/api/contact` availability. Contractual 99.9 % is Phase 2 (`12.scope.md §2`).
+- **NFR-R2**: Gemini API unavailability must not cascade into page crash: degraded-mode fallback visible to user within 30 s (FR17, NFR-P4).
+- **NFR-R3**: MongoDB write failures on `conversations` must not block AI response delivery to the user — logged, never blocking.
+- **NFR-R4**: SES delivery failure on `/api/contact` returns an actionable retry state to the visitor (FR25); leads are never silently dropped.
+- **NFR-R5**: Scheduled maintenance windows: monthly patches in Sunday 02:00–06:00 CET with ≥ 7 days notice for standard and ≥ 48 hours for emergency (`9.operational_readiness.md`).
+
+### Integration
+
+- **NFR-I1**: Gemini API integration isolated behind a single server-side abstraction (`src/pages/api/ask-ai.ts`, `src/pages/api/translate.ts`) with explicit timeout and degraded-mode fallback.
+- **NFR-I2**: AWS SES SMTP (via Nodemailer) integration uses `gen-no-reply@sngular.com` as sender, `gen@sngular.com` (or configured recipient) as destination; includes `locale` metadata in the email subject for sales triage.
+- **NFR-I3**: Cloudflare Turnstile integration gates contact form submission; server-side token validation mandatory — client-side Turnstile widget is not a sufficient security control.
+- **NFR-I4**: MongoDB integration limited to a single `conversations` collection; contact form data is explicitly not persisted.
+- **NFR-I5**: No CRM, marketing automation, or analytics platform integration at MVP or beyond — email handoff is the only lead delivery channel (Permanently Out of Scope, Step 8).
+
+### Observability
+
+- **NFR-O1**: Every AI message persisted with per-message metadata: `timestamp`, `tokens.prompt / completion / total`, `cost`, `latency`, `profile`, `locale` (`5.data_architecture.md §3`).
+- **NFR-O2**: Conversation-level aggregate in `conversations.totalStats`: total messages, total cost, total tokens, total feedback positive / negative.
+- **NFR-O3**: Structured JSON logs for every API request with request id, endpoint, status, latency, and rate-limit outcome.
+- **NFR-O4**: Daily aggregation query enables operators to see cost trend and feedback ratio per locale (FR42).
+- **NFR-O5**: RUM (Real User Monitoring) for Core Web Vitals is Phase 2 (`12.scope.md §2`); MVP relies on manual Lighthouse pre-deploy.
+
+### Maintainability
+
+- **NFR-M1**: Critical-path tests via Vitest covering API routes, Zod schemas, and rate limiter; no global coverage threshold at MVP (`10.quality_assurance.md`).
+- **NFR-M2**: Global coverage ≥ 80 % with ≥ 75 % on changed files is Phase 2 (`12.scope.md §2`, Step 8).
+- **NFR-M3**: End-to-end suite (Playwright) across the three locales is Phase 2.
+- **NFR-M4**: Documentation freshness: source docs `1.vision.md`–`12.scope.md` and the PRD itself must stay consistent; any change in business rules, data, or scope requires updating all affected docs in the same PR.
+
+### Localizability
+
+- **NFR-L1**: Three locales supported at launch: English (`/`, default, LTR), Spanish (`/es/`, LTR), Arabic (`/ar-SA/`, RTL).
+- **NFR-L2**: Content parity verified locale-by-locale in QA before launch; no locale launches in a *partial* state (FR34 allows per-locale updates post-launch, but parity at launch is mandatory).
+- **NFR-L3**: AI assistant responses are locale-aware: question language determines response language; no silent translation fallback.
+- **NFR-L4**: Font-fallback stack validated in `ar-SA` to prevent missing-glyph ("tofu") rendering.
