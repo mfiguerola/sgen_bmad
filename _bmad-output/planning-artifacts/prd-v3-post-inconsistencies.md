@@ -9,6 +9,7 @@ stepsCompleted:
   - step-05-domain
   - step-06-innovation
   - step-07-project-type
+  - step-08-scoping
 visionInsights:
   primaryDifferentiator: The GEN methodology itself - an AI-native, Spec-Driven Development (SDD) approach where context and specifications are the source of truth and code is a regenerable byproduct. Sovereign architecture and Sngular's enterprise backing are reinforcements, not the hero.
   audiencePriority: Product decisions optimize for external enterprise buyers (CTO David, VP Sarah). Internal Sngular users (sales, architects) are secondary beneficiaries who leverage the site as a sales-enablement and reference tool; their needs inform content and narrative but do not drive MVP feature scope.
@@ -357,3 +358,91 @@ Applies across all locales and viewports (`4.technical_stack.md §14`, `10.quali
 - **Deploy target**: GCP Cloud Run in `node:20-alpine` container, managed by DevOps.
 - **Session state**: `localStorage` only (client UUID, theme / locale preferences); no cookies beyond the consent banner. Graceful degradation if localStorage unavailable.
 - **Skipped sections (CSV `skip_sections`)**: `native_features` and `cli_commands` do not apply — no native components, no CLI.
+
+## Project Scoping and Phased Development
+
+### MVP Strategy and Philosophy
+
+**Approach chosen**: **Problem-solving MVP** with emphasis on *demonstrable method*. The product is the argument: if the public site cannot operate the Gen methodology on itself safely, reliably, and in all three locales, Gen is not sellable. The MVP validates the thesis *"AI-native delivery with enterprise-grade safeguards"* by making the site itself a live reference case.
+
+**Critical questions answered**:
+
+- *What makes a user say "this is useful"?* — GENius answers methodology questions accurately, honestly (out-of-scope redirect), and the contact form converts frictionlessly — in all three languages.
+- *What makes an investor / partner say "this has potential"?* — Coherent Gen narrative, measurable lead-generation KPIs, and LLM visibility tracked as a new distribution channel.
+- *What is the fastest path to validated learning?* — Launch the three locales + GENius + contact flow with minimum instrumentation (`conversations.totalStats`, basic analytics) and measure against Step 3 thresholds.
+
+**Resource requirements**: MVP team derived from `9.operational_readiness.md` — DevOps for GCP Cloud Run, one Astro frontend dev, one TypeScript / Node backend dev, part-time QA for tri-locale manual regression, a consulted DPO (not dedicated) for GDPR baseline. No in-house ML team — Gemini as a service.
+
+### MVP Feature Set (Phase 1) — launch
+
+**Core user journeys supported** (Step 4):
+
+- Journey 1 — David, CTO (technical profile, full-funnel happy path)
+- Journey 2 — Sarah, VP Digital Transformation (business profile, full-funnel happy path)
+- Journey 3 — David hits rate limit (error-recovery path to contact)
+- Journey 4 — Elena, internal sales using the site live in a call
+
+**Must-have capabilities** (consolidated from `12.scope.md §1` + Steps 4–7):
+
+- **Multilocale homepage** at `/`, `/es/`, `/ar-SA/` with sections Hero, What is Gen, Vision, Gen Cycle, FAQ, CTA; deep-linkable anchors; full RTL in `ar-SA`.
+- **Contact pages** `/contact`, `/es/contact`, `/ar-SA/contact` with validated fields (firstName, lastName, email, optional company, message, auto-captured locale, Turnstile, honeypot, privacy checkbox) + AWS SES delivery.
+- **GENius AI** embedded in homepage FAQ (not a floating widget) with profile (`technical` / `business`) and language-aware responses; scope-bounded to Gen / Sngular; honest out-of-scope redirect.
+- **5 API endpoints** (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) with input validation (Zod), origin validation, anti-prompt-injection, Turnstile on contact, in-memory rate limiting (matrix per endpoint).
+- **Trust baseline**: footer with Terms / Privacy links per locale, granular cookie consent, manual GDPR erasure workflow via `gen@sngular.com` (48 h ack / 30 d completion), PII redaction pre-persistence on chat.
+- **Critical-path tests**: Vitest over API routes + Zod schemas + rate limiter, no global coverage threshold.
+- **Minimum observability**: `conversations.totalStats` with cost / latency / tokens per message, structured logs, manual Lighthouse pre-deploy.
+- **Accessibility baseline**: WCAG 2.1 AA on keyboard + screen-reader + contrast + RTL, audited manually.
+- **Performance baseline**: Core Web Vitals "Good" (LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1).
+
+### Post-MVP — Phase 2 (Growth, 0–6 months post-launch)
+
+Derived from `12.scope.md §2`:
+
+- **Testing infrastructure maturity**: Lighthouse CI in pipeline; global coverage target ≥ 80 %; ≥ 75 % on changed files; E2E suite (Playwright); axe-core / pa11y automated WCAG audit.
+- **GDPR industrialisation**: formal DPIA, Article 30 RoPA, automated retention / purge pipeline for `conversations`, automated erasure endpoint, DPO-signed privacy policy.
+- **Performance stretch**: LCP < 2.0 s mobile / < 1.2 s desktop, INP < 200 ms measured by RUM, image optimisation pipeline (WebP / AVIF + responsive `srcset`), JS hydration audit.
+- **Uptime stretch**: 99.9 % SLA with Cloud Run `min-instances ≥ 1`, synthetic monitoring with alerting, documented on-call rotation.
+- **Distributed rate limiter** (Cloudflare Rate Limiting rules or GCP Memorystore) as a prerequisite for true autoscaling.
+- **Sales enablement layer**: locale-based routing rules in the `gen@sngular.com` mailbox; leads-by-week / locale / profile dashboard; visitor → lead conversion metrics publishable to the team.
+
+### Post-MVP — Phase 3 (Expansion, 6–18 months)
+
+Derived from `12.scope.md §2` longer-term:
+
+- **Public case studies / resources section** with CMS-backed editorial workflow — the reference library of Gen in the wild.
+- **Security certifications**: SOC 2 Type II, ISO 27001, ENS with formal owner, audit budget, and client-agreed timeline.
+- **AI assistant evolution**: cross-session context memory, personalized follow-up suggestions, prompt A/B testing — a natural evolution of the existing product, not a new feature franchise.
+
+### Permanently Out of Scope
+
+Explicit no-revival across phases (`12.scope.md §3`, `3.users.md §10`):
+
+- **CRM integration** — lead handoff is email-only by design; Sngular's CRM is populated off-platform by sales.
+- **Marketing automation**: lead scoring, drip campaigns, multi-touch attribution, nurturing workflows.
+- **Real-time human chat** on the site.
+- **Mobile native apps**, e-commerce, contract signature workflows.
+- **Generic project templates** unrelated to Gen methodology.
+
+### Risk Mitigation Strategy
+
+**Technical risks** (consolidated from Step 5):
+
+| Risk | Severity | MVP mitigation | Post-MVP escalation |
+| --- | --- | --- | --- |
+| In-memory rate limiter inconsistent under scale | High | Cloud Run `max-instances = 1` | Distributed rate limiter (Phase 2) |
+| Gemini API outage | High | Degraded-mode fallback < 30 s; contact form as escape hatch | Synthetic monitoring + alerting (Phase 2) |
+| Prompt injection in GENius | High | Pattern list pre-Gemini, scope-bounded prompt, honest redirect | Continuous pattern-list review based on observed incidents |
+| LLM cost runaway | Medium | `totalStats.cost` + 5 / day rate limit + monthly ceiling with DevOps | Alert thresholds + automated budget caps (Phase 2) |
+| PII leakage to LLM / DB | High | PII redaction pipeline pre-persistence | Formal DPIA + audit (Phase 2) |
+| RTL / Arabic layout defects | Medium | Manual tri-locale QA + font-fallback stack | Tri-locale Playwright suite (Phase 2) |
+
+**Market risks**:
+
+- *What if the visitor → lead funnel misses Step 3 thresholds?* — MVP mitigation: basic instrumentation from day 1; weekly conversion-rate review over the first 90 days; if the funnel underperforms, iterate copy and CTA before adding features.
+- *What if buyers prefer the generic Sngular site?* — Mitigation: explicit positioning of `gen.sngular.com` as a *technical sub-brand* with bi-directional linkage; Elena as sales bridge.
+- *What if LLM visibility does not materialise within 6 months?* — KPI calibrated as "≥ 1 confirmed by month 6"; on miss, escalate Phase 2 *content authoring for AEO* more aggressively.
+
+**Resource risks**:
+
+- *What if resources are lower than planned?* — The MVP is cuttable by axis: launch first EN + ES and follow with AR fast-follow (at a narrative cost to the enterprise-global positioning). Never cut: API security, GDPR baseline, accessibility baseline. Those are non-negotiable even in a reduced MVP.
+- *Minimum team size*: 1 senior full-stack + 1 part-time DevOps + 1 part-time QA + consulted DPO. Below that, the MVP is not deliverable with the trust guarantees its thesis requires.
