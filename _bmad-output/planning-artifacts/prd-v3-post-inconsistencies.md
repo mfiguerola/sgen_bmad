@@ -12,6 +12,7 @@ stepsCompleted:
   - step-08-scoping
   - step-09-functional
   - step-10-nonfunctional
+  - step-11-polish
 visionInsights:
   primaryDifferentiator: The GEN methodology itself - an AI-native, Spec-Driven Development (SDD) approach where context and specifications are the source of truth and code is a regenerable byproduct. Sovereign architecture and Sngular's enterprise backing are reinforcements, not the hero.
   audiencePriority: Product decisions optimize for external enterprise buyers (CTO David, VP Sarah). Internal Sngular users (sales, architects) are secondary beneficiaries who leverage the site as a sales-enablement and reference tool; their needs inform content and narrative but do not drive MVP feature scope.
@@ -115,7 +116,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 
 ### MVP — Minimum Viable Product
 
-**In scope at launch** (full list in `@c:\Users\cristina.rodriguez\sgen_bmad\docs\project\12.scope.md` §1):
+**In scope at launch** (full list in `12.scope.md §1`):
 
 - Multilingual homepage per locale (`/`, `/es/`, `/ar-SA/`) with Hero, About / What is Gen, Vision, Gen Cycle, FAQ, CTA sections.
 - Standalone contact pages per locale (`/contact`, `/es/contact`, `/ar-SA/contact`) with backend email delivery via AWS SES.
@@ -175,7 +176,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 
 **Rising action.** The SERP shows `gen.sngular.com` ranked top-5. She clicks. The Hero works. She scrolls past the Gen Cycle (too technical for her taste) and lands on **Vision**, which names the outcome she cares about — *speed without compromising governance*. She uses the language switcher and toggles to Spanish briefly to check if her LATAM office will understand it. Content parity holds. Back to English.
 
-**Climax.** GENius is there. She selects `business` profile. *"What is the typical time-to-first-production-delivery with Gen compared to traditional consulting?"* GENius answers in ROI language: reference delivery metrics, case-shape description (without inventing case studies that do not exist), and surfaces **Sngular's 20-year track record** as the operator. She asks two follow-ups about pricing model and governance, both answered in business terms without any code snippets. She is impressed that the AI did not patronise her with pseudo-technical detail.
+**Climax.** GENius is there. She selects `business` profile. *"What is the typical time-to-first-production-delivery with Gen compared to traditional consulting?"* GENius answers in ROI language: reference delivery metrics, case-shape description (without inventing case studies that do not exist), and surfaces **Sngular's 20-year track record** as the operator. She asks two follow-ups about pricing model and governance, both answered in business terms without any code snippets. She notes that the AI did not patronise her with pseudo-technical detail.
 
 **Resolution.** She opens `/contact`, writes a short RFP-style message, submits. The request carries `locale: 'en'`. She expects a meeting request by Tuesday. The form confirmation is localized, explicit, and trustworthy — no dark patterns.
 
@@ -195,7 +196,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 
 ### Journey 4 — Elena, Sngular Business Solutions Architect, using the site as sales enablement (secondary)
 
-**Opening.** Elena (40, internal Sales at Sngular) is in a 45-minute discovery call with a prospect CTO. Historically she has juggled slides, a PDF brochure, and generic Sngular.com links. Today she screen-shares `gen.sngular.com` directly.
+**Opening.** Elena (40, internal Sales at Sngular) is in a 45-minute discovery call with a prospect CTO. Historically she has juggled slides, a PDF brochure, and generic `sngular.com` links. Today she screen-shares `gen.sngular.com` directly.
 
 **Rising action.** She walks the prospect through Hero → Gen Cycle → Vision in 6 minutes. When the prospect asks *"how does it handle X?"*, Elena does not answer from memory — she types the question into GENius live. The prospect sees the same answer she would give, with the same scope, tone, and references. Trust builds: *the product demonstrates the method in real time*.
 
@@ -265,19 +266,13 @@ Domain is classified as `general` with `medium` complexity. There are no sector-
 - **Core Web Vitals "Good" at launch**: LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1, INP < 200 ms across all three locales.
 - **Uptime SLA 99.5 % at MVP** (aspirational), contractual 99.9 % post-MVP. Enablers for the post-MVP stretch: Cloud Run `min-instances ≥ 1`, synthetic monitoring with alerting, on-call rotation.
 
-### Risks and Mitigations
+### Domain-Specific Risks and Mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Prompt injection via GENius | Documented pattern list filtered pre-Gemini; scope-bounded system prompt; honest out-of-scope redirect |
-| LLM cost runaway | `totalStats.cost` per-conversation; daily aggregation; 5 / day rate limit; monthly ceiling agreed with DevOps |
-| PII leakage into LLM / DB | PII redaction pipeline pre-persistence; minimum data collection; legitimate interest legal basis audited |
-| Bot / spam on contact form | Turnstile + honeypot + IP-based and email-based rate limiting |
-| RTL / Arabic layout defects | Locale-specific QA pass; font-fallback stack validated; manual keyboard + screen-reader run for `ar-SA` |
-| GDPR complaint before DPIA is formalised | Manual erasure workflow operational on day 1; privacy policy linked in footer per locale; legal basis documented per data-type |
-| In-memory rate limiter bypass via autoscaling | Cloud Run `max-instances = 1` at MVP; distributed limiter on the post-MVP roadmap as launch prerequisite for autoscaling |
-| Gemini outage | Degraded-mode fallback visible within 30 s; contact form remains as escape hatch; monitoring to surface incidents fast |
-| AR sales rep receives EN-tagged lead | `locale` field in `/api/contact` payload included in lead email subject; routing rules in sales triage |
+The consolidated risk register with severity and Post-MVP escalation lives in *Project Scoping and Phased Development → Risk Mitigation Strategy*. This section only lists risks that are **specific to the domain horizontals** (GDPR, i18n / RTL, LLM governance, lead routing) and not already captured there:
+
+- **GDPR complaint before DPIA is formalised** — manual erasure workflow operational on day 1; Privacy Policy linked in footer per locale; legal basis documented per data-type; DPIA and automated retention pipeline are Phase 2 (`12.scope.md §2`).
+- **Bot / spam on contact form** — Turnstile + honeypot + per-IP and per-email rate limiting on `/api/contact`.
+- **AR sales rep receives EN-tagged lead** — `locale` field in `/api/contact` payload mirrored into the lead email subject line; routing rules live in sales triage, not in the platform.
 
 ## web_app Specific Requirements
 
