@@ -6,6 +6,9 @@ stepsCompleted:
   - step-02c-executive-summary
   - step-03-success
   - step-04-journeys
+  - step-05-domain
+  - step-06-innovation
+  - step-07-project-type
 visionInsights:
   primaryDifferentiator: The GEN methodology itself - an AI-native, Spec-Driven Development (SDD) approach where context and specifications are the source of truth and code is a regenerable byproduct. Sovereign architecture and Sngular's enterprise backing are reinforcements, not the hero.
   audiencePriority: Product decisions optimize for external enterprise buyers (CTO David, VP Sarah). Internal Sngular users (sales, architects) are secondary beneficiaries who leverage the site as a sales-enablement and reference tool; their needs inform content and narrative but do not drive MVP feature scope.
@@ -211,3 +214,146 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 | Locale auto-capture on `/api/contact` payload so sales replies in the prospect's language | 1, 2, 3 | `2.business_rules.md §13.4`, `5.data_architecture.md` |
 | Language switcher with scroll-context preservation, RTL for `ar-SA` | 2, 4 | `7.ux_strategy.md §5 / §15` |
 | Conversation persistence per `clientId` / `conversationId` for GENius transcript | 4 | `2.business_rules.md §10.3`, `4.technical_stack.md §5` |
+
+## Domain-Specific Requirements
+
+Domain is classified as `general` with `medium` complexity. There are no sector-specific regulations (no HIPAA / PCI-DSS / FDA). The medium complexity is driven by cross-cutting horizontal concerns: GDPR, i18n + RTL, LLM governance, and layered API security. This section consolidates the constraints those concerns impose on MVP scope.
+
+### Compliance and Regulatory
+
+- **GDPR at MVP level** (`2.business_rules.md §1.1`, `5.data_architecture.md §7`): IP addresses are personal data (TJUE C-582/14 *Breyer*); chat free-text may contain PII. Legal bases declared: legitimate interest (rate limiting, security, anti-abuse) and consent + legitimate interest (contact form, AI chat). Granular cookie consent (no pre-ticked boxes). PII redaction applied to chat content before persistence. Manual erasure workflow via `gen@sngular.com` with SLA 48 h acknowledgement / 30 d completion.
+- **GDPR gaps explicitly deferred to post-MVP** (`12.scope.md §2`): formal DPIA, Article 30 record of processing activities, automated retention / purge pipeline, automated erasure endpoint, DPO-signed privacy policy. MVP relies on manual processes; post-MVP industrialises them.
+- **Accessibility** (`3.users.md §12`, `7.ux_strategy.md §16`): WCAG 2.1 AA target with keyboard-only navigation and screen-reader verification across the three locales. Not an MVP hard gate — formal WCAG audit-readiness is post-MVP (`12.scope.md §2`), but baseline conformance required at launch.
+- **No sector-specific regulation**: no HIPAA, PCI-DSS, FDA, or SOC 2 obligations at MVP. SOC 2 Type II, ISO 27001, and ENS are roadmap items in `12.scope.md §2` with no fixed launch date.
+
+### Technical Constraints — Security
+
+- **Public API surface hardened at launch** (`12.scope.md §1`, `11.security.md`, `6.integration_contracts.md`): five endpoints (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) protected by input validation (Zod), origin validation, anti-prompt-injection pattern filters, Cloudflare Turnstile on contact, and in-memory rate limiting.
+- **Rate limiting matrix**: `/api/ask-ai` 5 / day per `x-client-id` (fallback IP + User-Agent); `/api/contact` 3 / 15 min per IP + per email; `/api/translate`, `/api/feedback`, `/api/conversations` 30 / 15 min per IP. In-memory limiter implies Cloud Run `max-instances = 1` at MVP for consistency; distributed limiter (Cloudflare Rate Limiting rules or GCP Memorystore) is post-MVP (`12.scope.md §2`).
+- **LLM scope control** (`2.business_rules.md §3.3 / §9`): GENius answers only Gen / Sngular topics. Out-of-scope questions return honest redirect to `gen@sngular.com`. Anti-prompt-injection patterns documented with specific trigger list. No hallucinated case studies, no commercial commitments, no legal / financial / binding advice (`12.scope.md §3`).
+- **LLM cost governance** (`2.business_rules.md §10.3`, `conversations.totalStats.cost` field): per-request token usage and cost captured; daily aggregation tracked; MVP monthly ceiling to be agreed with DevOps before launch.
+- **Secrets management** (`4.technical_stack.md §9`): all secrets in environment variables, never client-side. `GEMINI_API_KEY`, `AWS_SES_SMTP_*`, `CLOUDFLARE_TURNSTILE_SECRET`, `MONGO_URI` scoped to server-only contexts.
+- **Input length hardening**: UI caps at 500 chars, backend Zod accepts up to 2000 (defence-in-depth documented in `8.ui_specification.md`).
+
+### Technical Constraints — Data and Privacy
+
+- **Minimum data collection principle** (`2.business_rules.md §1.1`): only name / email / company / message / locale (contact), user questions + AI responses + device metadata (conversations). No sensitive categories per Art. 9 GDPR. Contact form data is *not* persisted in the DB — delivered synchronously via AWS SES and lives in the destination mailbox.
+- **PII redaction pipeline** on chat content before MongoDB write. Specific pattern list (emails, phone numbers, names when inferrable) must be applied pre-persistence — not post hoc.
+- **Encryption posture at MVP**: standard HTTPS in transit via hosting platform; no explicit at-rest encryption configuration (`5.data_architecture.md §7` acknowledged as not-formally-classified). Upgrading to explicit encryption policy is part of the SOC 2 / ISO 27001 post-MVP track.
+- **Data retention**: undefined in documentation — manual erasure only at MVP. Automated retention / purge pipeline for `conversations` is post-MVP (`12.scope.md §2`).
+
+### Technical Constraints — Internationalisation
+
+- **Three locales at launch**: `/` (English, default, LTR), `/es/` (Spanish, LTR), `/ar-SA/` (Arabic, **RTL**).
+- **RTL support is a first-class constraint**, not a translation afterthought: requires bidirectional layout, mirrored components, font-fallback stack to prevent missing-glyph ("tofu"), and aria-live / lang-attribute correctness for screen readers.
+- **Language switcher** must preserve scroll context and session state across locale changes.
+- **Content parity** across locales validated in QA before launch; AI responses must be locale-aware (question language → matching response language).
+
+### Integration Requirements
+
+- **Gemini API** (`4.technical_stack.md §9`, `6.integration_contracts.md`): REST via API key, used in `src/pages/api/ask-ai.ts` and `src/pages/api/translate.ts`. Degraded-mode fallback required if Gemini is unavailable ("Our AI assistant is currently unavailable..." within 30 s).
+- **AWS SES (SMTP)** via Nodemailer for contact delivery. From address: `gen-no-reply@sngular.com`. To address: `gen@sngular.com` (or the configured recipient).
+- **Cloudflare Turnstile** for contact-form bot protection.
+- **MongoDB (Atlas or equivalent)** — single `conversations` collection for AI chat persistence with embedded message-level feedback.
+- **No CRM integration at MVP** (`12.scope.md §3`, `3.users.md §10`): lead handoff is email-only; Sngular's CRM is populated off-platform by sales.
+
+### Performance and Availability
+
+- **Core Web Vitals "Good" at launch**: LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1, INP < 200 ms across all three locales.
+- **Uptime SLA 99.5 % at MVP** (aspirational), contractual 99.9 % post-MVP. Enablers for the post-MVP stretch: Cloud Run `min-instances ≥ 1`, synthetic monitoring with alerting, on-call rotation.
+
+### Risks and Mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| Prompt injection via GENius | Documented pattern list filtered pre-Gemini; scope-bounded system prompt; honest out-of-scope redirect |
+| LLM cost runaway | `totalStats.cost` per-conversation; daily aggregation; 5 / day rate limit; monthly ceiling agreed with DevOps |
+| PII leakage into LLM / DB | PII redaction pipeline pre-persistence; minimum data collection; legitimate interest legal basis audited |
+| Bot / spam on contact form | Turnstile + honeypot + IP-based and email-based rate limiting |
+| RTL / Arabic layout defects | Locale-specific QA pass; font-fallback stack validated; manual keyboard + screen-reader run for `ar-SA` |
+| GDPR complaint before DPIA is formalised | Manual erasure workflow operational on day 1; privacy policy linked in footer per locale; legal basis documented per data-type |
+| In-memory rate limiter bypass via autoscaling | Cloud Run `max-instances = 1` at MVP; distributed limiter on the post-MVP roadmap as launch prerequisite for autoscaling |
+| Gemini outage | Degraded-mode fallback visible within 30 s; contact form remains as escape hatch; monitoring to surface incidents fast |
+| AR sales rep receives EN-tagged lead | `locale` field in `/api/contact` payload included in lead email subject; routing rules in sales triage |
+
+## web_app Specific Requirements
+
+### Project-Type Overview
+
+Astro 5 MPA with island hydration (Preact) served via Node SSR in a `node:20-alpine` Docker container on GCP Cloud Run (`9.operational_readiness.md §1`, `8.ui_specification.md §1`). Three localized sites (`/`, `/es/`, `/ar-SA/`), no SPA routing, no WebSockets, no real-time. SEO and accessibility are first-class MVP concerns.
+
+### Key Questions Answered
+
+- **SPA or MPA?** — Astro MPA with islands hydration (Preact); SSR with Node adapter.
+- **Browser support?** — Modern evergreen (Chrome, Firefox, Safari) verified manually before each deploy (`10.quality_assurance.md §Manual regression`). No legacy (IE, Safari < 15).
+- **SEO needed?** — Yes, critical. KPI from Step 3: *"Indexed routes per locale = 100 %"* via Google Search Console.
+- **Real-time?** — No. Request / response only: AI chat HTTP, contact form POST, no WebSockets / SSE / presence.
+- **Accessibility?** — WCAG 2.1 AA target across all three locales (`3.users.md §12`, `7.ux_strategy.md §16`). Formal audit-readiness is post-MVP (`12.scope.md §2`).
+
+### Browser Matrix
+
+| Browser | Minimum version | Coverage | Verification |
+| --- | --- | --- | --- |
+| Chrome / Chromium | Evergreen (last 2 majors) | ✅ | Manual pre-deploy |
+| Firefox | Evergreen (last 2 majors) | ✅ | Manual pre-deploy |
+| Safari (macOS + iOS) | Evergreen (last 2 majors) | ✅ | Manual pre-deploy |
+| Edge | Evergreen (Chromium-based) | ✅ (inherits Chrome) | Spot-check |
+| Legacy (IE, Safari < 15, etc.) | ❌ | Not supported | N/A |
+
+Device type (`desktop` / `mobile` / `tablet`) and browser string captured in `conversations.deviceInfo` for observability only, never gating functionality.
+
+### Responsive Design
+
+- **Approach**: mobile-first with Tailwind CSS v4 (`8.ui_specification.md §1 / §6`).
+- **Breakpoints**: Tailwind default scale (`sm`, `md`, `lg`, `xl`), no customisation.
+- **Container widths** (`Container.astro`): `narrow` = `max-w-4xl`, `default` = `max-w-7xl`, `wide` = `max-w-[1600px]`.
+- **Spacing rhythm**: 4 px base, section padding `py-20 lg:py-32`.
+- **QA reference viewports**: mobile 375 / 390 px, tablet 768 / 820 px, desktop 1280 / 1920 px.
+- **Mobile responsiveness** validated before each deploy (`10.quality_assurance.md §Manual regression`).
+- **RTL parity**: responsive **and** RTL validated together in `ar-SA` at every breakpoint — layout, navigation, language switcher, forms.
+
+### Performance Targets
+
+Applies across all locales and viewports (`4.technical_stack.md §14`, `10.quality_assurance.md`, Step 3 Success Criteria):
+
+| Metric | MVP target | Post-MVP stretch | Tool |
+| --- | --- | --- | --- |
+| LCP desktop | < 1.5 s | < 1.2 s | Lighthouse CI + RUM |
+| LCP mobile | < 2.5 s | < 2.0 s | Lighthouse CI + RUM |
+| CLS | < 0.1 | < 0.1 | Lighthouse CI |
+| INP | < 200 ms | < 200 ms | RUM (post-MVP) |
+| TBT (Lighthouse proxy) | Good | — | Chrome DevTools |
+
+**Current implementation**: performance monitored manually via Chrome DevTools Lighthouse before each deploy (`10.quality_assurance.md §Performance Testing`). Lighthouse CI in pipeline is post-MVP (`12.scope.md §2`).
+
+**Post-MVP enablers**: image optimisation pipeline (WebP / AVIF with responsive `srcset`), JS hydration audit to minimise client-side work, Cloud Run `min-instances ≥ 1` to eliminate cold starts.
+
+### SEO Strategy
+
+- **Indexability**: pre-rendered HTML per locale with `<title>`, `<meta description>`, Open Graph, and correct `hreflang` across `/`, `/es/`, `/ar-SA/`.
+- **Sitemap** per locale, linked from `robots.txt`.
+- **Canonical URLs** consistent with served locale.
+- **Structured data**: `Organization` and `WebSite` schema.org on homepage; `FAQPage` candidate on the FAQ section.
+- **KPIs** (from Step 3): organic traffic share ≥ 40 %, Gen term mentions in LLM responses ≥ 1 confirmed by month 6.
+- **GEO / AEO (Generative Engine Optimization)**: content authored to be citable by LLMs — self-contained sentences, explicit "Gen" term definitions, no undefined internal jargon. Treated as a distribution channel on par with Google.
+- **Robots.txt**: permissive by default; `/api/*` excluded.
+
+### Accessibility Level
+
+- **Target**: **WCAG 2.1 AA** across all three locales.
+- **MVP minimums** (`3.users.md §12`, `7.ux_strategy.md §16`):
+  - Full keyboard navigation (logical tab-order, visible focus).
+  - Screen-reader verification with NVDA / VoiceOver in EN, ES, and AR.
+  - Color contrast validated in both light and dark themes.
+  - Correct `lang` attribute per locale; `dir="rtl"` on `ar-SA`.
+  - Forms with associated labels, accessible error messages, `aria-live` for dynamic feedback.
+  - Images with meaningful `alt`; decorative iconography with `aria-hidden`.
+- **MVP exclusions**: formal WCAG audit (axe-core / pa11y in CI) — post-MVP (`12.scope.md §2`). Quarterly manual accessibility audit as compensation (`10.quality_assurance.md §Manual regression`).
+
+### Implementation Considerations
+
+- **Stack**: Astro 5 + Preact islands + Tailwind CSS v4 + `astro-icon` (lucide + material-symbols), custom SVGs in `public/icons`.
+- **Theming**: light / dark via `.light` class on `<html>`; tokens in `:root` and `:root.light`; inline `style="...var(--theme-...)"` for dynamic theming.
+- **Deploy target**: GCP Cloud Run in `node:20-alpine` container, managed by DevOps.
+- **Session state**: `localStorage` only (client UUID, theme / locale preferences); no cookies beyond the consent banner. Graceful degradation if localStorage unavailable.
+- **Skipped sections (CSV `skip_sections`)**: `native_features` and `cli_commands` do not apply — no native components, no CLI.
