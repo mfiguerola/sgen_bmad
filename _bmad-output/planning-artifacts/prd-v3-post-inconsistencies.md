@@ -5,6 +5,7 @@ stepsCompleted:
   - step-02b-vision
   - step-02c-executive-summary
   - step-03-success
+  - step-04-journeys
 visionInsights:
   primaryDifferentiator: The GEN methodology itself - an AI-native, Spec-Driven Development (SDD) approach where context and specifications are the source of truth and code is a regenerable byproduct. Sovereign architecture and Sngular's enterprise backing are reinforcements, not the hero.
   audiencePriority: Product decisions optimize for external enterprise buyers (CTO David, VP Sarah). Internal Sngular users (sales, architects) are secondary beneficiaries who leverage the site as a sales-enablement and reference tool; their needs inform content and narrative but do not drive MVP feature scope.
@@ -147,3 +148,66 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 
 - Gen as the **operating standard** for enterprise AI-native delivery: public-facing documentation, citable artefacts, transparent decision chains searchable by buyers and LLMs alike.
 - Global expansion of localized content and geography-specific case studies.
+
+## User Journeys
+
+### Journey 1 — David, CTO evaluating AI-native delivery (primary, happy path)
+
+**Opening.** David (38, CTO at a mid-sized European financial services company) has a board directive: *"cut feature lead-time by 40 % in 12 months without adding headcount"*. He has spent two weeks evaluating generic AI coding assistants (Copilot, Cursor, Cody) and is unconvinced — none of them answer the question *"how does this operate inside my SOC 2 and SDLC?"*. A LinkedIn post about Gen from a Sngular architect lands in his feed on a Tuesday morning.
+
+**Rising action.** He clicks through to `gen.sngular.com`. The Hero immediately names his concern: "AI-native delivery with enterprise-grade safeguards". Scroll. The **What is Gen** section explains Spec-Driven Development in one paragraph — specs are the source of truth, code is regenerable. Scroll. The **Gen Cycle** diagram shows how the method moves from specification to validated delivery, with quality gates annotated. This is the first AI-coding content he has read that does not start with a screenshot of an IDE.
+
+**Climax.** He reaches the FAQ section and sees GENius. He selects `technical` profile, English, and types: *"How do you enforce merge quality when AI agents open MRs?"*. Within ~5 seconds GENius responds with a scoped, accurate answer that references the Merge Authority role and SonarQube gates, and surfaces a subtle counter ("4 questions remaining today"). He asks two more: *"What is your stance on data sovereignty for the models?"* and *"Does Gen work with our existing GitLab?"*. Both answers stay on-topic; neither tries to sell him; both end with an offer to continue the conversation with a human. He realizes the chatbot is itself a Gen artefact — a specification-bounded AI — and that *the demo is the argument*.
+
+**Resolution.** David clicks "Contact" and lands on `/contact`. He fills first name, last name, email, optionally company, writes a two-paragraph brief, checks the privacy box, completes Turnstile, submits. The request includes `locale: 'en'` auto-captured from the URL. Submission confirmed via toast ("Thank you — we'll get back to you within 2 business days"). The lead arrives at `gen@sngular.com` with English locale tag so Elena replies in English the next morning.
+
+**Capabilities revealed.** Homepage sections with deep-linkable anchors; GENius profile / language selector; scope-bounded AI assistant with rate-limit counter UX; typed conversation history within session; contact form with Turnstile + privacy consent; locale auto-capture from URL; lead email routing with locale metadata.
+
+### Journey 2 — Sarah, VP Digital Transformation, business-first evaluation (primary, happy path)
+
+**Opening.** Sarah (45, VP Digital Transformation at a global insurance group) does not write code. Her concern is: *"I have a delivery SLA with the CEO for Q4 and three vendors on the shortlist. Which one actually ships faster without me eating the security risk?"*. She googles *"AI-native software development platform enterprise"* on a Sunday evening from her iPad.
+
+**Rising action.** The SERP shows `gen.sngular.com` ranked top-5. She clicks. The Hero works. She scrolls past the Gen Cycle (too technical for her taste) and lands on **Vision**, which names the outcome she cares about — *speed without compromising governance*. She uses the language switcher and toggles to Spanish briefly to check if her LATAM office will understand it. Content parity holds. Back to English.
+
+**Climax.** GENius is there. She selects `business` profile. *"What is the typical time-to-first-production-delivery with Gen compared to traditional consulting?"* GENius answers in ROI language: reference delivery metrics, case-shape description (without inventing case studies that do not exist), and surfaces **Sngular's 20-year track record** as the operator. She asks two follow-ups about pricing model and governance, both answered in business terms without any code snippets. She is impressed that the AI did not patronise her with pseudo-technical detail.
+
+**Resolution.** She opens `/contact`, writes a short RFP-style message, submits. The request carries `locale: 'en'`. She expects a meeting request by Tuesday. The form confirmation is localized, explicit, and trustworthy — no dark patterns.
+
+**Capabilities revealed.** SEO-discoverable landing pages with Gen-term titles and metadata; language switcher that preserves scroll context; business / technical tone adaptation in GENius; neutral framing of Sngular backing; locale auto-capture on contact; toast-style success feedback (bottom-right, 5 s auto-dismiss per `7.ux_strategy.md §10`).
+
+### Journey 3 — David hits the rate limit (primary, edge case / error recovery)
+
+**Opening.** David returns on Wednesday. He had been saving deeper questions for a second session. He asks four technical questions in a row, back-to-back.
+
+**Rising action.** On the fifth question, GENius responds with a friendly rate-limit message: *"You have reached the daily limit of 5 questions. Come back tomorrow or contact us directly for an extended conversation."* The message includes a visible **Contact** link and makes clear the reset is at 00:00 UTC.
+
+**Climax.** Instead of frustration, the message reinforces the *"AI is not unlimited, it is governed"* narrative. David clicks the inline Contact link and lands on `/contact`. The page carries the same locale as the homepage he was on (`en`), so the contact form and its submission automatically use English. David copy-pastes his pending questions into the message field and submits.
+
+**Resolution.** David submits the contact form with his original queue of questions inline. Elena receives a rich lead (English locale tag in the email subject + the full question text in the message body). She books the call the same day.
+
+**Capabilities revealed.** Rate-limit UX with reset-time clarity and escape hatch to contact; locale preservation across homepage ↔ contact page navigation; graceful-degradation pattern aligned with `2.business_rules.md §11.1`.
+
+### Journey 4 — Elena, Sngular Business Solutions Architect, using the site as sales enablement (secondary)
+
+**Opening.** Elena (40, internal Sales at Sngular) is in a 45-minute discovery call with a prospect CTO. Historically she has juggled slides, a PDF brochure, and generic Sngular.com links. Today she screen-shares `gen.sngular.com` directly.
+
+**Rising action.** She walks the prospect through Hero → Gen Cycle → Vision in 6 minutes. When the prospect asks *"how does it handle X?"*, Elena does not answer from memory — she types the question into GENius live. The prospect sees the same answer she would give, with the same scope, tone, and references. Trust builds: *the product demonstrates the method in real time*.
+
+**Climax.** The prospect asks a question Elena is not sure how to answer. GENius returns an honest scope redirect: *"I can only answer about Gen methodology. For engagement commercial terms please contact gen@sngular.com"*. Elena takes over with the commercial answer. The handoff looks natural; no hallucinated answer damages the call.
+
+**Resolution.** At the end of the call Elena sends the prospect the link plus the conversation reference. The prospect continues the exploration solo, within the same conversationId window if still active, or starts a new one on their next visit.
+
+**Capabilities revealed.** Site designed to be demo-able without any hidden states or internal-only surfaces; GENius honest scope boundary that makes it safe to use live; shareable localized URLs; conversation continuity across sessions via clientId persistence.
+
+### Journey Requirements Summary
+
+| Capability area | Journeys | Primary source doc |
+| --- | --- | --- |
+| Public homepage with deep-linkable anchors per locale | 1, 2, 4 | `12.scope.md §1`, `7.ux_strategy.md §3` |
+| GENius embedded in FAQ with profile + language selectors | 1, 2, 3, 4 | `7.ux_strategy.md §3`, `2.business_rules.md §5.1–5.2` |
+| Scope-bounded AI with honest out-of-scope redirect | 1, 4 | `2.business_rules.md §3.3 / §9.1` |
+| Rate-limit UX with counter, reset time, escape-hatch to contact | 1, 3 | `2.business_rules.md §4.2 / §9.1 / §10.1` |
+| Contact form (`firstName`, `lastName`, `email`, `company?`, `message`, `locale`, Turnstile, honeypot, privacy checkbox) with localized confirmation toast | 1, 2, 3 | `2.business_rules.md §13.4`, `8.ui_specification.md §Contact form`, `5.data_architecture.md §3 / §7` |
+| Locale auto-capture on `/api/contact` payload so sales replies in the prospect's language | 1, 2, 3 | `2.business_rules.md §13.4`, `5.data_architecture.md` |
+| Language switcher with scroll-context preservation, RTL for `ar-SA` | 2, 4 | `7.ux_strategy.md §5 / §15` |
+| Conversation persistence per `clientId` / `conversationId` for GENius transcript | 4 | `2.business_rules.md §10.3`, `4.technical_stack.md §5` |
