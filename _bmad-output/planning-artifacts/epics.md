@@ -193,22 +193,22 @@ No UX Design document available at this stage. UX requirements will be incorpora
 - FR39: Canonical URLs per locale
 
 **Epic 3 - AI Knowledge Assistant (16 FRs):**
-- FR8: Submit questions to AI assistant
-- FR9: Profile selector (technical/business)
-- FR10: Multi-language questions & answers
-- FR11: Daily quota visibility
-- FR12: Per-message feedback
-- FR13: Conversation history in session
-- FR14: Out-of-scope redirect
-- FR15: Prompt-injection detection
-- FR16: PII redaction
-- FR17: Graceful fallback (Gemini outage)
-- FR18: Session persistence with locale switching
-- FR43: Sales demo-able (no bypass controls)
-- FR44: Shareable localized URLs
-- FR45: Reset conversation (keep quota)
-- FR48: Contextual CTA (commercial intent)
-- FR49: Sensitive topics exclusion list
+- FR8: Submit questions to AI assistant (Story 3.2)
+- FR9: Profile selector (technical/business) (Story 3.3)
+- FR10: Multi-language questions & answers (Story 3.4)
+- FR11: Daily quota visibility (Story 3.5)
+- FR12: Per-message feedback (Story 3.10)
+- FR13: Conversation history in session (Story 3.9)
+- FR14: Out-of-scope redirect (Story 3.8)
+- FR15: Prompt-injection detection (Story 3.7)
+- FR16: PII redaction (Story 3.6)
+- FR17: Graceful fallback (Gemini outage) (Story 3.11)
+- FR18: Session persistence with locale switching (Story 3.9)
+- FR43: Sales demo-able (no bypass controls) (Story 3.8, 3.13)
+- FR44: Shareable localized URLs (Story 1.2, 3.9)
+- FR45: Reset conversation (keep quota) (Story 3.14)
+- FR48: Contextual CTA (commercial intent) (Story 3.12)
+- FR49: Sensitive topics exclusion list (Story 3.13)
 
 **Epic 4 - Lead Capture & Contact Flow (9 FRs):**
 - FR19: Contact form submission
@@ -298,12 +298,15 @@ So that I see content in my preferred language automatically.
 **Acceptance Criteria:**
 
 **Given** a visitor accesses the root domain
-**When** their browser language is set to Spanish
-**Then** they are redirected to `/es/`
-**And** when their browser language is set to Arabic, they are redirected to `/ar-SA/`
-**And** when their browser language is English or unsupported, they see `/` (default English)
+**When** their browser sends `Accept-Language` header
+**Then** the server parses the header and extracts the primary language code
+**And** if the primary language is `es` (Spanish, any variant like es-ES, es-MX, es-AR), they are redirected to `/es/`
+**And** if the primary language is `ar` (Arabic, any variant like ar-SA, ar-EG), they are redirected to `/ar-SA/`
+**And** if the primary language is `en` (English) or any unsupported language, they see `/` (default English)
+**And** if the visitor has previously selected a locale (stored in localStorage `preferredLocale`), that preference overrides the browser language detection
+**And** the redirect is a 302 (temporary) redirect to preserve the ability to access any locale directly via URL
 **And** a language switcher component is visible in the header with EN/ES/AR options
-**And** clicking a language option navigates to the corresponding locale route
+**And** clicking a language option navigates to the corresponding locale route and stores the preference in localStorage
 **And** the current locale is visually indicated in the language switcher
 
 ### Story 1.3: Homepage Content Sections (English)
@@ -506,7 +509,7 @@ So that I can understand the content semantically and provide rich results or ci
 
 ## Epic 3: AI Knowledge Assistant (GENius)
 
-Visitors can ask questions about Gen methodology to an AI assistant that responds in their language, adapts to their profile (technical/business), and provides honest scope-bounded answers.
+Visitors can ask questions about Gen methodology to an AI assistant that responds in their language, adapts to their profile (technical/business), provides honest scope-bounded answers, and allows resetting conversations without losing daily quota.
 
 ### Story 3.1: MongoDB Conversations Collection Setup
 
@@ -551,7 +554,9 @@ So that I can learn about Gen methodology interactively.
 **Given** a visitor is on the homepage FAQ section
 **When** they type a question in the GENius input field and submit
 **Then** the question is sent to `/api/ask-ai` endpoint
-**And** the endpoint validates the input with Zod schema (max 500 chars UI, 2000 chars backend)
+**And** the endpoint validates the input with Zod schema (max 500 chars both UI and backend for consistency)
+**And** the UI input field enforces 500 character limit with visible counter (e.g., "450 / 500")
+**And** the backend Zod schema rejects requests with content longer than 500 chars with HTTP 400
 **And** the endpoint calls the Gemini API with the user's question
 **And** the Gemini API returns a response within 15 seconds (95th percentile)
 **And** the response is displayed in the chat interface below the question
@@ -619,9 +624,11 @@ So that we control costs and prevent abuse.
 **Then** the input field is disabled
 **And** a message is displayed: "You have reached the daily limit of 5 questions. Come back tomorrow or contact us directly for an extended conversation."
 **And** the message includes a link to the contact page
-**And** the message shows the reset time: "Resets at 00:00 UTC"
-**And** when the next day starts (00:00 UTC)
+**And** the message shows the reset time in UTC: "Resets at 00:00 UTC (midnight UTC)"
+**And** the rate limit window is a calendar day in UTC timezone (00:00:00 UTC to 23:59:59 UTC)
+**And** when the next UTC day starts (00:00:00 UTC)
 **Then** the counter resets to "5 questions remaining today"
+**And** the rate limiter uses UTC timestamps for consistency across all users regardless of their local timezone
 **And** the `/api/ask-ai` endpoint returns HTTP 429 (Too Many Requests) when limit is exceeded
 
 ### Story 3.6: PII Redaction Pipeline
@@ -677,12 +684,13 @@ So that I know the AI's limitations and can contact a human if needed.
 
 **Given** a visitor asks a question outside the scope of Gen methodology or Sngular
 **When** the AI processes the question
-**Then** the AI detects the question is out-of-scope (e.g., "What's the weather?", "How do I cook pasta?", "Tell me about competitor X")
+**Then** the AI detects the question is out-of-scope (e.g., "What's the weather?", "How do I cook pasta?", "Tell me about [unrelated company]")
 **And** the AI responds with an honest redirect: "I can only answer questions about Gen methodology and Sngular. For other topics, please contact us at gen@sngular.com"
 **And** the response includes a link to the contact page
 **And** the out-of-scope response does not count against the daily question limit
 **And** the AI does not attempt to answer the out-of-scope question
 **And** the AI does not hallucinate information about topics it doesn't know
+**And** the AI system prompt explicitly defines scope: "You are GENius, an AI assistant that ONLY answers questions about Gen methodology (Spec-Driven Development, AI-native delivery, Gen Cycle, quality gates) and Sngular (the company behind Gen). If a question is completely unrelated to these topics, use the out-of-scope redirect. If a question IS about Gen/Sngular but asks for commercial details (pricing, contracts, timelines), use the sensitive-topic redirect instead (see Story 3.13)."
 
 ### Story 3.9: Conversation History & Session Persistence
 
@@ -702,8 +710,9 @@ So that I can reference previous questions and answers.
 **Then** the conversation history is retained
 **And** the response language follows the new locale, but prior context is preserved
 **And** when they close the browser and return later (same `clientId`)
-**Then** the conversation history is restored if within the retention window (30 days)
-**And** the conversation history does not persist across different devices or browsers
+**Then** the conversation history is restored from MongoDB if the conversation still exists
+**And** the conversation history does not persist across different devices or browsers (different `clientId`)
+**And** note: the 30-day retention window mentioned here is aspirational for Phase 2; MVP has undefined retention with manual erasure only per PRD GDPR baseline
 
 ### Story 3.10: Feedback Mechanism (👍/👎)
 
@@ -780,8 +789,37 @@ So that the AI doesn't make commitments or share confidential information.
 **And** the AI does not attempt to answer the sensitive question
 **And** the AI does not hallucinate pricing figures, timelines, or competitor information
 **And** the exclusion list is operator-configurable and documented
-**And** the exclusion list is orthogonal to the generic out-of-scope redirect (FR14)
+**And** the exclusion list is orthogonal to the generic out-of-scope redirect (FR14): sensitive topics are Gen/Sngular-related but require human discussion; out-of-scope topics are completely unrelated to Gen/Sngular
 **And** the sensitive topic redirect is logged for review
+**And** the AI system prompt includes explicit instructions to distinguish: "If the question is about Gen/Sngular but requires commercial details (pricing, timelines, contracts), use the sensitive-topic redirect. If the question is completely unrelated to Gen/Sngular (weather, recipes, general knowledge), use the out-of-scope redirect."
+
+### Story 3.14: Reset Conversation Without Losing Quota
+
+As a visitor,
+I want to start a fresh conversation with the AI assistant,
+So that I can change topics without my previous questions affecting the context.
+
+**Acceptance Criteria:**
+
+**Given** a visitor has an active conversation with GENius
+**When** they view the chat interface
+**Then** a "Start New Conversation" button is visible near the profile selector
+**And** the button is labeled per locale:
+  - EN: "Start New Conversation"
+  - ES: "Nueva Conversación"
+  - AR: "بدء محادثة جديدة"
+**And** when they click "Start New Conversation"
+**Then** a confirmation modal appears: "Start a new conversation? Your current chat history will be cleared, but your daily question count will be preserved."
+**And** the modal has "Cancel" and "Confirm" buttons (localized)
+**And** when they click "Confirm"
+**Then** the chat history is cleared from the UI
+**And** a new `conversationId` is generated
+**And** the daily question count remains unchanged (questions already asked still count toward the 5/day limit)
+**And** the next question starts a new conversation document in MongoDB with a new `_id`
+**And** the previous conversation document remains in MongoDB (not deleted)
+**And** when they click "Cancel"
+**Then** the modal closes and the conversation continues unchanged
+**And** the "Start New Conversation" button is keyboard-accessible with visible focus indicator
 
 ---
 
