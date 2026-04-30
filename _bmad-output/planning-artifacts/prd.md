@@ -198,11 +198,11 @@ Primary journeys focus on external enterprise buyers. Internal stakeholders such
 
 ### Journey 4 — Elena, Sngular Business Solutions Architect, using the site as sales enablement (secondary)
 
-**Opening.** Elena (40, internal Sales at Sngular) is in a 45-minute discovery call with a prospect CTO. Historically she has juggled slides, a PDF brochure, and generic `sngular.com` links. Today she screen-shares `gen.sngular.com` directly.
+**Opening.** Elena (40, internal Sales at Sngular) is in a 45-minute discovery call with a prospect CTO. Historically she has juggled slides, a PDF brochure, and generic `sngular.com` links. Today she screen-shares [`gen.sngular.com`](https://gen.sngular.com) directly.
 
 **Rising action.** She walks the prospect through Hero → Gen Cycle → Vision in 6 minutes. When the prospect asks *"how does it handle X?"*, Elena does not answer from memory — she types the question into GENius live. The prospect sees the same answer she would give, with the same scope, tone, and references. Trust builds: *the product demonstrates the method in real time*.
 
-**Climax.** The prospect asks a question Elena is not sure how to answer. GENius returns an honest scope redirect: *"I can only answer about Gen methodology. For engagement commercial terms please contact gen@sngular.com"*. Elena takes over with the commercial answer. The handoff looks natural; no hallucinated answer damages the call.
+**Climax.** The prospect asks a question Elena is not sure how to answer. GENius returns an honest scope redirect: *"I can only answer about Gen methodology. For engagement commercial terms please contact [gen@sngular.com](mailto:gen@sngular.com)"*. Elena takes over with the commercial answer. The handoff looks natural; no hallucinated answer damages the call.
 
 **Resolution.** At the end of the call Elena sends the prospect the link plus the conversation reference. The prospect continues the exploration solo, within the same conversationId window if still active, or starts a new one on their next visit.
 
@@ -595,9 +595,9 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 
 ### Maintainability
 
-- **NFR-M1**: Critical-path tests via Vitest covering API routes, Zod schemas, and rate limiter; no global coverage threshold at MVP.
+- **NFR-M1**: Critical-path unit/integration tests cover API routes, schema validation, and rate limiter; no global coverage threshold at MVP.
 - **NFR-M2**: Global coverage ≥ 80 % with ≥ 75 % on changed files is Phase 2.
-- **NFR-M3**: End-to-end suite (Playwright) across the three locales is Phase 2.
+- **NFR-M3**: Browser-based end-to-end suite across the three locales is Phase 2.
 
 > **Documentation freshness policy** (not an NFR — policy guidance): this PRD is the single source of truth; any change in business rules, data, or scope requires updating the PRD in the same PR as the implementation change.
 
