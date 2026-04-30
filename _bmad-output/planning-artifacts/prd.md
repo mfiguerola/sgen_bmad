@@ -348,7 +348,7 @@ Applies across all locales and viewports:
   - Correct `lang` attribute per locale; `dir="rtl"` on `ar-SA`.
   - Forms with associated labels, accessible error messages, `aria-live` for dynamic feedback.
   - Images with meaningful `alt`; decorative iconography with `aria-hidden`.
-- **MVP exclusions**: formal WCAG audit (axe-core / pa11y in CI) — post-MVP. Quarterly manual accessibility audit as compensation.
+- **MVP exclusions**: formal automated WCAG audit tooling in CI — post-MVP. Quarterly manual accessibility audit as compensation.
 
 ### Implementation Considerations
 
@@ -440,7 +440,7 @@ Explicit no-revival across phases:
 | Prompt injection in GENius | High | Pattern list pre-Gemini, scope-bounded prompt, honest redirect | Continuous pattern-list review based on observed incidents |
 | LLM cost runaway | Medium | `totalStats.cost` + 5 / day rate limit + monthly ceiling with DevOps | Alert thresholds + automated budget caps (Phase 2) |
 | PII leakage to LLM / DB | High | PII redaction pipeline pre-persistence | Formal DPIA + audit (Phase 2) |
-| RTL / Arabic layout defects | Medium | Manual tri-locale QA + font-fallback stack | Tri-locale Playwright suite (Phase 2) |
+| RTL / Arabic layout defects | Medium | Manual tri-locale QA + font-fallback stack | Tri-locale browser-based E2E suite (Phase 2) |
 
 **Market risks**:
 
@@ -574,7 +574,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **NFR-A3**: Manual screen-reader verification (NVDA on Windows, VoiceOver on macOS / iOS) in EN, ES, and AR before launch and before each major content update.
 - **NFR-A4**: Color contrast AA minimum (4.5:1 for body text, 3:1 for large text and UI components) in both light and dark themes.
 - **NFR-A5**: Correct `lang` attribute per locale; `dir="rtl"` on `ar-SA`; form labels programmatically associated; dynamic feedback announced via `aria-live`.
-- **NFR-A6**: Quarterly manual accessibility audit as compensation for deferred automated axe-core / pa11y CI; formal automated audit is Phase 2.
+- **NFR-A6**: Quarterly manual accessibility audit as compensation for deferred automated WCAG audit tooling in CI; formal automated audit is Phase 2.
 
 ### Reliability and Availability
 
