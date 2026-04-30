@@ -417,7 +417,16 @@ Explicit no-revival across phases:
 - **CRM integration** — lead handoff is email-only by design; Sngular's CRM is populated off-platform by sales.
 - **Marketing automation**: lead scoring, drip campaigns, multi-touch attribution, nurturing workflows.
 - **Real-time human chat** on the site.
-- **Mobile native apps**, e-commerce, contract signature workflows.
+- **User authentication / authorization areas**: no customer portal, private dashboards, SSO, or enterprise identity integrations.
+- **Full CMS / backoffice** for non-technical content editing.
+- **Mobile native apps**, e-commerce, payment processing, or contract signature workflows.
+- **GENius legal, financial, or binding consulting advice**: the AI assistant must not provide commitments in those domains.
+- **Migration / replatform** of unrelated Sngular websites.
+- **A/B testing platform** or experimentation framework in MVP.
+- **Custom admin panel** for analytics or content moderation.
+- **Native push notifications, SMS, or WhatsApp notification workflows.**
+- **Multi-region data residency customization** per client.
+- **SLA-backed 24/7 support operations** as a product-delivered MVP capability.
 - **Generic project templates** unrelated to Gen methodology.
 
 ### Risk Mitigation Strategy
