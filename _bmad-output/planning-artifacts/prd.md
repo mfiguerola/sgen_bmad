@@ -588,7 +588,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 
 - **NFR-O1**: Every AI message persisted with per-message metadata: `timestamp`, `tokens.prompt / completion / total`, `cost`, `latency`, `profile`, `locale`.
 - **NFR-O2**: Conversation-level aggregate in `conversations.totalStats`: total messages, total cost, total tokens, total feedback positive / negative.
-- **NFR-O3**: Structured JSON logs for every API request with request id, endpoint, status, latency, and rate-limit outcome.
+- **NFR-O3**: Structured JSON logs for every API request with request id, endpoint, status, latency, and rate-limit outcome. Translation requests also log token usage and estimated cost, with translation log retention capped at 1,000 entries.
 - **NFR-O4**: Daily aggregation query enables operators to see cost trend and feedback ratio per locale (FR42).
 - **NFR-O5**: RUM (Real User Monitoring) for Core Web Vitals is Phase 2; MVP relies on manual Lighthouse pre-deploy.
 - **NFR-O6**: System emits an operator alert when projected monthly Gemini cost (extrapolated from current month-to-date trajectory) exceeds 80 % of the agreed monthly ceiling, and a second alert at 100 %; ceiling value is an operator-configurable parameter.
