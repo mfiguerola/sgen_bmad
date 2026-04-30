@@ -234,7 +234,7 @@ Domain is classified as `general` with `medium` complexity. There are no sector-
 
 - **Public API surface hardened at launch**: five endpoints (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) protected by input validation (Zod), origin validation, anti-prompt-injection pattern filters, Cloudflare Turnstile on contact, and in-memory rate limiting.
 - **Rate limiting matrix**: `/api/ask-ai` 5 / day per `x-client-id` (fallback IP + User-Agent); `/api/contact` 3 / 15 min per IP + per email; `/api/translate`, `/api/feedback`, `/api/conversations` 30 / 15 min per IP. In-memory limiter implies Cloud Run `max-instances = 1` at MVP for consistency; distributed limiter (Cloudflare Rate Limiting rules or GCP Memorystore) is post-MVP.
-- **LLM scope control**: GENius answers only Gen / Sngular topics. Out-of-scope questions return honest redirect to `gen@sngular.com`. Anti-prompt-injection patterns documented with specific trigger list. No hallucinated case studies, no commercial commitments, no legal / financial / binding advice.
+- **LLM scope control**: GENius answers only Gen / Sngular topics. Out-of-scope questions return a redirect message that states the assistant cannot answer the request and points to `gen@sngular.com`. Anti-prompt-injection patterns documented with specific trigger list. No hallucinated case studies, no commercial commitments, no legal / financial / binding advice.
 - **LLM cost governance** (`conversations.totalStats.cost` field): per-request token usage and cost captured; daily aggregation tracked; MVP monthly ceiling to be agreed with DevOps before launch.
 - **Secrets management**: all secrets in environment variables, never client-side. `GEMINI_API_KEY`, `AWS_SES_SMTP_*`, `CLOUDFLARE_TURNSTILE_SECRET`, `MONGO_URI` scoped to server-only contexts.
 - **Input length hardening**: UI caps at 500 chars, backend Zod accepts up to 2000 (defence-in-depth).
@@ -462,7 +462,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **FR11**: Visitor can see the number of questions remaining within the daily allowance before submitting each question.
 - **FR12**: Visitor can submit per-message feedback (positive or negative) on assistant responses.
 - **FR13**: Visitor can view the conversation history within the active session without page reload.
-- **FR14**: System rejects questions outside the scope of Gen methodology / Sngular topics with an honest redirect message pointing to human contact.
+- **FR14**: System rejects questions outside the scope of Gen methodology / Sngular topics with a redirect message that states the assistant cannot answer the request and points the visitor to human contact.
 - **FR15**: System detects and neutralizes prompt-injection attempts against the AI assistant before forwarding input to the LLM.
 - **FR16**: System redacts personal data from chat content before persistence.
 - **FR17**: System surfaces a graceful fallback message when the underlying LLM service is unavailable, without crashing the page (latency target defined in NFR-P4).
@@ -530,7 +530,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **NFR-P1**: Core Web Vitals at "Good" thresholds across all three locales at launch: LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1, INP < 200 ms.
 - **NFR-P2**: AI assistant first-token latency ≤ 5 s for 90 % of requests and full response latency ≤ 15 s for 95 % of requests under normal Gemini availability, measured server-side from request receipt to first-token / final-token emission, excluding network RTT.
 - **NFR-P3**: Contact form submission round-trip (submit → localized confirmation toast) ≤ 5 s for 95 % of requests.
-- **NFR-P4**: Graceful fallback message for Gemini outage must render ≤ 30 s from request start (FR17).
+- **NFR-P4**: Gemini outage fallback message must render ≤ 30 s from request start, preserve the current page/session state, and offer a retry or contact-form path (FR17).
 - **NFR-P5**: Lighthouse performance score ≥ 90 on homepage and contact page per locale, verified manually pre-deploy.
 
 ### Security
@@ -565,7 +565,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **NFR-R1**: MVP uptime target 99.5 % (aspirational), measured against homepage, `/api/contact`, and `/api/ask-ai` availability. Contractual 99.9 % is Phase 2.
 - **NFR-R2**: Gemini API unavailability must not cascade into page crash: degraded-mode fallback visible to user within 30 s (FR17, NFR-P4).
 - **NFR-R3**: MongoDB write failures on `conversations` must not block AI response delivery to the user — logged, never blocking.
-- **NFR-R4**: SES delivery failure on `/api/contact` returns an actionable retry state to the visitor (FR25); leads are never silently dropped.
+- **NFR-R4**: SES delivery failure on `/api/contact` returns a retry state that explains the delivery failure, preserves the entered form data, and offers a retry action or human contact path (FR25); leads are never silently dropped.
 - **NFR-R5**: Scheduled maintenance windows: monthly patches in Sunday 02:00–06:00 CET with ≥ 7 days notice for standard and ≥ 48 hours for emergency.
 
 ### Integration
