@@ -556,8 +556,8 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 
 - **NFR-SC1**: MVP deploys with Cloud Run `max-instances = 1` due to in-memory rate limiter; this is an intentional ceiling, not a defect.
 - **NFR-SC2**: Architecture supports horizontal scale-out via distributed rate limiter (Cloudflare Rate Limiting rules or GCP Memorystore) as a Phase 2 prerequisite.
-- **NFR-SC3**: MVP capacity sized for the traffic thresholds defined in Success Criteria (1,000 visits / month by month 6), with a hypothesized peak of ≤ 10 concurrent AI requests derived from the distribution of 1,000 visits / month × 5 questions / day allowance. Performance degradation against NFR-P1 / P2 must stay within 10 % at that load.
-- **NFR-SC4**: MongoDB sizing sufficient for a projected worst case of 1,000 visits × 5 questions / day average ≈ 5,000 AI messages / month, with headroom for 3× growth over 6 months without archival; automated purge pipeline is Phase 2.
+- **NFR-SC3**: MVP capacity sized for the traffic thresholds defined in Success Criteria (5,000 monthly uniques by month 6), with a hypothesized peak of ≤ 10 concurrent AI requests derived from the expected distribution of qualified traffic and the 5 questions/day per-user allowance. Performance degradation against NFR-P1 / P2 must stay within 10 % at that load.
+- **NFR-SC4**: MongoDB sizing sufficient for a planning baseline of 5,000 monthly uniques × ≤ 5 AI questions per engaged visitor ≈ 25,000 AI messages / month, with headroom for 3× growth over 6 months without archival; automated purge pipeline is Phase 2.
 
 ### Accessibility
 
