@@ -444,6 +444,10 @@ Explicit no-revival across phases:
 - *What if resources are lower than planned?* — The MVP is cuttable by axis: launch first EN + ES and follow with AR fast-follow (at a narrative cost to the enterprise-global positioning). Never cut: API security, GDPR baseline, accessibility baseline. Those are non-negotiable even in a reduced MVP.
 - *Minimum team size*: 1 senior full-stack + 1 part-time DevOps + 1 part-time QA + consulted DPO. Below that, the MVP is not deliverable with the trust guarantees its thesis requires.
 
+### Feature Acceptance Pattern
+
+Each feature derived from this PRD must be accepted against its mapped FR/NFR, localized UX state, relevant security/privacy controls, accessibility baseline, and manual QA evidence for the affected locale(s). A feature is not complete if it only satisfies the happy path while leaving required error, loading, rate-limit, fallback, or consent states unverified.
+
 ## Functional Requirements
 
 These FRs are the **capability contract** for the product. Actors: *Visitor* (any public user), *System* (the platform itself), *Operator* (DevOps Engineer / authorized product maintainer with backend access), *Sngular sales* (internal users demoing the site). All FRs are implementation-agnostic.
