@@ -474,7 +474,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **FR15**: System detects and neutralizes prompt-injection attempts against the AI assistant before forwarding input to the LLM.
 - **FR16**: System redacts personal data from chat content before persistence.
 - **FR17**: System surfaces a graceful fallback message when the underlying LLM service is unavailable, without crashing the page (latency target defined in NFR-P4).
-- **FR18**: System persists conversations per anonymous session key so a returning visitor on the same browser can continue the context within the allowed retention window, including across locale switches within the same session (response language follows the active locale, but prior context is retained).
+- **FR18**: System persists conversations per anonymous session key so a returning visitor on the same browser can continue the context within the allowed retention window, including across locale switches within the same session (response language follows the active locale, but prior context is retained). A persisted conversation record must contain at least one user message and one assistant response.
 
 ### Lead Capture (Contact Form)
 
