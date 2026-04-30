@@ -93,7 +93,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 - **Uptime 99.5 % MVP SLA.** Cloud Run with `max-instances = 1` at MVP for rate-limiter consistency; degraded-mode fallback proven when Gemini API is unavailable (user sees `"Our AI assistant is currently unavailable..."` within 30 s). Measured via synthetic monitoring once provisioned; target is aspirational at MVP, becomes contractual post-MVP at 99.9 %.
 - **Zero critical security findings at launch.** 0 critical CVEs in dependency audit; rate limiters enforced on all five public endpoints (`ask-ai` 5 / day / client, `contact` 3 / 15 min per IP + email, `translate` / `feedback` / `conversations` 30 / 15 min per IP); Turnstile blocks ≥ 95 % of automated bot submissions (measured via honeypot + Turnstile logs); anti-prompt-injection patterns fire on the documented list without false positives on legitimate methodology questions.
 - **Accessibility baseline verified.** WCAG 2.1 AA passes on keyboard-only navigation across homepage, GENius widget, and contact form for all three locales; screen-reader QA pass completed for EN and AR (RTL); no missing-glyph ("tofu") reports in Arabic.
-- **Critical-path test coverage in place.** Vitest suite green on API routes (`ask-ai`, `contact`, `conversations`, `feedback`, `translate`), Zod schemas and rate-limiter logic. No global coverage threshold enforced at MVP; 80 % and Playwright E2E are post-MVP.
+- **Critical-path test coverage in place.** Unit/integration test suite, currently implemented with Vitest, green on API routes (`ask-ai`, `contact`, `conversations`, `feedback`, `translate`), schema validation, and rate-limiter logic. No global coverage threshold enforced at MVP; 80 % and browser-based E2E testing, currently planned with Playwright, are post-MVP.
 
 ### Measurable Outcomes
 
@@ -110,7 +110,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 | Uptime | Availability | ≥ 99.5 % | Synthetic monitoring |
 | AI quality | GENius positive feedback ratio | ≥ 70 % | `conversations.totalStats` + feedback aggregation |
 | Cost | Gemini monthly spend | ≤ MVP ceiling (DevOps-agreed) | `conversations.totalStats.cost` |
-| Security | Critical CVEs at launch | 0 | `npm audit` + SonarQube (configured, not enforced at MVP) |
+| Security | Critical CVEs at launch | 0 | dependency audit + static analysis tool (SonarQube configured, not enforced at MVP) |
 
 ## Product Scope
 
@@ -123,7 +123,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 - **GENius** AI assistant embedded in the homepage FAQ section (not a floating widget) with profile (`technical` / `business`) and language-aware responses.
 - Five production API endpoints hardened with input validation, origin checks, anti-prompt-injection, Turnstile (contact only), in-memory rate limiting.
 - Legal baseline: Terms and Privacy Policy linked from footer for all three locales; contact / legal references present.
-- Critical-path Vitest suite on API routes, Zod schemas, rate-limiter logic.
+- Critical-path unit/integration test suite, currently implemented with Vitest, on API routes, schema validation, and rate-limiter logic.
 - GDPR-at-MVP: PII redaction in chat, granular cookie consent, manual erasure workflow via `gen@sngular.com` (48 h ack / 30 d completion).
 
 ### Growth Features (Post-MVP)
@@ -142,7 +142,7 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 - **Distributed rate limiting**: Cloudflare Rate Limiting rules (preferred) or GCP Memorystore to unlock Cloud Run autoscaling beyond `max-instances = 1`.
 - **Performance stretch**: LCP ≤ 2.0 s mobile / ≤ 1.2 s desktop, INP ≤ 200 ms, CLS ≤ 0.1; Lighthouse CI, image-optimization pipeline.
 - **Uptime stretch SLA**: 99.9 % with `min-instances ≥ 1`, proven degraded-mode, synthetic monitoring + on-call rotation.
-- **Testing maturity**: Vitest coverage ≥ 80 % / ≥ 75 % on changed files, Playwright E2E, SonarQube gate enforced, ESLint + pre-commit hooks.
+- **Testing maturity**: unit/integration coverage ≥ 80 % / ≥ 75 % on changed files, browser-based E2E testing, enforced static analysis quality gate, linting, and pre-commit hooks.
 
 ### Vision (Future)
 
@@ -234,12 +234,12 @@ Domain is classified as `general` with `medium` complexity. There are no sector-
 
 ### Technical Constraints — Security
 
-- **Public API surface hardened at launch**: five endpoints (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) protected by input validation (Zod), origin validation, anti-prompt-injection pattern filters, Cloudflare Turnstile on contact, and in-memory rate limiting.
+- **Public API surface hardened at launch**: five endpoints (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) protected by schema-based input validation, origin validation, anti-prompt-injection pattern filters, Cloudflare Turnstile on contact, and in-memory rate limiting.
 - **Rate limiting matrix**: `/api/ask-ai` 5 / day per `x-client-id` (fallback IP + User-Agent); `/api/contact` 3 / 15 min per IP + per email; `/api/translate`, `/api/feedback`, `/api/conversations` 30 / 15 min per IP. In-memory limiter implies Cloud Run `max-instances = 1` at MVP for consistency; distributed limiter (Cloudflare Rate Limiting rules or GCP Memorystore) is post-MVP.
 - **LLM scope control**: GENius answers only Gen / Sngular topics. Out-of-scope questions return a redirect message that states the assistant cannot answer the request and points to `gen@sngular.com`. Anti-prompt-injection patterns documented with specific trigger list. No hallucinated case studies, no commercial commitments, no legal / financial / binding advice.
 - **LLM cost governance** (`conversations.totalStats.cost` field): per-request token usage and cost captured; daily aggregation tracked; MVP monthly ceiling to be agreed with DevOps before launch.
 - **Secrets management**: all secrets in environment variables, never client-side. `GEMINI_API_KEY`, `AWS_SES_SMTP_*`, `CLOUDFLARE_TURNSTILE_SECRET`, `MONGO_URI` scoped to server-only contexts.
-- **Input length hardening**: UI caps at 500 chars, backend Zod accepts up to 2000 (defence-in-depth).
+- **Input length hardening**: UI caps at 500 chars, backend schema validation accepts up to 2000 (defence-in-depth).
 
 ### Technical Constraints — Data and Privacy
 
@@ -258,7 +258,7 @@ Domain is classified as `general` with `medium` complexity. There are no sector-
 ### Integration Requirements
 
 - **Gemini API**: REST via API key, used in `src/pages/api/ask-ai.ts` and `src/pages/api/translate.ts`. Degraded-mode fallback required if Gemini is unavailable ("Our AI assistant is currently unavailable..." within 30 s).
-- **AWS SES (SMTP)** via Nodemailer for contact delivery. From address: `gen-no-reply@sngular.com`. To address: `gen@sngular.com` (or the configured recipient).
+- **AWS SES (SMTP)** via a server-side mail delivery library, currently Nodemailer, for contact delivery. From address: `gen-no-reply@sngular.com`. To address: `gen@sngular.com` (or the configured recipient).
 - **Cloudflare Turnstile** for contact-form bot protection.
 - **MongoDB (Atlas or equivalent)** — single `conversations` collection for AI chat persistence with embedded message-level feedback.
 - **No CRM integration at MVP**: lead handoff is email-only; Sngular's CRM is populated off-platform by sales.
@@ -388,16 +388,16 @@ Applies across all locales and viewports:
 - **Multilocale homepage** at `/`, `/es/`, `/ar-SA/` with sections Hero, What is Gen, Vision, Gen Cycle, FAQ, CTA; deep-linkable anchors; full RTL in `ar-SA`.
 - **Contact pages** `/contact`, `/es/contact`, `/ar-SA/contact` with validated fields (firstName, lastName, email, optional company, message, auto-captured locale, Turnstile, honeypot, privacy checkbox) + AWS SES delivery.
 - **GENius AI** embedded in homepage FAQ (not a floating widget) with profile (`technical` / `business`) and language-aware responses; scope-bounded to Gen / Sngular; honest out-of-scope redirect.
-- **5 API endpoints** (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) with input validation (Zod), origin validation, anti-prompt-injection, Turnstile on contact, in-memory rate limiting (matrix per endpoint).
+- **5 API endpoints** (`/api/ask-ai`, `/api/contact`, `/api/conversations`, `/api/feedback`, `/api/translate`) with schema-based input validation, origin validation, anti-prompt-injection, Turnstile on contact, in-memory rate limiting (matrix per endpoint).
 - **Trust baseline**: footer with Terms / Privacy links per locale, granular cookie consent, manual GDPR erasure workflow via `gen@sngular.com` (48 h ack / 30 d completion), PII redaction pre-persistence on chat.
-- **Critical-path tests**: Vitest over API routes + Zod schemas + rate limiter, no global coverage threshold.
+- **Critical-path tests**: unit/integration tests, currently implemented with Vitest, over API routes + schema validation + rate limiter, no global coverage threshold.
 - **Minimum observability**: `conversations.totalStats` with cost / latency / tokens per message, structured logs, manual Lighthouse pre-deploy.
 - **Accessibility baseline**: WCAG 2.1 AA on keyboard + screen-reader + contrast + RTL, audited manually.
 - **Performance baseline**: Core Web Vitals "Good" (LCP < 1.5 s desktop / < 2.5 s mobile, CLS < 0.1).
 
 ### Post-MVP — Phase 2 (Growth, 0–6 months post-launch)
 
-- **Testing infrastructure maturity**: Lighthouse CI in pipeline; global coverage target ≥ 80 %; ≥ 75 % on changed files; E2E suite (Playwright); axe-core / pa11y automated WCAG audit.
+- **Testing infrastructure maturity**: Lighthouse CI in pipeline; global coverage target ≥ 80 %; ≥ 75 % on changed files; browser-based E2E suite, currently planned with Playwright; automated WCAG audit tooling.
 - **GDPR industrialisation**: formal DPIA, Article 30 RoPA, automated retention / purge pipeline for `conversations`, automated erasure endpoint, DPO-signed privacy policy.
 - **Performance stretch**: LCP < 2.0 s mobile / < 1.2 s desktop, INP < 200 ms measured by RUM, image optimisation pipeline (WebP / AVIF + responsive `srcset`), JS hydration audit.
 - **Uptime stretch**: 99.9 % SLA with Cloud Run `min-instances ≥ 1`, synthetic monitoring with alerting, documented on-call rotation.
@@ -540,7 +540,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 ### Security
 
 - **NFR-S1**: All secrets (Gemini API key, SES SMTP credentials, Turnstile secret, MongoDB URI) stored exclusively in server-side environment variables; zero client-side exposure.
-- **NFR-S2**: All public API endpoints enforce input validation via Zod schemas, origin validation, and HTTPS-only transport.
+- **NFR-S2**: All public API endpoints enforce schema-based input validation, origin validation, and HTTPS-only transport.
 - **NFR-S3**: `/api/ask-ai` limited to 5 requests / day per `clientId` (IP + User-Agent fallback); `/api/contact` to 3 / 15 min per IP and per email; `/api/translate`, `/api/feedback`, `/api/conversations` to 30 / 15 min per IP.
 - **NFR-S4**: Contact form protected by Cloudflare Turnstile + honeypot field; submissions failing either are rejected without SES delivery.
 - **NFR-S5**: Anti-prompt-injection pattern filter applied to all AI assistant inputs before forwarding to Gemini; documented pattern list reviewed after any observed incident.
@@ -575,7 +575,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 ### Integration
 
 - **NFR-I1**: Gemini API integration isolated behind a dedicated server-side abstraction with explicit timeout and degraded-mode fallback; no direct client-to-Gemini calls.
-- **NFR-I2**: AWS SES SMTP (via Nodemailer) integration uses `gen-no-reply@sngular.com` as sender, `gen@sngular.com` (or configured recipient) as destination; includes `locale` metadata in the email subject for sales triage.
+- **NFR-I2**: AWS SES SMTP integration via a server-side mail delivery library, currently Nodemailer, uses `gen-no-reply@sngular.com` as sender, `gen@sngular.com` (or configured recipient) as destination; includes `locale` metadata in the email subject for sales triage.
 - **NFR-I3**: Cloudflare Turnstile integration gates contact form submission; server-side token validation mandatory — client-side Turnstile widget is not a sufficient security control.
 - **NFR-I4**: MongoDB integration limited to a single `conversations` collection; contact form data is explicitly not persisted.
 - **NFR-I5**: No CRM, marketing automation, or analytics platform integration at MVP or beyond — email handoff is the only lead delivery channel (see *Permanently Out of Scope*).
