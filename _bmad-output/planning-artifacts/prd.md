@@ -408,7 +408,7 @@ Applies across all locales and viewports:
 
 - **Public case studies / resources section** with CMS-backed editorial workflow — the reference library of Gen in the wild.
 - **Security certifications**: SOC 2 Type II, ISO 27001, ENS with formal owner, audit budget, and client-agreed timeline.
-- **AI assistant evolution**: cross-session context memory, personalized follow-up suggestions, prompt A/B testing — a natural evolution of the existing product, not a new feature franchise.
+- **AI assistant evolution research**: evaluate whether post-MVP usage data justifies richer assistant capabilities such as opt-in cross-session continuity, follow-up suggestions, or prompt experimentation; any such capability requires explicit privacy, retention, consent, and governance rules before implementation.
 
 ### Permanently Out of Scope
 
