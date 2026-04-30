@@ -358,6 +358,8 @@ Applies across all locales and viewports:
 
 ## Project Scoping and Phased Development
 
+`Product Scope` defines what is included, deferred, future-facing, and excluded in this PRD. `Project Scoping and Phased Development` explains how the work is organized over time; it must not add or remove product commitments independently.
+
 ### MVP Strategy and Philosophy
 
 **Approach chosen**: **Problem-solving MVP** with emphasis on *demonstrable method*. The product is the argument: if the public site cannot operate the Gen methodology on itself safely, reliably, and in all three locales, Gen is not sellable. The MVP validates the thesis *"AI-native delivery with enterprise-grade safeguards"* by making the site itself a live reference case.
