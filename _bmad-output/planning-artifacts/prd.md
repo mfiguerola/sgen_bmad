@@ -528,8 +528,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 - **FR45**: Visitor can start a new AI assistant conversation discarding the active context, without losing the daily quota already spent.
 - **FR46**: When SES delivery fails on a contact submission, System emits a structured log entry containing the submission payload (with PII redacted per configuration) so Operator (DevOps Engineer / authorized product maintainer) can alert on the event and manually retry.
 - **FR47**: Visitor can switch locale from the contact page without losing already-entered form data.
-- **FR48**: System can surface a contextual call-to-action to the contact form within the AI assistant conversation when the visitor signals commercial intent (configurable keyword set covering pricing, implementation, contract, demo, timeline) or after a configurable number of successful exchanges in the same session.
-- **FR49**: System maintains an operator-configurable exclusion list of commercially sensitive topics (pricing figures, delivery timelines, named-competitor comparisons, legal or contractual commitments) and, when a question matches the list, redirects the visitor to `gen@sngular.com` without attempting a substantive answer — orthogonal to the generic out-of-scope redirect of FR14.
+- **FR48**: System redirects commercially oriented AI assistant questions (pricing, implementation timelines, contracts, demos, named-competitor comparisons, legal or binding commitments) to human contact without providing substantive commercial terms. The redirect message points the visitor to the contact form or `gen@sngular.com`.
 
 ## Non-Functional Requirements
 
