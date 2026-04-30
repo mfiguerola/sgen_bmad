@@ -442,7 +442,7 @@ Explicit no-revival across phases:
 
 ## Functional Requirements
 
-These FRs are the **capability contract** for the product. Actors: *Visitor* (any public user), *System* (the platform itself), *Operator* (Sngular DevOps / product team with backend access), *Sngular sales* (internal users demoing the site). All FRs are implementation-agnostic.
+These FRs are the **capability contract** for the product. Actors: *Visitor* (any public user), *System* (the platform itself), *Operator* (DevOps Engineer / authorized product maintainer with backend access), *Sngular sales* (internal users demoing the site). All FRs are implementation-agnostic.
 
 ### Content Presentation and Wayfinding
 
@@ -494,7 +494,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 
 ### Content Localization
 
-- **FR34**: Operator can publish content updates for each locale independently, without forcing simultaneous translation across all three.
+- **FR34**: Operator (DevOps Engineer / authorized product maintainer) can publish content updates for each locale independently, without forcing simultaneous translation across all three.
 - **FR35**: System renders Arabic content with correct right-to-left layout, mirrored components, and bidirectional form controls.
 - **FR36**: System serves locale-appropriate metadata (`<title>`, `<meta description>`, `hreflang`, Open Graph) for each URL.
 
@@ -508,7 +508,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 
 - **FR40**: System records per-conversation aggregate metrics (token usage, cost, latency, feedback counts) so operators can monitor cost and quality over time.
 - **FR41**: System emits structured logs for all API requests sufficient for operators to reconstruct incidents.
-- **FR42**: Operator can query the persisted conversation data to produce daily AI assistant usage and cost reports.
+- **FR42**: Operator (DevOps Engineer / authorized product maintainer) can query the persisted conversation data to produce daily AI assistant usage and cost reports.
 
 ### Sales Enablement
 
@@ -518,7 +518,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 ### Session and Error Handling
 
 - **FR45**: Visitor can start a new AI assistant conversation discarding the active context, without losing the daily quota already spent.
-- **FR46**: When SES delivery fails on a contact submission, System emits a structured log entry containing the submission payload (with PII redacted per configuration) so Operator can alert on the event and manually retry.
+- **FR46**: When SES delivery fails on a contact submission, System emits a structured log entry containing the submission payload (with PII redacted per configuration) so Operator (DevOps Engineer / authorized product maintainer) can alert on the event and manually retry.
 - **FR47**: Visitor can switch locale from the contact page without losing already-entered form data.
 - **FR48**: System can surface a contextual call-to-action to the contact form within the AI assistant conversation when the visitor signals commercial intent (configurable keyword set covering pricing, implementation, contract, demo, timeline) or after a configurable number of successful exchanges in the same session.
 - **FR49**: System maintains an operator-configurable exclusion list of commercially sensitive topics (pricing figures, delivery timelines, named-competitor comparisons, legal or contractual commitments) and, when a question matches the list, redirects the visitor to `gen@sngular.com` without attempting a substantive answer — orthogonal to the generic out-of-scope redirect of FR14.
