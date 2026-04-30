@@ -158,6 +158,8 @@ The MVP is a multilingual (EN / ES / AR with RTL support) Astro 5 SSR single-pag
 
 ## User Journeys
 
+Primary journeys focus on external enterprise buyers. Internal stakeholders such as Elena (sales enablement) and Carlos (Lead Architect) are secondary users who use the site as reference material for Gen's agentic delivery practices; their needs inform clarity and credibility but do not drive MVP feature scope.
+
 ### Journey 1 — David, CTO evaluating AI-native delivery (primary, happy path)
 
 **Opening.** David (38, CTO at a mid-sized European financial services company) has a board directive: *"cut feature lead-time by 40 % in 12 months without adding headcount"*. He has spent two weeks evaluating generic AI coding assistants (Copilot, Cursor, Cody) and is unconvinced — none of them answer the question *"how does this operate inside my SOC 2 and SDLC?"*. A LinkedIn post about Gen from a Sngular architect lands in his feed on a Tuesday morning.
