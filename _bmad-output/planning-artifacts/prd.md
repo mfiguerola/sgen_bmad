@@ -465,7 +465,7 @@ These FRs are the **capability contract** for the product. Actors: *Visitor* (an
 ### AI Knowledge Assistant (GENius)
 
 - **FR8**: Visitor can submit natural-language questions to the AI assistant embedded in the homepage FAQ section.
-- **FR9**: Visitor can select a response profile (`technical` or `business`) which the system applies to all subsequent answers in the conversation until the visitor changes it.
+- **FR9**: Visitor can select a response profile (`technical` or `business`) at conversation start; the system applies that profile to all answers in the conversation. To change profile, the visitor must start a new conversation.
 - **FR10**: Visitor can ask questions in any of the three supported languages and receive answers in the same language.
 - **FR11**: Visitor can see the number of questions remaining within the daily allowance before submitting each question.
 - **FR12**: Visitor can submit per-message feedback (positive or negative) on assistant responses.
