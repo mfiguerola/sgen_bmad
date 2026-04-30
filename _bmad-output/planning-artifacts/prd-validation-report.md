@@ -1,6 +1,6 @@
----
-validationTarget: '_bmad-output/planning-artifacts/prd-v3-post-inconsistencies.md'
-validationDate: '2026-04-20'
+﻿---
+validationTarget: '_bmad-output/planning-artifacts/prd.md'
+validationDate: '2026-04-30T17:21:00+02:00'
 inputDocuments:
   - docs/project/1.vision.md
   - docs/project/2.business_rules.md
@@ -29,26 +29,29 @@ validationStepsCompleted:
   - step-v-12-completeness-validation
 validationStatus: COMPLETE
 holisticQualityRating: '4/5 - Good'
-overallStatus: Pass with minor warnings
+overallStatus: Critical
 ---
 
 # PRD Validation Report
 
-**PRD Being Validated:** `_bmad-output/planning-artifacts/prd-v3-post-inconsistencies.md`
-**Validation Date:** 2026-04-20
+**PRD Being Validated:** _bmad-output/planning-artifacts/prd.md
+**Validation Date:** 2026-04-30T17:21:00+02:00
 
 ## Input Documents
 
-- PRD: `prd-v3-post-inconsistencies.md` ✓
+- PRD: prd.md
 - Product Brief: (none found)
 - Research: (none found)
-- Project docs (12): `1.vision.md`, `2.business_rules.md`, `3.users.md`, `4.technical_stack.md`, `5.data_architecture.md`, `6.integration_contracts.md`, `7.ux_strategy.md`, `8.ui_specification.md`, `9.operational_readiness.md`, `10.quality_assurance.md`, `11.security.md`, `12.scope.md` ✓
+- Project docs (12): 1.vision.md, 2.business_rules.md, 3.users.md, 4.technical_stack.md, 5.data_architecture.md, 6.integration_contracts.md, 7.ux_strategy.md, 8.ui_specification.md, 9.operational_readiness.md, 10.quality_assurance.md, 11.security.md, 12.scope.md
+- Additional references: (none)
 
 ## Validation Findings
 
+[Findings will be appended as validation progresses]
+
 ## Format Detection
 
-**PRD Structure (Level 2 headers):**
+**PRD Structure:**
 
 - Executive Summary
 - Project Classification
@@ -77,15 +80,17 @@ overallStatus: Pass with minor warnings
 
 **Anti-Pattern Violations:**
 
-- **Conversational Filler:** 0 occurrences
-- **Wordy Phrases:** 0 occurrences
-- **Redundant Phrases:** 0 occurrences
+**Conversational Filler:** 0 occurrences
+
+**Wordy Phrases:** 0 occurrences
+
+**Redundant Phrases:** 0 occurrences
 
 **Total Violations:** 0
 
 **Severity Assessment:** Pass
 
-**Recommendation:** PRD demonstrates good information density with no filler, wordy, or redundant anti-patterns detected.
+**Recommendation:** PRD demonstrates good information density with minimal violations.
 
 ## Product Brief Coverage
 
@@ -95,147 +100,255 @@ overallStatus: Pass with minor warnings
 
 ### Functional Requirements
 
-**Total FRs Analyzed:** 49
+**Total FRs Analyzed:** 48
 
-- **Format Violations:** 0 — all FRs follow "[Actor] can/System ..." capability pattern.
-- **Subjective Adjectives Found:** 3 minor — "graceful fallback" (FR17, NFR-P4, NFR-R2), "honest redirect" (FR14, paralleled in Journey 4), "actionable error state / retry state" (FR25, NFR-R4). All are qualified by measurable behaviour elsewhere (latency bounds, retry affordance).
-- **Vague Quantifiers Found:** 0 — uses of "configurable" (FR48, FR49) defer exact values to operator configuration, which is valid capability framing.
-- **Implementation Leakage:** 2 in FRs — FR22 names "Turnstile + honeypot", FR38 names "schema.org". Both are capability-relevant constraints (specific third-party anti-bot provider and structured-data standard are project-level decisions).
+**Format Violations:** 0
 
-**FR Violations Total:** 5 (all minor, none blocking)
+**Subjective Adjectives Found:** 0
+
+**Vague Quantifiers Found:** 0
+
+**Implementation Leakage:** 0
+
+**FR Violations Total:** 0
 
 ### Non-Functional Requirements
 
-**Total NFRs Analyzed:** 30 (NFR-P1..P5, S1..S8, SC1..SC4, A1..A6, R1..R5, I1..I5, O1..O6, M1..M3, L1..L5)
+**Total NFRs Analyzed:** 38
 
-- **Missing Metrics:** 0 — every NFR with a measurable dimension carries thresholds (LCP/CLS/INP, latency percentiles, uptime %, rate-limit matrix, contrast ratios).
-- **Incomplete Template:** 1 — NFR-SC1 states a constraint (`max-instances = 1`) without an explicit measurement method; acceptable because it is an architectural ceiling, not a quality metric.
-- **Missing Context:** 0 — each NFR is traceable to the rationale in Domain-Specific Requirements or Success Criteria.
+**Missing Metrics:** 2
 
-**NFR Violations Total:** 1 (informational)
+- **Line 566 / NFR-SC2:** "Architecture supports horizontal scale-out via distributed rate limiter..." describes a future architectural capability but lacks a concrete verification threshold or acceptance method.
+- **Line 589 / NFR-I1:** "Gemini API integration isolated behind a dedicated server-side abstraction..." is architecturally useful but lacks an explicit test/verification method.
+
+**Incomplete Template:** 1
+
+- **Line 601 / NFR-O5:** "RUM ... is Phase 2; MVP relies on manual Lighthouse pre-deploy" is a roadmap/measurement posture statement rather than a directly testable NFR.
+
+**Missing Context:** 0
+
+**NFR Violations Total:** 3
 
 ### Overall Assessment
 
-**Total Requirements:** 79
-**Total Violations:** 6
+**Total Requirements:** 86
+**Total Violations:** 3
 
-**Severity:** Warning (6 minor issues, none blocking)
+**Severity:** Pass
 
-**Recommendation:** Requirements demonstrate strong measurability overall. The few subjective adjectives ("graceful", "honest", "actionable") are conventional UX vocabulary anchored by measurable NFRs; consider a brief glossary entry if downstream LLM consumers need tighter semantics.
+**Recommendation:** Requirements demonstrate good measurability with minimal issues. The listed NFRs should be refined later into explicit acceptance criteria or moved to roadmap/architecture guidance.
 
 ## Traceability Validation
 
 ### Chain Validation
 
-- **Executive Summary → Success Criteria:** Intact. Vision (Gen methodology legibility + enterprise lead generation) maps directly to User/Business/Technical Success clusters.
-- **Success Criteria → User Journeys:** Intact. Lead-conversion, language parity, GENius trustworthiness and rate-limit UX each have a supporting journey (J1/J2 lead path, J2 language parity, J1+J4 GENius trust, J3 rate-limit).
-- **User Journeys → Functional Requirements:** Intact. The explicit *Journey Requirements Summary* table at `prd:211-220` cross-references capabilities to journeys; each capability line maps to concrete FR clusters (FR1-7 wayfinding, FR8-18 GENius, FR19-25 contact, FR26-29 rate limiting).
-- **Scope → FR Alignment:** Intact. MVP in-scope items (homepage per locale, standalone contact, GENius in FAQ, 5 endpoints, legal baseline, Vitest critical-path, GDPR-at-MVP) all have FR coverage; post-MVP items are correctly absent from FRs.
+**Executive Summary → Success Criteria:** Intact
+
+The Executive Summary positions SGen Web as a multilingual enterprise-facing Gen methodology site with GENius, contact flow, hardened APIs, conversation/feedback persistence, and SEO/AI visibility. These dimensions are reflected in User, Business, and Technical Success criteria.
+
+**Success Criteria → User Journeys:** Intact
+
+Lead generation, enterprise comprehension, GENius trust, language parity, rate-limit behavior, sales enablement, and operational quality all have supporting journeys or journey requirements.
+
+**User Journeys → Functional Requirements:** Intact
+
+Journey requirements are covered by FR clusters: homepage navigation (FR1-FR7), GENius (FR8-FR18, FR45, FR48), contact flow (FR19-FR25, FR47), abuse prevention (FR26-FR29), trust/privacy (FR30-FR33), localization/discoverability (FR34-FR39), observability (FR40-FR42), and sales enablement (FR43-FR44).
+
+**Scope → FR Alignment:** Intact
+
+MVP scope items in Product Scope and `12.scope.md` map directly to FR groups. Deferred items are mostly represented as NFR phase statements rather than MVP FRs.
 
 ### Orphan Elements
 
-- **Orphan Functional Requirements:** 0 — every FR is traceable to Journeys 1-4 or to a Success Criterion (SEO/discoverability FR37-39 → Business Success "SEO/AI visibility"; observability FR40-42 → Technical Success and Business cost envelope; FR48-49 → GENius trust success).
-- **Unsupported Success Criteria:** 0.
-- **User Journeys Without FRs:** 0.
+**Orphan Functional Requirements:** 0
+
+**Unsupported Success Criteria:** 0
+
+**User Journeys Without FRs:** 0
+
+### Traceability Matrix
+
+| Source area | Supporting FRs | Coverage |
+| --- | --- | --- |
+| Multilingual homepage / navigation | FR1-FR7, FR34-FR39, FR47 | Covered |
+| GENius FAQ assistant | FR8-FR18, FR26, FR40, FR45, FR48 | Covered |
+| Contact / lead capture | FR19-FR25, FR27, FR46-FR47 | Covered |
+| Security / privacy / compliance | FR15-FR16, FR22, FR26-FR32, FR46 | Covered |
+| SEO / AI visibility | FR36-FR39 | Covered |
+| Sales enablement | FR43-FR44 | Covered |
+| Observability / operator insight | FR40-FR42, FR46 | Covered |
 
 **Total Traceability Issues:** 0
 
 **Severity:** Pass
 
-**Recommendation:** Traceability chain is intact — all requirements trace to user needs or business objectives.
+**Recommendation:** Traceability chain is intact - all requirements trace to user needs or business objectives.
 
 ## Implementation Leakage Validation
 
-### Leakage by Category (FR + NFR scope)
+### Leakage by Category
 
-- **Frontend Frameworks:** 0 in FRs. NFR mentions Preact/Astro in *web_app Specific Requirements* context — acceptable as project-type constraint.
-- **Backend Frameworks:** 0 in FRs.
-- **Databases:** 1 — FR24 references "first-party database"; NFR-I4 names MongoDB. Acceptable as MVP persistence constraint (capability-relevant).
-- **Cloud Platforms:** 1 — NFR-SC1/NFR-R5 name Cloud Run. Acceptable (deployment ceiling is a capacity constraint, not a how).
-- **Infrastructure:** 0.
-- **Libraries:** 3 — Zod (NFR-S2), Nodemailer (NFR-I2), Vitest/Playwright (NFR-M1..M3). These could be abstracted ("schema-validation library", "SMTP client", "test framework") but MVP convention treats them as NFR constraints.
-- **Other Implementation Details:** Gemini (NFR-I1, FR17), AWS SES (NFR-I2, FR23), Cloudflare Turnstile (NFR-I3, FR22). These are **third-party contract constraints**, not implementation leakage — they define the capability (external-vendor dependency) rather than how to build it.
+**Frontend Frameworks:** 0 violations
+
+**Backend Frameworks:** 0 violations
+
+**Databases:** 2 violations
+
+- **Line 568 / NFR-SC4:** Names MongoDB and a specific sizing formula for one storage implementation. The capacity target is useful, but the DB-specific statement belongs in architecture/data architecture.
+- **Line 592 / NFR-I4:** "MongoDB integration limited to a single `conversations` collection" specifies a database implementation constraint rather than product behavior.
+
+**Cloud Platforms:** 2 violations
+
+- **Line 565 / NFR-SC1:** "Cloud Run `max-instances = 1`" is an operational deployment setting, not a product-quality requirement.
+- **Line 566 / NFR-SC2:** "Cloudflare Rate Limiting rules or GCP Memorystore" specifies implementation options rather than the desired scaling property.
+
+**Infrastructure:** 0 violations
+
+**Libraries:** 2 violations
+
+- **Line 590 / NFR-I2:** "currently Nodemailer" is a library choice and should be in architecture/integration docs.
+- **Line 606 / NFR-M1:** "Critical-path unit/integration tests..." is valid as a quality requirement, but tool specificity is deferred elsewhere; no violation counted for test existence.
+
+**Other Implementation Details:** 2 violations
+
+- **Line 554 / NFR-S1:** "stored exclusively in server-side environment variables" specifies a storage mechanism; the PRD-level requirement could state "stored securely server-side with zero client exposure."
+- **Lines 597-599 / NFR-O1-O3:** Specific persisted field names and `conversations.totalStats`/JSON log shape are implementation details. The observability outcome is valid, but exact schema/log names belong in technical docs.
 
 ### Summary
 
-**Total Implementation Leakage Violations:** 5 borderline items (all in NFRs, none in FRs except FR22/FR38)
+**Total Implementation Leakage Violations:** 8
 
-**Severity:** Warning (borderline; all items are capability-relevant constraints)
+**Severity:** Critical
 
-**Recommendation:** Acceptable at MVP. If downstream Architecture doc is expected to re-decide tech choices, consider softening NFR-M1, NFR-S2, NFR-I2 to capability language ("test framework covering…", "server-side schema validation library", "SMTP-based transactional email provider"). For MVP where the stack is already decided by the Technical Stack document, current wording is fine.
+**Recommendation:** Extensive implementation leakage found in NFRs. Requirements should specify the desired quality, capability, or constraint; deployment settings, specific libraries, database collections, and field schemas should live in architecture, data architecture, integration contracts, or operational readiness documents.
+
+**Note:** Several technology references in the PRD are defensible as project constraints or measurement sources. The violations above are limited to cases where the requirement specifies implementation mechanics instead of product-observable outcomes.
 
 ## Domain Compliance Validation
 
 **Domain:** general
-**Complexity:** Low (no sector-specific regulation — no HIPAA, PCI-DSS, FDA, SOC 2 at MVP)
-**Assessment:** N/A — no special domain compliance requirements. GDPR-at-MVP is treated as a horizontal constraint and is fully documented in *Domain-Specific Requirements → Compliance and Regulatory* plus *Trust, Privacy, and Compliance* FRs (FR30-33), which exceeds the baseline for a "general" domain.
+**Complexity:** Low (general/standard)
+**Assessment:** N/A - No special domain compliance requirements
+
+**Note:** This PRD is for a standard enterprise B2B corporate marketing website with AI-assisted lead generation. GDPR, security, privacy, accessibility, and AI-governance controls are still documented, but no regulated-domain sections such as HIPAA, PCI-DSS, FedRAMP, or clinical/safety certification are required by the domain classification.
 
 ## Project-Type Compliance Validation
 
 **Project Type:** web_app
 
-### Required Sections (web_app CSV: browser_matrix, responsive_design, performance_targets, seo_strategy, accessibility_level)
+### Required Sections
 
-- **Browser Matrix:** Present — *web_app Specific Requirements → Browser Matrix*.
-- **Responsive Design:** Present — implied by Core Web Vitals mobile targets (NFR-P1) and cross-device coverage in Browser Matrix; explicit responsive FR not called out but Success Criteria "LCP mobile" and Journey 2 (iPad) cover it.
-- **Performance Targets:** Present — NFR-P1..P5 with Lighthouse ≥ 90 and CWV thresholds.
-- **SEO Strategy:** Present — FR37-39 + Business Success "SEO / AI visibility".
-- **Accessibility Level:** Present — NFR-A1..A6 (WCAG 2.1 AA) + Domain Requirements.
+**Browser Matrix:** Present
 
-### Excluded Sections (web_app CSV skip: native_features, cli_commands)
+Covered through browser/responsive support expectations, locale URLs, and web-specific requirements. Browser support details are primarily referenced in supporting technical documents.
 
-- **native_features:** Absent ✓ — explicitly noted as skipped in *web_app Specific Requirements*.
-- **cli_commands:** Absent ✓ — explicitly noted as skipped.
+**Responsive Design:** Present
+
+Covered by multilingual homepage/contact scope, mobile/desktop performance targets, accessibility requirements, and supporting UX/UI documentation.
+
+**Performance Targets:** Present
+
+Covered by Success Criteria, NFR-P1 through NFR-P5, and the Measurable Outcomes table.
+
+**SEO Strategy:** Present
+
+Covered by AI/SEO visibility business success criteria and FR36-FR39.
+
+**Accessibility Level:** Present
+
+Covered by Success Criteria, NFR-A1 through NFR-A6, and WCAG 2.1 AA requirement.
+
+### Excluded Sections (Should Not Be Present)
+
+**Native Features:** Absent
+
+**CLI Commands:** Absent
 
 ### Compliance Summary
 
 **Required Sections:** 5/5 present
-**Excluded Sections Present:** 0 violations
+**Excluded Sections Present:** 0
 **Compliance Score:** 100%
 
 **Severity:** Pass
 
-**Recommendation:** All required sections for web_app are present. No excluded sections found.
+**Recommendation:** All required sections for `web_app` are present. No excluded sections found.
 
 ## SMART Requirements Validation
 
-**Total Functional Requirements:** 49
+**Total Functional Requirements:** 48
 
 ### Scoring Summary
 
-- **All scores ≥ 3:** 100% (49/49)
-- **All scores ≥ 4:** ~92% (45/49)
-- **Overall Average Score:** 4.4/5.0
+**All scores ≥ 3:** 100% (48/48)
+**All scores ≥ 4:** 100% (48/48)
+**Overall Average Score:** 4.8/5.0
 
-### Scoring Highlights (abbreviated — FRs grouped by cluster)
+### Scoring Table
 
-| FR Cluster | Specific | Measurable | Attainable | Relevant | Traceable | Flags |
-|------------|---------:|-----------:|-----------:|---------:|----------:|------|
-| FR1-7 Content & Wayfinding | 5 | 4 | 5 | 5 | 5 | — |
-| FR8-18 GENius | 5 | 4 | 4 | 5 | 5 | FR14 ("honest"), FR17 ("graceful") subjective |
-| FR19-25 Contact | 5 | 5 | 5 | 5 | 5 | — |
-| FR26-29 Rate Limiting | 5 | 5 | 5 | 5 | 5 | — |
-| FR30-33 Trust / Privacy | 4 | 4 | 5 | 5 | 5 | FR30 "granular" relies on design doc |
-| FR34-36 Localization | 5 | 4 | 5 | 5 | 5 | — |
-| FR37-39 SEO | 5 | 4 | 5 | 5 | 5 | — |
-| FR40-42 Observability | 5 | 4 | 5 | 5 | 5 | — |
-| FR43-44 Sales Enablement | 4 | 3 | 5 | 5 | 5 | FR43 "live demo" scenario not tested |
-| FR45-49 Session/Error | 4 | 4 | 5 | 5 | 5 | FR48 "commercial intent keywords" need operator config |
+| FR # | Specific | Measurable | Attainable | Relevant | Traceable | Average | Flag |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| FR1 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR2 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR3 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR4 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR5 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR6 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR7 | 5 | 4 | 5 | 4 | 5 | 4.6 |  |
+| FR8 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR9 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR10 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR11 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR12 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR13 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR14 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR15 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR16 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR17 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR18 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR19 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR20 | 5 | 5 | 5 | 4 | 5 | 4.8 |  |
+| FR21 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR22 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR23 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR24 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR25 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR26 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR27 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR28 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR29 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR30 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR31 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR32 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR33 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR34 | 5 | 4 | 5 | 4 | 5 | 4.6 |  |
+| FR35 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR36 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR37 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR38 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR39 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR40 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR41 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR42 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR43 | 5 | 4 | 5 | 5 | 5 | 4.8 |  |
+| FR44 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR45 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR46 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR47 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
+| FR48 | 5 | 5 | 5 | 5 | 5 | 5.0 |  |
 
 **Legend:** 1=Poor, 3=Acceptable, 5=Excellent
+**Flag:** X = Score < 3 in one or more categories
 
-### Improvement Suggestions (Flagged FRs)
+### Improvement Suggestions
 
-- **FR14** — replace "honest redirect message" with "scope-boundary message that names the out-of-scope topic and points to `gen@sngular.com`".
-- **FR17** — replace "graceful fallback message" with an explicit message template reference (already partly solved by NFR-P4's 30 s bound).
-- **FR43** — add a measurable acceptance criterion (e.g., "the same `x-client-id` sequence reproduces the answers a visitor would see").
-- **FR48** — link the "configurable keyword set" to the operator-configurable parameter set mentioned in NFR-O6 to clarify where the list lives.
+**Low-Scoring FRs:** None
 
 ### Overall Assessment
 
-**Severity:** Pass (<10% flagged FRs, all minor wording)
+**Severity:** Pass
 
-**Recommendation:** Functional Requirements demonstrate good SMART quality overall. Optional polish on the 4 flagged items would push this to 5/5.
+**Recommendation:** Functional Requirements demonstrate good SMART quality overall.
 
 ## Holistic Quality Assessment
 
@@ -245,31 +358,32 @@ overallStatus: Pass with minor warnings
 
 **Strengths:**
 
-- Clear narrative arc: Vision → Differentiator → Classification → Success → Scope → Journeys → Domain → Project-Type → Scoping → FRs → NFRs.
-- Strong cross-referencing between sections (Journey Requirements Summary maps to FR clusters; NFRs back-reference FRs).
-- MVP vs Post-MVP boundary enforced consistently (`GDPR-at-MVP`, `distributed rate limiter`, `Playwright E2E`, `CRM integration`, `SonarQube gate`).
+- Clear progression from vision and classification to success criteria, scope, journeys, requirements, and NFRs.
+- Strong narrative: the Gen methodology, enterprise credibility, GENius as proof point, and lead-generation funnel reinforce each other.
+- User journeys are detailed and make the abstract value proposition concrete.
+- Requirements are comprehensive and map cleanly to product capabilities.
 
 **Areas for Improvement:**
 
-- *Project Scoping and Phased Development* partially duplicates *Product Scope* content — one of the two could reference the other instead of restating.
-- Journey table at `prd:211-220` is under-used; a compact FR↔Journey matrix would make downstream Epic breakdown easier.
-- Some NFRs embed rationale paragraphs ("not a defect", "aspirational", "compensation for deferred …") that drift toward prose; these could be factored into a short *NFR Rationale* sub-heading.
+- Some NFRs mix product requirements with architecture/deployment decisions.
+- The PRD is long and dense; executive readers may benefit from a short decision-summary block before requirements.
+- A few roadmap statements appear inside NFRs and could be moved to Product Scope or phased development.
 
 ### Dual Audience Effectiveness
 
 **For Humans:**
 
-- Executive-friendly: Strong — Executive Summary + Success Criteria are readable in under 3 minutes.
-- Developer clarity: Strong — FRs are testable capabilities with actors.
-- Designer clarity: Good — Journeys describe UX states; some UI-specific rules still reference the separate `8.ui_specification.md`.
-- Stakeholder decision-making: Strong — scope boundaries and trade-offs are explicit.
+- Executive-friendly: Good — vision, business KPI framing, and differentiators are easy to understand.
+- Developer clarity: Excellent — FRs and NFRs provide clear implementation targets.
+- Designer clarity: Good — user journeys and UX-relevant FRs provide strong design context.
+- Stakeholder decision-making: Good — scope, exclusions, success criteria, and risks are explicit.
 
 **For LLMs:**
 
-- Machine-readable structure: Strong — 6/6 canonical BMAD sections, Level 2 headers, bullet-dominant.
-- UX readiness: Good — Journeys are rich enough to generate flows.
-- Architecture readiness: Strong — NFRs and Project-Type section provide architectural constraints.
-- Epic/Story readiness: Strong — FR numbering enables 1-to-N FR→Story mapping.
+- Machine-readable structure: Excellent — consistent Markdown sections and numbered FR/NFR identifiers.
+- UX readiness: Good — journeys and scope are sufficient for downstream UX design.
+- Architecture readiness: Good — constraints and NFRs are rich, though some architecture details should move out of PRD requirements.
+- Epic/Story readiness: Excellent — FR clusters can be decomposed directly into epics and stories.
 
 **Dual Audience Score:** 4/5
 
@@ -277,29 +391,41 @@ overallStatus: Pass with minor warnings
 
 | Principle | Status | Notes |
 |-----------|--------|-------|
-| Information Density | Met | 0 anti-pattern violations detected |
-| Measurability | Met | 94% FR compliance, 100% NFR compliance |
-| Traceability | Met | Journey Requirements Summary + FR groupings provide full chain |
-| Domain Awareness | Met | GDPR-at-MVP, i18n/RTL, LLM governance, layered API security explicitly addressed |
-| Zero Anti-Patterns | Partial | 3 subjective adjectives ("graceful", "honest", "actionable") |
-| Dual Audience | Met | Strong for both humans and LLMs |
-| Markdown Format | Met | Proper header hierarchy and tables |
+| Information Density | Met | No filler or wordy anti-patterns found. |
+| Measurability | Met | 86 requirements analyzed; only 3 minor NFR measurability issues. |
+| Traceability | Met | No orphan FRs, unsupported success criteria, or journey gaps found. |
+| Domain Awareness | Met | Correctly treats domain as general while covering GDPR/security/accessibility/AI governance. |
+| Zero Anti-Patterns | Partial | Implementation leakage exists in several NFRs. |
+| Dual Audience | Met | Strong for both human stakeholders and downstream LLM workflows. |
+| Markdown Format | Met | BMAD-standard structure with all core sections. |
 
-**Principles Met:** 6.5/7
+**Principles Met:** 6/7
 
 ### Overall Quality Rating
 
-**Rating:** 4/5 - Good (Strong with minor improvements needed)
+**Rating:** 4/5 - Good
+
+**Scale:**
+- 5/5 - Excellent: Exemplary, ready for production use
+- 4/5 - Good: Strong with minor improvements needed
+- 3/5 - Adequate: Acceptable but needs refinement
+- 2/5 - Needs Work: Significant gaps or issues
+- 1/5 - Problematic: Major flaws, needs substantial revision
 
 ### Top 3 Improvements
 
-1. **Replace residual subjective adjectives with measurable criteria.** Swap "graceful", "honest", "actionable" for explicit message templates or latency/affordance criteria (see FR14, FR17, FR25).
-2. **Soften library/technology names in NFRs toward capability language** where the PRD is expected to outlive a specific library choice (Zod, Nodemailer, Vitest, Playwright). Keep provider-level names (Gemini, AWS SES, Cloudflare Turnstile, MongoDB) since they are contract-level commitments.
-3. **Consolidate Product Scope and Project Scoping sections.** Two sections with overlapping MVP/Post-MVP content risk drift; make one the canonical list and the other a strategic summary.
+1. **Move implementation mechanics out of NFRs**
+   Convert Cloud Run, MongoDB collection, Nodemailer, field-schema, and environment-variable specifics into architecture/operations references while preserving product-observable requirements.
+
+2. **Refine roadmap-style NFRs**
+   Move Phase 2 statements such as RUM and distributed-rate-limiter implementation options to Product Scope / phased development, or rewrite them as measurable acceptance criteria.
+
+3. **Add a short executive decision summary**
+   Add a concise “MVP decision summary” near the top with the primary KPI, launch scope, key constraints, and top risks for faster stakeholder review.
 
 ### Summary
 
-**This PRD is:** A rigorous, well-traced BMAD-standard PRD with strong coverage of horizontal concerns (GDPR, i18n/RTL, LLM governance, security) and disciplined MVP scoping.
+**This PRD is:** a strong BMAD-standard PRD with excellent traceability and requirements quality, held back primarily by implementation leakage inside NFRs.
 
 **To make it great:** Focus on the top 3 improvements above.
 
@@ -307,43 +433,55 @@ overallStatus: Pass with minor warnings
 
 ### Template Completeness
 
-**Template Variables Found:** 0 — no `{variable}`, `{{placeholder}}`, or `[TBD]` residuals. (One prose reference to `≤ $X / month` in Success Criteria is an intentional operator-TBD marker tied to DevOps sign-off, not a template artefact.)
+**Template Variables Found:** 1
+
+- **Line 102:** `Analytics provider (TBD)` remains unresolved in the measurement source for monthly unique visitors.
 
 ### Content Completeness by Section
 
-- **Executive Summary:** Complete
-- **Success Criteria:** Complete (User / Business / Technical + Measurable Outcomes table)
-- **Product Scope:** Complete (MVP / Growth / Vision)
-- **User Journeys:** Complete (4 journeys + Requirements Summary table)
-- **Functional Requirements:** Complete (49 FRs across 9 clusters)
-- **Non-Functional Requirements:** Complete (30 NFRs across 9 dimensions)
-- **Domain-Specific Requirements:** Complete
-- **web_app Specific Requirements:** Complete
-- **Project Scoping and Phased Development:** Complete (partial overlap with Product Scope — see holistic improvement #3)
+**Executive Summary:** Complete
+
+**Success Criteria:** Complete
+
+**Product Scope:** Complete
+
+**User Journeys:** Complete
+
+**Functional Requirements:** Complete
+
+**Non-Functional Requirements:** Complete
 
 ### Section-Specific Completeness
 
-- **Success Criteria Measurability:** All measurable (each has proxy metric or explicit source).
-- **User Journeys Coverage:** Yes — primary personas (David CTO, Sarah VP), secondary (Elena sales), and edge case (rate-limit recovery) covered.
-- **FRs Cover MVP Scope:** Yes.
-- **NFRs Have Specific Criteria:** All — each NFR has threshold or explicit MVP/Phase-2 boundary.
+**Success Criteria Measurability:** All measurable
+
+**User Journeys Coverage:** Yes - covers primary external buyers and secondary internal sales enablement users.
+
+**FRs Cover MVP Scope:** Yes
+
+**NFRs Have Specific Criteria:** Some
+
+Three NFRs need refinement for measurability/template clarity, as documented in the Measurability Validation section.
 
 ### Frontmatter Completeness
 
-- **stepsCompleted:** Present (PRD creation steps)
-- **classification:** Present (projectType: web_app, domain: general, complexity: medium, projectContext: greenfield)
-- **inputDocuments:** Present (12 source docs)
-- **date:** Present (2026-04-20)
+**stepsCompleted:** Present
+**classification:** Present
+**inputDocuments:** Present
+**date:** Present in document body; frontmatter has workflow metadata but no dedicated `date` field.
 
-**Frontmatter Completeness:** 4/4
+**Frontmatter Completeness:** 3.5/4
 
 ### Completeness Summary
 
-**Overall Completeness:** ~100% (9/9 sections complete; 1 cosmetic overlap noted)
+**Overall Completeness:** 96% (core sections complete; one unresolved TBD and one frontmatter/body-date nuance)
 
 **Critical Gaps:** 0
-**Minor Gaps:** 1 (Product Scope ↔ Project Scoping overlap)
+**Minor Gaps:** 2
 
-**Severity:** Pass
+- Analytics provider is still `TBD`.
+- Date is present in document body, not as a dedicated frontmatter `date` field.
 
-**Recommendation:** PRD is complete with all required sections and content present.
+**Severity:** Warning
+
+**Recommendation:** PRD is complete enough for downstream work, but resolve the analytics provider and optionally add a frontmatter `date` field for full metadata completeness.
