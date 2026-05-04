@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator-f5-iteration
 description: 'Internal phase skill — F5 Iteration. Invoked by sgen-orchestrator when the user explicitly enters F5 for course correction, retrospective, or PRD adjustments. Contains routing for iteration skills, impact classification, re-entry rules, and Gate 5 verification protocol. Do not invoke directly — entry point is sgen-orchestrator.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
@@ -12,6 +14,10 @@ Phase-specific protocols for **F5 — Iteration**. Loaded into context only when
 The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
 
 **F5 entry exception**: F5 has NO pre-flight check. It is always triggered explicitly by `{usuario}` to iterate on an already-complete project. Core's GATE PRE-FLIGHT recognises the F5 exception row and dispatches here without verification.
+
+## When to Use
+
+Invoke this skill when the user explicitly enters **F5 — Iteration** for course correction, retrospective, or PRD adjustments.
 
 ---
 
@@ -89,7 +95,7 @@ mem_save(
 
 ---
 
-## GATE 5 → exit F5
+## Gate 5
 
 Verification criteria:
 - ✅ All artifacts affected by the change are updated (PRD, architecture, UX, epics as needed)
@@ -115,7 +121,7 @@ Present the appropriate PHASE CHANGE message (defined in core) for the destinati
 
 ---
 
-## F5 ANTI-PATTERNS
+## Anti-Patterns
 
 - Skipping the impact classification — it determines re-entry path; without it the next session starts blind.
 - Pre-loading all project artifacts "just in case" — F5 is scope-driven, not full-context.

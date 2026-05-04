@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator-f1-analysis
 description: 'Internal phase skill — F1 Analysis. Invoked by sgen-orchestrator when the active phase is F1 (4 research artifacts under construction). Contains F1 routing (persona, skills available), Gate 1 verification protocol, and F1-specific anti-patterns. Do not invoke directly — entry point is sgen-orchestrator.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
@@ -12,6 +14,10 @@ Phase-specific protocols for **F1 — Analysis**. Loaded into context only when 
 The core orchestrator (`sgen-orchestrator`) is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded and does NOT redefine those.
 
 **Pre-flight inheritance**: F1 requires Gate 0 sealed. The core's GATE PRE-FLIGHT PROTOCOL has already verified `bmad/phase-0/foundation` in Engram and the 12 context docs on disk before dispatching here.
+
+## When to Use
+
+Invoke this skill when the active phase is **F1 — Analysis** (4 research artifacts under construction).
 
 ---
 
@@ -66,7 +72,7 @@ Apply `bmad-distillator` before saving if the artifact is large — Engram store
 
 ---
 
-## GATE 1 → F2
+## Gate 1
 
 Verification criteria:
 - ✅ The 4 research docs are complete in `_bmad-output/planning-artifacts/`
@@ -88,7 +94,7 @@ After saving, present the PHASE CHANGE message (defined in core) to advance to F
 
 ---
 
-## F1 ANTI-PATTERNS
+## Anti-Patterns
 
 - Starting research without all 12 F0 context docs sealed (would have been blocked by core pre-flight, but worth noting).
 - Filling research artifacts with content not traceable to context docs — research must be grounded.

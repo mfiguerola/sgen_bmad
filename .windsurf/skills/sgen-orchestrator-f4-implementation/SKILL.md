@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator-f4-implementation
 description: 'Internal phase skill — F4 Implementation. Invoked by sgen-orchestrator when the active phase is F4 (story development, code review, tests). Contains routing for dev-story workflow, story validation, story continuity across sessions, and Gate 4 verification per story. Do not invoke directly — entry point is sgen-orchestrator.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
@@ -12,6 +14,10 @@ Phase-specific protocols for **F4 — Implementation**. Loaded into context only
 The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
 
 **Pre-flight inheritance**: F4 entry requires Gate 3 sealed (`bmad/phase-3/sprint-plan` + `bmad-check-implementation-readiness` passed) plus `architecture.md`, `epics-and-stories.md`, `sprint-plan.md` on disk. Core's GATE PRE-FLIGHT verifies this before dispatching here.
+
+## When to Use
+
+Invoke this skill when the active phase is **F4 — Implementation** (story development, code review, tests).
 
 ---
 
@@ -79,7 +85,7 @@ Read-merge-write is mandatory for continuation batches. Overwriting loses prior 
 
 ---
 
-## GATE 4 → story complete
+## Gate 4
 
 Verification criteria (per story, not per phase):
 - ✅ Tests passing (do not claim without having run them)
@@ -118,7 +124,7 @@ When advancing, present the PHASE CHANGE message (defined in core) for F4 → F5
 
 ---
 
-## F4 ANTI-PATTERNS
+## Anti-Patterns
 
 - Running `bmad-dev-story` without first running `bmad-create-story:validate` — `ready-for-dev` is not the same as validated.
 - Claiming tests pass without running them — Gate 4 explicitly forbids this.

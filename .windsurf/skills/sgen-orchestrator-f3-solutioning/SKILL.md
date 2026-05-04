@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator-f3-solutioning
 description: 'Internal phase skill — F3 Solutioning. Invoked by sgen-orchestrator when the active phase is F3 (architecture, epics, sprint plan). Contains routing for architecture/epics/sprint skills, readiness check, and Gate 3 verification protocol. Do not invoke directly — entry point is sgen-orchestrator.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
@@ -12,6 +14,10 @@ Phase-specific protocols for **F3 — Solutioning**. Loaded into context only wh
 The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
 
 **Pre-flight inheritance**: F3 entry requires Gate 2 sealed. Specific F3 sub-skills have additional pre-flights (see below) — core's GATE PRE-FLIGHT verifies them before each invocation.
+
+## When to Use
+
+Invoke this skill when the active phase is **F3 — Solutioning** (architecture, epics, sprint plan).
 
 ---
 
@@ -93,7 +99,7 @@ mem_save(
 
 ---
 
-## GATE 3 → F4
+## Gate 3
 
 Verification criteria:
 - ✅ `bmad-check-implementation-readiness` passes without gaps
@@ -112,7 +118,7 @@ After saving, present the PHASE CHANGE message (defined in core) to advance to F
 
 ---
 
-## F3 ANTI-PATTERNS
+## Anti-Patterns
 
 - Reordering the sequence (e.g., creating epics before architecture) — each step depends on the previous artifact.
 - Treating `bmad-check-implementation-readiness` as optional — it is the formal Gate 3 keeper, not a sanity check.

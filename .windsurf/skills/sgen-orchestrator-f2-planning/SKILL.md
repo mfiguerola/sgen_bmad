@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator-f2-planning
 description: 'Internal phase skill — F2 Planning (and F2b UX bridge). Invoked by sgen-orchestrator when the active phase is F2. Contains routing for PRD creation/edit/validation, UX design bridge if applicable, and Gate 2 verification protocol. Do not invoke directly — entry point is sgen-orchestrator.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
@@ -12,6 +14,10 @@ Phase-specific protocols for **F2 — Planning** (PRD) and the optional **F2b �
 The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
 
 **Pre-flight inheritance**: F2 requires Gate 1 sealed. Core has already verified `bmad/phase-1/{tipo}` (4 entries) in Engram and the 4 research docs on disk before dispatching here.
+
+## When to Use
+
+Invoke this skill when the active phase is **F2 — Planning** (PRD creation, edit, validation, and optional UX bridge).
 
 ---
 
@@ -92,7 +98,7 @@ mem_save(
 
 ---
 
-## GATE 2 → F3
+## Gate 2
 
 Verification criteria:
 - ✅ PRD validated with `bmad-validate-prd`
@@ -108,7 +114,7 @@ After saving, present the PHASE CHANGE message (defined in core) to advance to F
 
 ---
 
-## F2 ANTI-PATTERNS
+## Anti-Patterns
 
 - Writing FRs/NFRs that are not measurable (violates SMART) — `bmad-validate-prd` will block, but try to catch this earlier.
 - Editing PRD after Gate 2 sealed without re-running `bmad-validate-prd` — corrupts gate state.
