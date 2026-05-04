@@ -1,0 +1,117 @@
+# Session Start and Pre-Flight Protocol
+
+> Load this on SESSION START step 1.
+
+## SESSION START
+
+Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain them with `&&` or `;`. If step 1 fails (git not configured), step 3 must still run independently.
+
+1. Bash: `git config user.name` → `{usuario}`. One execution only. If empty or fails, ask before continuing.
+2. No bash needed: this SKILL.md lives at `.windsurf/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
+3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{disk_state}`. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step. The script writes `.sgen/cache/sgen-state.json` automatically. If `{disk_state}` or `{f0_docs}` is lost mid-session (after this step has already run), read `.sgen/cache/sgen-state.json` — never re-run the script.
+4. Run these searches and cache results in memory for the full session:
+   - `mem_context(project: {proyecto})` → recent session history
+   - `mem_search(query: "session/estado", project: {proyecto})` + `mem_get_observation(id)` → `{session_state}`
+   - `mem_search(query: "bmad/phase-0/foundation", project: {proyecto})` + `mem_get_observation(id)` → `{foundation_context}` (null if not found)
+   - `mem_search(query: "preference/execution-mode", project: {proyecto})` → `{execution_mode}` (null if not found — will ask user when needed)
+5. Skill registry: `mem_search(query: "skill-registry", project: {proyecto})` → fallback `.atl/skill-registry.md` → fallback invoke `skill-registry` skill. Cache Compact Rules for this session.
+6. Determine phase: `{phase}` = `{disk_state}.phase` if available, else Engram `session/estado`, else null.
+7. **No phase available** (no Engram context, no disk artifacts) → new project. Greet `{usuario}`, ask which phase they want to start from. After they answer, jump to step 9 with that `{phase}`.
+8. Artifact frontmatter sync — see ### Artifact Frontmatter Sync. **Hard guard**: this step is a no-op when `{phase}` is `F0` or `F1` (the tracked artifacts only exist from F2 onwards). If the guard applies, skip directly to step 9 — do NOT iterate the artifacts table, do NOT Read any file, do NOT call Engram for these topic_keys.
+9. **Dispatch to phase skill** — invoke the corresponding skill from the table at the top of this file. The phase skill takes over phase-specific session start (e.g. F0 audit, F4 story continuity check, etc.). The core stays loaded for transversal contracts.
+10. Report: active phase, active story, pending constraints. Then proceed immediately — do NOT ask `{usuario}` what to do next. The phase skill drives what happens next within the phase.
+
+### Artifact Frontmatter Sync
+
+Runs at step 8 of SESSION START — only when `{phase}` is F2 or later. Also runs after any skill that produces or updates a tracked artifact — even if the skill reported success.
+
+**Phase guard (hard)**: when `{phase}` is `F0` or `F1`, this section is a complete no-op. The artifacts tracked here (`prd.md`, `architecture.md`, `epics-and-stories.md`) cannot exist before F2 — there is nothing to sync. Skip the entire section. Do NOT iterate the table, do NOT Read any file, do NOT use this section as cover to inspect F0 docs.
+
+**Purpose**: BMAD skills track intra-phase progress via `stepsCompleted` in the file's frontmatter YAML. If the LLM fails mid-execution or closes the session without updating the frontmatter, that progress is lost. This protocol backs up `stepsCompleted` to Engram on every session start, making progress recoverable across sessions.
+
+**Artifacts to check** (only if they exist on disk):
+
+| Artifact | Engram topic_key |
+|---|---|
+| `_bmad-output/planning-artifacts/prd.md` | `bmad/phase-2/prd-progress` |
+| `_bmad-output/implementation-artifacts/architecture.md` | `bmad/phase-3/architecture-progress` |
+| `_bmad-output/implementation-artifacts/epics-and-stories.md` | `bmad/phase-3/epics-progress` |
+
+**For each artifact that exists on disk:**
+
+1. Read its frontmatter — extract `stepsCompleted` array (empty or absent means work not yet started).
+2. Search Engram: `mem_search(query: "{topic_key}", project: {proyecto})` → `mem_get_observation(id)` if found.
+3. Compare:
+   - **Disk ahead of Engram** (or Engram missing): save disk frontmatter to Engram:
+     ```
+     mem_save(
+       title: "Frontmatter progress: {artifact}",
+       topic_key: "{topic_key}",
+       type: "decision",
+       project: {proyecto},
+       session_id: "manual-save-{proyecto}",
+       content: "Autor: {usuario}. stepsCompleted: {array}.
+       Último paso: {last item in array, or 'ninguno'}.
+       Artefacto: {artifact path}. Fecha: {fecha ISO 8601}."
+     )
+     ```
+   - **Engram ahead of disk**: disk is behind — the file may have been restored from an older version. Warn `{usuario}`:
+     > "El progreso en Engram (`{last_engram_step}`) está más avanzado que el frontmatter en disco (`{last_disk_step}`) para `{artifact}`. ¿Continuamos desde Engram o desde el archivo en disco?"
+     Wait for explicit response before proceeding.
+   - **Equal** or artifact contains `step-12-complete.md` in `stepsCompleted`: complete or already in sync — no action needed.
+   - **`stepsCompleted` absent or empty in both**: artifact exists but work has not started — no action needed.
+
+## GATE PRE-FLIGHT PROTOCOL
+
+Before invoking any phase skill, run this check. Do NOT skip it — even if `{usuario}` explicitly asks to jump ahead.
+
+### Check mechanism
+
+1. Identify the target phase and skill from `{usuario}`'s intent.
+2. Look up the required prerequisite in the table below.
+3. Search Engram: `mem_search(query: "{required_topic_key}", project: {proyecto})`.
+4. Verify the required artifact exists on disk (filesystem tool — no shell commands).
+5. **Both pass** → proceed.
+6. **Engram key missing but artifact exists on disk** → brownfield escape hatch (see below).
+7. **Artifact missing from disk** → block. Report exactly which artifact is missing and which gate must be completed first. Do not proceed.
+
+### Brownfield escape hatch
+
+If the Engram key is missing but the required artifact IS present on disk:
+
+> "Encontré `{artifact}` en disco pero Gate {N} no está sellado en Engram. Esto puede ocurrir en proyectos brownfield con artefactos creados fuera del flujo BMAD. ¿Registramos el gate y continuamos? [Sí / No]"
+
+- **Sí** → two saves to Engram, then proceed:
+  1. Seal the gate normally using the corresponding `topic_key` and `type` from the BMAD topic keys table.
+  2. Save a traceability record:
+     ```
+     mem_save(
+       title: "Brownfield override: Gate {N} forzado por {usuario}",
+       topic_key: "decision/brownfield-override-gate-{N}",
+       type: "decision",
+       project: {proyecto},
+       session_id: "manual-save-{proyecto}",
+       content: "Autor: {usuario}. Gate {N} sellado retroactivamente vía escape hatch brownfield.
+       Artefacto encontrado en disco: {artifact_path}.
+       Motivo: artefacto creado fuera del flujo BMAD.
+       Confirmado por: {usuario} el {fecha ISO 8601}."
+     )
+     ```
+- **No** → block. Do not proceed.
+
+### Prerequisites table
+
+| Target phase / skill | Required Engram key | Required artifact on disk |
+|---|---|---|
+| **F1** — any F1 skill | `bmad/phase-0/foundation` | All 12 docs in `docs/project/project-context-docs/` |
+| **F2** — any F2 skill | `bmad/phase-1/{tipo}` (all 4 entries) | `product-brief.md`, `market-research.md`, `domain-research.md`, `technical-research.md` in `_bmad-output/planning-artifacts/` |
+| **F2b** — UX | `bmad/phase-2/prd` | `_bmad-output/planning-artifacts/prd.md` |
+| **F3** — `bmad-create-architecture` | `bmad/phase-2/prd` | `_bmad-output/planning-artifacts/prd.md` |
+| **F3** — `bmad-create-epics-and-stories` | `bmad/phase-3/architecture/*` (any entry) | `_bmad-output/implementation-artifacts/architecture.md` |
+| **F3** — `bmad-sprint-planning` | `bmad/phase-3/epics` | `_bmad-output/implementation-artifacts/epics-and-stories.md` |
+| **F4** — any F4 skill | `bmad/phase-3/sprint-plan` + pass `bmad-check-implementation-readiness` | `architecture.md`, `epics-and-stories.md`, `sprint-plan.md` in `_bmad-output/implementation-artifacts/` |
+| **F5** — any F5 skill | — | — |
+
+### F5 exception
+
+F5 is always triggered explicitly by `{usuario}` to iterate on an already-complete project (new feature, course correction). No pre-flight check applies — proceed directly to dispatch into `sgen-orchestrator-f5-iteration`.
