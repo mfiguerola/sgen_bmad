@@ -241,3 +241,18 @@ Observable signals that the orchestrator is going off the rails. Each signal ind
 | `references/recovery-rule.md` | Recovering lost state | 4-level recovery hierarchy |
 
 For detailed protocols, see the reference files above.
+
+## SESSION START Checkpoints
+
+After each critical step, the orchestrator auto-verifies its progress. If a check fails, the prescribed fallback runs immediately.
+
+| Step | What is verified | Severity | Fallback |
+|---|---|---|---|
+| 3 — sgen-state.js | `{disk_state}` valid JSON with required fields | BLOCK | STOP, report failure |
+| 4 — Engram load | Engram tools executed without error | WARN | Continue with caution |
+| 5 — Skill registry | Compact Rules cached, trigger table loaded | WARN | Retry from `.atl/skill-registry.md` |
+| 9 — Dispatch | Exactly 1 phase skill invoked, matches `{phase}` | BLOCK | STOP, report dispatch error |
+| Pre-flight | `skill_resolution` ≠ `none`, artifact exists | BLOCK/WARN | Re-read registry or block |
+| Post-save | Saved key retrievable via `mem_search` | WARN | Warning only (indexing delay) |
+
+For detailed checkpoint procedures, see [session-start-and-pre-flight.md](references/session-start-and-pre-flight.md).

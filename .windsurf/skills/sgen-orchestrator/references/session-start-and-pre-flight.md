@@ -9,16 +9,52 @@ Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain
 1. Bash: `git config user.name` → `{usuario}`. One execution only. If empty or fails, ask before continuing.
 2. No bash needed: this SKILL.md lives at `.windsurf/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
 3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{disk_state}`. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step. The script writes `.sgen/cache/sgen-state.json` automatically. If `{disk_state}` or `{f0_docs}` is lost mid-session (after this step has already run), read `.sgen/cache/sgen-state.json` — never re-run the script.
+
+**Verification Step 1 — After sgen-state.js**:
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | `{disk_state}` is a valid JSON object | STOP. Report "sgen-state.js did not return valid JSON" to `{usuario}`. |
+| 2 | `{disk_state}` contains `phase`, `proyecto`, and `usuario` | STOP. Report "sgen-state.js output missing required fields (phase, proyecto, usuario)" to `{usuario}`. |
+
 4. Run these searches and cache results in memory for the full session:
    - `mem_context(project: {proyecto})` → recent session history
    - `mem_search(query: "session/estado", project: {proyecto})` + `mem_get_observation(id)` → `{session_state}`
    - `mem_search(query: "bmad/phase-0/foundation", project: {proyecto})` + `mem_get_observation(id)` → `{foundation_context}` (null if not found)
    - `mem_search(query: "preference/execution-mode", project: {proyecto})` → `{execution_mode}` (null if not found — will ask user when needed)
+
+**Verification Step 2 — After Engram load**:
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | `mem_context(project: {proyecto})` executed without error | Log warning: "Engram context load failed — working with disk state only" |
+| 2 | `mem_search(query: "session/estado", project: {proyecto})` executed | Log warning: "Engram search failed — session state may be unavailable" |
+
+These checks verify execution, not results. A null result is valid (no prior state). Only tool errors trigger the fallback.
+
 5. Skill registry: `mem_search(query: "skill-registry", project: {proyecto})` → fallback `.atl/skill-registry.md` → fallback invoke `skill-registry` skill. Cache Compact Rules for this session.
+
+**Verification Step 3 — After Skill Registry load**:
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | Compact Rules are cached in memory (not empty) | Retry loading from `.atl/skill-registry.md`. If still empty, invoke `skill-registry` skill. |
+| 2 | User Skills trigger table has at least 1 entry | Retry loading from `.atl/skill-registry.md`. If still empty, invoke `skill-registry` skill. |
+
 6. Determine phase: `{phase}` = `{disk_state}.phase` if available, else Engram `session/estado`, else null.
 7. **No phase available** (no Engram context, no disk artifacts) → new project. Greet `{usuario}`, ask which phase they want to start from. After they answer, jump to step 9 with that `{phase}`.
 8. Artifact frontmatter sync — see ### Artifact Frontmatter Sync. **Hard guard**: this step is a no-op when `{phase}` is `F0` or `F1` (the tracked artifacts only exist from F2 onwards). If the guard applies, skip directly to step 9 — do NOT iterate the artifacts table, do NOT Read any file, do NOT call Engram for these topic_keys.
 9. **Dispatch to phase skill** — invoke the corresponding skill from the table at the top of this file. The phase skill takes over phase-specific session start (e.g. F0 audit, F4 story continuity check, etc.). The core stays loaded for transversal contracts.
+
+**Verification Step 4 — After Phase Skill Dispatch**:
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | Exactly 1 phase skill was invoked in this step | STOP. Report "Dispatch error: no phase skill was invoked for active phase {phase}" to `{usuario}`. |
+| 2 | The invoked skill name matches the dispatch table for `{phase}` | STOP. Report "Dispatch mismatch: invoked {skill_name} but active phase is {phase} ({expected_skill})" to `{usuario}`. |
+
+The dispatch table is at the top of this skill (Active phase → Phase skill). Cross-reference the invoked skill against that table.
+
 10. Report: active phase, active story, pending constraints. Then proceed immediately — do NOT ask `{usuario}` what to do next. The phase skill drives what happens next within the phase.
 
 ### Artifact Frontmatter Sync
@@ -115,3 +151,10 @@ If the Engram key is missing but the required artifact IS present on disk:
 ### F5 exception
 
 F5 is always triggered explicitly by `{usuario}` to iterate on an already-complete project (new feature, course correction). No pre-flight check applies — proceed directly to dispatch into `sgen-orchestrator-f5-iteration`.
+
+**Verification Step 5 — After Gate Pre-Flight**:
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | `skill_resolution` in the sub-agent result is not `none` | Re-read skill registry (`mem_search` → `.atl/skill-registry.md` → `skill-registry` skill) before next dispatch. |
+| 2 | The required artifact exists on disk (verify with filesystem tool) | Block. Report exactly which artifact is missing and which gate must be completed first. Do not proceed. |

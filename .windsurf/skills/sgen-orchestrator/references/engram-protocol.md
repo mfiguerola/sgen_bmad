@@ -40,6 +40,15 @@ Before saving content derived from a large artifact (PRD, architecture.md, epics
 
 **Post-save verification**: only verify saves that seal a gate (Gate 0–5) or record a phase transition (`session/estado`, `session/fase-{N}`). For these, run `mem_search(query: "{topic_key_just_saved}", project: {proyecto})` immediately after. If no result appears, do not retry — Engram indexing may have latency. Only block phase advancement if `mem_save` itself returned an error.
 
+**Verification Step 6 — After Engram Save**:
+
+Applies only to gate-sealing saves (Gate 0–5) and phase transition saves (`session/estado`, `session/fase-{N}`).
+
+| Check | What to verify | If fails |
+|---|---|---|
+| 1 | `mem_search(query: "{topic_key_just_saved}", project: {proyecto})` returns at least 1 result | Log warning: "Save verification pending — Engram indexing may have latency. Do not block phase advancement if mem_save itself did not return an error." |
+| 2 | The returned observation contains non-empty `content` | Log warning: "Save content may be incomplete — verify on next session start." |
+
 Routine saves (frontmatter progress, elicitation progress, skipped sections, pending sections) do NOT require post-save verification — their loss is recoverable from disk on the next session start.
 
 ### BMAD topic keys — always use this table, do not invent formats
