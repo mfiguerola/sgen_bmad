@@ -51,51 +51,11 @@ Persona Winston leads. Activate by invoking the corresponding skill.
 
 Apply `bmad-distillator` before saving large artifacts to Engram. The disk file stays intact, Engram stores the compressed version.
 
-**Architecture** (per component, after `bmad-create-architecture` completes):
-```
-mem_save(
-  title: "Architecture decision: {componente}",
-  topic_key: "bmad/phase-3/architecture/{componente}",
-  type: "architecture",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. {componente} architecture decision.
-  Decisión: [resumen].
-  Justificación: [breve].
-  Trade-offs aceptados: [bullets].
-  Fecha: {fecha ISO 8601}."
-)
-```
+**Architecture** (per component, after `bmad-create-architecture` completes): save using the [architecture-decision template](../references/bmad-engram-templates.md#architecture-decision).
 
-**Epics & stories** (after `bmad-create-epics-and-stories`):
-```
-mem_save(
-  title: "Epics & stories completed: {proyecto}",
-  topic_key: "bmad/phase-3/epics",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Epics y stories generados.
-  Artefacto: _bmad-output/implementation-artifacts/epics-and-stories.md.
-  Epics: [count]. Stories totales: [count].
-  Fecha: {fecha ISO 8601}."
-)
-```
+**Epics & stories** (after `bmad-create-epics-and-stories`): save using the [epics template](../references/bmad-engram-templates.md#epics).
 
-**Sprint plan** (after `bmad-sprint-planning`):
-```
-mem_save(
-  title: "Sprint plan completed: {proyecto}",
-  topic_key: "bmad/phase-3/sprint-plan",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Sprint plan definido.
-  Artefacto: _bmad-output/implementation-artifacts/sprint-plan.md.
-  Sprints: [count]. Story 1 del sprint 1: {story-id}.
-  Fecha: {fecha ISO 8601}."
-)
-```
+**Sprint plan** (after `bmad-sprint-planning`): save using the [sprint-plan template](../references/bmad-engram-templates.md#sprint-plan).
 
 ---
 

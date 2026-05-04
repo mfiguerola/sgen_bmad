@@ -58,20 +58,7 @@ Trigger: project has user-facing interfaces and the PRD identifies user journeys
 | `bmad-agent-ux-designer` | High reasoning — GPT High / O-Series | Persona activation |
 | `bmad-create-ux-design` | High reasoning — GPT High / O-Series | `_bmad-output/implementation-artifacts/ux-design.md` |
 
-After F2b completes, save:
-```
-mem_save(
-  title: "UX design completed: {proyecto}",
-  topic_key: "bmad/phase-3/ux-design",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. UX design completed.
-  Artefacto: _bmad-output/implementation-artifacts/ux-design.md.
-  User journeys cubiertos: [lista].
-  Fecha: {fecha ISO 8601}."
-)
-```
+After F2b completes, save using the [ux-design template](../references/bmad-engram-templates.md#ux-design).
 
 UX validation is part of Gate 3, not Gate 2.
 
@@ -79,22 +66,7 @@ UX validation is part of Gate 3, not Gate 2.
 
 ## SAVING PRD
 
-After PRD creation/edit completes (and validation passes), save to Engram. Apply `bmad-distillator` first — Engram stores the compressed version, the disk file stays intact.
-
-```
-mem_save(
-  title: "PRD aprobado: {proyecto}",
-  topic_key: "bmad/phase-2/prd",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. PRD aprobado.
-  Artefacto: _bmad-output/planning-artifacts/prd.md.
-  FRs: [count]. NFRs: [count].
-  Decisiones de scope clave: [3–5 bullets].
-  Fecha: {fecha ISO 8601}."
-)
-```
+After PRD creation/edit completes (and validation passes), save to Engram using the [prd template](../references/bmad-engram-templates.md#prd). Apply `bmad-distillator` first — Engram stores the compressed version, the disk file stays intact.
 
 ---
 

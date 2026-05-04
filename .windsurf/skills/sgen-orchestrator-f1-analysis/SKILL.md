@@ -50,21 +50,7 @@ Persona Mary leads. Activate by invoking the corresponding skill.
 
 ## SAVING RESEARCH ARTIFACTS
 
-After each research skill completes its artifact, save a discovery entry to Engram:
-
-```
-mem_save(
-  title: "Research completed: {tipo}",
-  topic_key: "bmad/phase-1/{tipo}",
-  type: "discovery",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. {Tipo} research completed.
-  Artefacto: _bmad-output/planning-artifacts/{tipo}.md.
-  Hallazgos clave: [3–5 bullets distilled from the doc].
-  Fecha: {fecha ISO 8601}."
-)
-```
+After each research skill completes its artifact, save a discovery entry to Engram using the [research-artifact template](../references/bmad-engram-templates.md#research-artifact).
 
 Where `{tipo}` is one of: `product-brief`, `market-research`, `domain-research`, `technical-research`.
 

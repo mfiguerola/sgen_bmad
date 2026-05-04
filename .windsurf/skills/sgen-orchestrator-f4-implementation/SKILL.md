@@ -28,7 +28,7 @@ Allowed reads in F4:
 - The active story file
 - `_bmad-output/implementation-artifacts/architecture.md`
 
-Do NOT load: full PRD, full epics doc, F1 research, context docs. The PRD and epics are summarised in the sprint plan and story acceptance criteria — that is sufficient.
+Loading the full PRD or epics doc consumes context budget without adding actionable detail for a single story. The sprint plan and story acceptance criteria already contain the distilled requirements — that is sufficient.
 
 ---
 
@@ -47,12 +47,12 @@ Persona Amelia leads. Activate by invoking the corresponding skill.
 
 **Mandatory sequence per story**:
 1. `bmad-create-story` → produces story file in `ready-for-dev` state.
-2. `bmad-create-story:validate` → MUST run and pass before step 3. Do NOT assume `ready-for-dev` means validated — validation is a separate step that may reveal gaps.
+2. `bmad-create-story:validate` → run before step 3. `ready-for-dev` only means the story is written, not that the acceptance criteria are verifiable — skipping validation means `bmad-dev-story` may implement incomplete requirements, which produces rework.
 3. `bmad-dev-story` → implementation. Reads tasks, writes code + unit tests.
 4. `bmad-qa-generate-e2e-tests` → E2E coverage when applicable.
-5. `bmad-code-review` → formal review. Must approve to seal Gate 4.
+5. `bmad-code-review` → formal review. Code review approval is required for Gate 4 because it is the independent verification that the story meets its acceptance criteria before marking it complete.
 
-**Pre-implementation block**: if `bmad-create-story:validate` finds critical issues, fix them in the story file before proceeding to `bmad-dev-story`. Never run dev on an unvalidated story.
+**Pre-implementation block**: if `bmad-create-story:validate` finds critical issues, fix them in the story file before proceeding to `bmad-dev-story`. Running dev on an unvalidated story risks implementing requirements that will change after validation, wasting implementation effort.
 
 ---
 
@@ -61,25 +61,9 @@ Persona Amelia leads. Activate by invoking the corresponding skill.
 When resuming a story in a new session or a subsequent batch:
 
 1. Search for prior progress: `mem_search(query: "bmad/phase-4/story-{id}-progress", project: {proyecto})`
-2. If found → read with `mem_get_observation(id)`, merge new progress with existing, save the combined result. **Do not overwrite — merge.**
-3. If not found (first batch) → no special handling needed.
+2. If found → read with `mem_get_observation(id)`, merge new progress with existing, save the combined result. Overwriting loses prior session progress because it replaces the accumulated task list and file changes with only the current batch.
 
-Save format for in-progress story state:
-```
-mem_save(
-  title: "Story en progreso: story-{id}",
-  topic_key: "bmad/phase-4/story-{id}-progress",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Story-{id} en progreso.
-  Tasks completados: [lista].
-  Tasks pendientes: [lista].
-  Archivos tocados: [lista].
-  Bloqueos: [si los hay].
-  Fecha: {fecha ISO 8601}."
-)
-```
+Save in-progress story state using the [story-progress template](../references/bmad-engram-templates.md#story-progress).
 
 Read-merge-write is mandatory for continuation batches. Overwriting loses prior progress.
 
@@ -88,7 +72,7 @@ Read-merge-write is mandatory for continuation batches. Overwriting loses prior 
 ## Gate 4
 
 Verification criteria (per story, not per phase):
-- ✅ Tests passing (do not claim without having run them)
+- ✅ Tests passing (only claim after running them — untested code may break existing functionality)
 - ✅ Code review approved with `bmad-code-review`
 - ✅ No security vulnerabilities
 - ✅ Documentation updated
@@ -98,19 +82,7 @@ Verification criteria (per story, not per phase):
 - `gate_topic_key`: `"bmad/phase-4/story-{id}-code-review"`
 - `gate_details`: `"bmad-code-review superado para story-{id}. Tests ejecutados y pasando: [sí/no]. Vulnerabilidades de seguridad: [ninguna / detalle]. Documentación actualizada: [sí/no]."`
 
-Then save the story-done flag:
-```
-mem_save(
-  title: "Story completada: story-{id}",
-  topic_key: "bmad/phase-4/story-{id}-done",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Story-{id} completada.
-  Tests pasando, code review aprobado.
-  Fecha: {fecha ISO 8601}."
-)
-```
+Then save the story-done flag using the [story-done template](../references/bmad-engram-templates.md#story-done).
 
 ---
 

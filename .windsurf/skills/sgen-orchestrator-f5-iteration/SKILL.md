@@ -55,21 +55,7 @@ Before invoking any F5 skill, classify the change with `{usuario}`:
 
 > "Esta iteración, ¿impacta a la arquitectura (nuevo módulo, cambio de tech, decisión cross-componente) o es story-level (ajuste contenido en una story o epic)?"
 
-Save the classification immediately:
-```
-mem_save(
-  title: "Impact classification: {change-id}",
-  topic_key: "bmad/phase-5/impact-classification/{change-id}",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Iteración {change-id}.
-  Clasificación: [arquitectónico / story-level].
-  Motivo: [breve].
-  Artefactos afectados previstos: [lista].
-  Fecha: {fecha ISO 8601}."
-)
-```
+Save the classification immediately using the [impact-classification template](../references/bmad-engram-templates.md#impact-classification).
 
 The classification determines the **re-entry path** after F5 closes.
 
@@ -77,21 +63,7 @@ The classification determines the **re-entry path** after F5 closes.
 
 ## RETROSPECTIVE OUTPUT
 
-If `bmad-retrospective` runs, save lessons learned:
-```
-mem_save(
-  title: "Retrospective: {sprint o release}",
-  topic_key: "bmad/phase-5/retrospective",
-  type: "discovery",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Retrospective.
-  What went well: [bullets].
-  What didn't: [bullets].
-  Actions: [bullets con owner si aplica].
-  Fecha: {fecha ISO 8601}."
-)
-```
+If `bmad-retrospective` runs, save lessons learned using the [retrospective template](../references/bmad-engram-templates.md#retrospective).
 
 ---
 

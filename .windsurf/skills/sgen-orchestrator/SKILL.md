@@ -1,7 +1,9 @@
 ---
 name: sgen-orchestrator
 description: 'Orchestrates the full BMAD workflow (phases, gates, personas, Engram persistence, model recommendations) for SGEN projects. Use when the user wants to start, continue or resume a BMAD project, advance phases, create a PRD, architecture, epics, stories or sprint plan, or perform any structured multi-file work that affects more than ~300 lines or requires architectural decisions. Also use when the user says "continuar proyecto", asks where they left off, mentions BMAD, fases, PRD, arquitectura, epics, stories, sprint, or requests to run the full BMAD flow.'
+license: Apache-2.0
 metadata:
+    author: S|Gen Team
     version: "0.2.0"
 ---
 
