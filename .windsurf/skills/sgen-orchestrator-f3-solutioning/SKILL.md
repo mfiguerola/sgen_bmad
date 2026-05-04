@@ -51,11 +51,11 @@ Persona Winston leads. Activate by invoking the corresponding skill.
 
 Apply `bmad-distillator` before saving large artifacts to Engram. The disk file stays intact, Engram stores the compressed version.
 
-**Architecture** (per component, after `bmad-create-architecture` completes): save using the [architecture-decision template](../references/bmad-engram-templates.md#architecture-decision).
+**Architecture** (per component, after `bmad-create-architecture` completes): save using the [architecture-decision template](../sgen-orchestrator/references/bmad-engram-templates.md#architecture-decision).
 
-**Epics & stories** (after `bmad-create-epics-and-stories`): save using the [epics template](../references/bmad-engram-templates.md#epics).
+**Epics & stories** (after `bmad-create-epics-and-stories`): save using the [epics template](../sgen-orchestrator/references/bmad-engram-templates.md#epics).
 
-**Sprint plan** (after `bmad-sprint-planning`): save using the [sprint-plan template](../references/bmad-engram-templates.md#sprint-plan).
+**Sprint plan** (after `bmad-sprint-planning`): save using the [sprint-plan template](../sgen-orchestrator/references/bmad-engram-templates.md#sprint-plan).
 
 ---
 

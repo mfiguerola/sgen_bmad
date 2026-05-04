@@ -449,3 +449,18 @@ When updating existing Engram entries (like skipped-sections or pending-sections
 ### Distillation
 
 Before saving large artifacts (PRD, architecture, epics) to Engram, apply `bmad-distillator`. The artifact on disk stays intact; Engram stores the compressed version.
+
+### Preference
+
+Use this pattern for saving user preferences (not gates or phase states):
+
+```
+mem_save(
+  title: "Preference: {preference-name}",
+  topic_key: "preference/{preference-name}",
+  type: "preference",
+  project: {proyecto},
+  session_id: "manual-save-{proyecto}",
+  content: "Autor: {usuario}. {description of preference and value chosen}."
+)
+```

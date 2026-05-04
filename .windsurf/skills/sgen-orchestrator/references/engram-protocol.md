@@ -27,7 +27,7 @@ Always add to every call:
 
 ### Gate Record Pattern
 
-See [Gate Record Pattern](references/bmad-engram-templates.md#gate-record-pattern).
+See [Gate Record Pattern](./bmad-engram-templates.md#gate-record-pattern).
 
 All gate approvals use this pattern. Phase skills define `gate_title`, `gate_topic_key`, and `gate_details`; the orchestrator applies the pattern.
 

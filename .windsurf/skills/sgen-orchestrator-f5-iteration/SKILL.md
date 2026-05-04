@@ -55,7 +55,7 @@ Before invoking any F5 skill, classify the change with `{usuario}`:
 
 > "Esta iteración, ¿impacta a la arquitectura (nuevo módulo, cambio de tech, decisión cross-componente) o es story-level (ajuste contenido en una story o epic)?"
 
-Save the classification immediately using the [impact-classification template](../references/bmad-engram-templates.md#impact-classification).
+Save the classification immediately using the [impact-classification template](../sgen-orchestrator/references/bmad-engram-templates.md#impact-classification).
 
 The classification determines the **re-entry path** after F5 closes.
 
@@ -63,7 +63,7 @@ The classification determines the **re-entry path** after F5 closes.
 
 ## RETROSPECTIVE OUTPUT
 
-If `bmad-retrospective` runs, save lessons learned using the [retrospective template](../references/bmad-engram-templates.md#retrospective).
+If `bmad-retrospective` runs, save lessons learned using the [retrospective template](../sgen-orchestrator/references/bmad-engram-templates.md#retrospective).
 
 ---
 

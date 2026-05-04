@@ -50,7 +50,7 @@ Persona Mary leads. Activate by invoking the corresponding skill.
 
 ## SAVING RESEARCH ARTIFACTS
 
-After each research skill completes its artifact, save a discovery entry to Engram using the [research-artifact template](../references/bmad-engram-templates.md#research-artifact).
+After each research skill completes its artifact, save a discovery entry to Engram using the [research-artifact template](../sgen-orchestrator/references/bmad-engram-templates.md#research-artifact).
 
 Where `{tipo}` is one of: `product-brief`, `market-research`, `domain-research`, `technical-research`.
 

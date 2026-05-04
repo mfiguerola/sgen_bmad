@@ -177,7 +177,7 @@ Initialize two in-memory lists (no Engram calls):
 
 **Step A — Cache clean docs** (required, runs before the report): for each doc slug in `{newly-clean}`, call `mem_save`:
 
-See [checklist-complete template](../references/bmad-engram-templates.md#checklist-complete).
+See [checklist-complete template](../sgen-orchestrator/references/bmad-engram-templates.md#checklist-complete).
 
 If `{newly-clean}` is empty, skip Step A silently. Saving for docs in `{has-findings}` is premature because those docs still have unresolved items, which means a later session would need to re-audit them anyway.
 
@@ -275,7 +275,7 @@ Check every item marked `[RECOMMENDED]` in the checklist under `### Recommended 
 **Important**: items under `### Client sign-off` are NOT part of steps 1–3. They are human-approval checkpoints handled exclusively in Step 4.
 
 **After steps 1–3 pass** for this doc (all required filled, all optional/recommended either filled, skipped, or deferred), save the per-doc completion flag:
-See [checklist-complete template](../references/bmad-engram-templates.md#checklist-complete).
+See [checklist-complete template](../sgen-orchestrator/references/bmad-engram-templates.md#checklist-complete).
 Future audit sessions will skip reading this doc from disk.
 
 ### Step 4 — Client sign-off
@@ -290,7 +290,7 @@ When `{usuario}` decides to skip an optional or recommended section, follow the 
 2. **Merge**: append the new skipped section to the existing content (do not replace).
 3. **Write**:
 
-See [skipped-sections template](../references/bmad-engram-templates.md#skipped-sections). Uses [Read-Merge-Write](../references/bmad-engram-templates.md#read-merge-write).
+See [skipped-sections template](../sgen-orchestrator/references/bmad-engram-templates.md#skipped-sections). Uses [Read-Merge-Write](../sgen-orchestrator/references/bmad-engram-templates.md#read-merge-write).
 ```
 
 This pattern applies every time — even for the first skip in a doc (no prior content → write directly). Saving without checking for existing content first overwrites prior skip decisions, which loses the audit trail of what was consciously omitted and when.
@@ -335,7 +335,7 @@ For optional/recommended sections, also state the condition:
 
 After each section is confirmed by `{usuario}`, save progress immediately — waiting for the session to end risks losing the audit trail because a crash or compaction before the save removes the record of what was confirmed:
 
-See [elicitation-progress template](../references/bmad-engram-templates.md#elicitation-progress).
+See [elicitation-progress template](../sgen-orchestrator/references/bmad-engram-templates.md#elicitation-progress).
 
 Saving after every confirmed answer creates an audit trail of suggestions previously offered. **It is NOT the authoritative source for resuming** — that is `{f0_docs}[doc].next_required` from the script (see SESSION START EXTENSION). On resuming a session, the script gives you the exact heading to continue from based on the actual content of the doc on disk; `elicitation-progress` is supplementary context only. Re-asking sections whose placeholders were already removed wastes time and frustrates the user, even if `elicitation-progress` is stale or missing.
 
@@ -364,10 +364,10 @@ Verification criteria:
 **On Gate 0 passing**, save two things to Engram:
 
 First, save a `checklist-complete` flag for each of the 12 docs — this allows future audits to skip reading them from disk:
-See [checklist-complete template](../references/bmad-engram-templates.md#checklist-complete) for each doc.
+See [checklist-complete template](../sgen-orchestrator/references/bmad-engram-templates.md#checklist-complete) for each doc.
 
 Then, save the foundation entry to Engram with structured content — not just a flag:
-See [foundation template](../references/bmad-engram-templates.md#foundation).
+See [foundation template](../sgen-orchestrator/references/bmad-engram-templates.md#foundation).
 The Skill Resolver depends on this entry to load stack and conventions at the start of each phase. A completeness-only flag is insufficient.
 
 After saving, present the PHASE CHANGE message (defined in core SKILL.md) to advance to F1.

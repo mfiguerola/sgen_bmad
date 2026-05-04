@@ -113,7 +113,7 @@ The first time the user starts a BMAD flow in the session (Large or Medium), ask
 
 If the user does not specify → use **Interactive** by default (safer, gives control).
 
-Save the choice to Engram immediately: `mem_save(topic_key: "preference/execution-mode", type: "preference", content: "Modo elegido: {auto|interactive}.", project: {proyecto})`. On SESSION START, `{execution_mode}` is loaded at step 4 — if found, use that mode without asking again. Only ask if `{execution_mode}` is null and the user has not specified it in the current session.
+Save the choice to Engram immediately using the [preference template](references/bmad-engram-templates.md#preference). On SESSION START, `{execution_mode}` is loaded at step 4 — if found, use that mode without asking again. Only ask if `{execution_mode}` is null and the user has not specified it in the current session.
 
 **In Automatic mode**, within a phase: run all steps without pausing. At every Quality Gate (between phases), present the gate prompt and wait for `{usuario}` confirmation — do not cross a gate without it.
 

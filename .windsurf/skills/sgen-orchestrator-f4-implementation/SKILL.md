@@ -63,7 +63,7 @@ When resuming a story in a new session or a subsequent batch:
 1. Search for prior progress: `mem_search(query: "bmad/phase-4/story-{id}-progress", project: {proyecto})`
 2. If found → read with `mem_get_observation(id)`, merge new progress with existing, save the combined result. Overwriting loses prior session progress because it replaces the accumulated task list and file changes with only the current batch.
 
-Save in-progress story state using the [story-progress template](../references/bmad-engram-templates.md#story-progress).
+Save in-progress story state using the [story-progress template](../sgen-orchestrator/references/bmad-engram-templates.md#story-progress).
 
 Read-merge-write is mandatory for continuation batches. Overwriting loses prior progress.
 
@@ -82,7 +82,7 @@ Verification criteria (per story, not per phase):
 - `gate_topic_key`: `"bmad/phase-4/story-{id}-code-review"`
 - `gate_details`: `"bmad-code-review superado para story-{id}. Tests ejecutados y pasando: [sí/no]. Vulnerabilidades de seguridad: [ninguna / detalle]. Documentación actualizada: [sí/no]."`
 
-Then save the story-done flag using the [story-done template](../references/bmad-engram-templates.md#story-done).
+Then save the story-done flag using the [story-done template](../sgen-orchestrator/references/bmad-engram-templates.md#story-done).
 
 ---
 
