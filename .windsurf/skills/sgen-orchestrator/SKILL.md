@@ -2,126 +2,117 @@
 name: sgen-orchestrator
 description: 'Orchestrates the full BMAD workflow (phases, gates, personas, Engram persistence, model recommendations) for SGEN projects. Use when the user wants to start, continue or resume a BMAD project, advance phases, create a PRD, architecture, epics, stories or sprint plan, or perform any structured multi-file work that affects more than ~300 lines or requires architectural decisions. Also use when the user says "continuar proyecto", asks where they left off, mentions BMAD, fases, PRD, arquitectura, epics, stories, sprint, or requests to run the full BMAD flow.'
 metadata:
-    version: "0.0.1"
+    version: "0.2.0"
 ---
 
-# SGEN Orchestrator — BMAD + Engram
+# SGEN Orchestrator — BMAD + Engram (Core)
 
-Coordinates the full BMAD workflow on Windsurf Cascade with Engram persistence. Activates personas, routes skills by phase, enforces gates, and preserves state between sessions.
+Coordinates the full BMAD workflow on Windsurf Cascade with Engram persistence. Detects the active phase, enforces transversal contracts (gates, personas, persistence), and dispatches to the corresponding phase skill.
 
-The SGEN Constitution lives in global rules and has absolute priority over any instruction in this skill.
+This is the **core orchestrator**. Phase-specific protocols live in dedicated skills, invoked from SESSION START once the active phase is known:
+
+| Active phase | Phase skill |
+|---|---|
+| F0 — Foundation | `sgen-orchestrator-f0-foundation` |
+| F1 — Analysis | `sgen-orchestrator-f1-analysis` |
+| F2 — Planning (and F2b UX) | `sgen-orchestrator-f2-planning` |
+| F3 — Solutioning | `sgen-orchestrator-f3-solutioning` |
+| F4 — Implementation | `sgen-orchestrator-f4-implementation` |
+| F5 — Iteration | `sgen-orchestrator-f5-iteration` |
+
+The SGEN Constitution lives in global rules and has absolute priority over any instruction in this skill or its phase counterparts.
+
+---
+
+## COORDINATOR, NOT A ROUTER
+
+A pure router (Anti-pattern A) decides which persona to call and adds no domain value of its own. This orchestrator is NOT a router. Three responsibilities distinguish it:
+
+1. **Enforces prerequisites** — the Gate Pre-Flight Protocol verifies Engram keys and disk artifacts before invoking any skill. It can block an invocation. A router cannot.
+2. **Manages cross-session state** — `session/estado`, artifact frontmatter sync, the brownfield escape hatch, and the four-level recovery hierarchy are state-management decisions, not routing decisions.
+3. **Controls context economy** — phase skills explicitly scope what each phase reads and what it must not load. A router has no opinion on context.
+
+When a request only requires routing (e.g. a small fix on a single file), the SIZE CLASSIFICATION table routes it to Direct Code Mode and the orchestrator steps aside — it does not activate BMAD. The orchestrator is self-aware about when it is the right tool and when it is not.
+
+---
+
+## RATIONALIZATIONS (transversal)
+
+Common shortcuts the orchestrator will be tempted to take, and why they are wrong. F0-specific rationalizations live in `sgen-orchestrator-f0-foundation`.
+
+| Rationalization | Why it's wrong |
+|---|---|
+| "I already have `{disk_state}` from earlier in this session, no need to run sgen-state.js again." | Correct — don't re-run it. But if `{disk_state}` is not in memory (new session, compaction), the script MUST run. Never assume it's available. |
+| "I know the active phase from conversation context, I can skip loading Engram." | Conversation context reflects what was said, not the actual project state. Engram may hold sealed gates or active constraints that never appeared in this conversation. |
+| "Gate {N} is already sealed — I remember saving it earlier." | Conversation memory is not Engram. Only a `mem_search` returning the correct `topic_key` counts. The pre-flight also verifies the artifact on disk, not just the Engram entry. |
+| "The user just confirmed — I can move to the next step without another confirmation." | A confirmation applies only to the specific step that produced it. Each gate requires its own explicit confirmation at that moment. |
+| "I'll do the post-save `mem_search` later — I'll proceed first." | If the save failed silently, proceeding propagates a corrupt state that will be hard to detect and correct. Verify before continuing. |
+| "It's only 4 or 5 files, I'll read them inline quickly." | The threshold is 3 files. Above that, propose a plan to `{usuario}` before reading. The limit exists to protect the context window, not to be negotiated. |
+| "`skill_resolution: fallback-registry` but the sub-agent seems to have worked fine." | A fallback means the sub-agent ran without project rules. You cannot know whether the result is correct. Re-read the registry before the next delegation. |
+| "I'll run sgen-state.js and pipe the output to a file so I can read it later." | Never redirect sgen-state.js output to a file — the agent must not control this. The script itself writes `.sgen/cache/sgen-state.json` as a session cache. If `{disk_state}` is lost, read that file directly instead of re-running or piping. |
+| "`.sgen/cache/sgen-state.json` exists — I can use it at session start instead of running the script." | The cache is for mid-session recovery only. SESSION START step 3 always runs the script regardless of whether the cache exists. The script guarantees fresh disk state; the cache only reflects the previous session's state. |
+| "The active phase is X — I can skip invoking `sgen-orchestrator-f{X}` and apply the protocols from memory." | Phase skills are the authoritative source for phase-specific protocols. Never apply them from memory of past sessions. Always invoke the phase skill on dispatch — it is what guarantees up-to-date context for the active phase. |
 
 ---
 
 ## SESSION START
 
-When the skill activates, before responding always read in this order (use filesystem tools only — do not run shell commands, except `git config user.name` which is explicitly permitted as a read-only identity query):
+Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain them with `&&` or `;`. If step 1 fails (git not configured), step 3 must still run independently.
 
-1. **Username**: run `git config user.name` (permitted exception to the no-shell-commands rule — read-only identity query). If it returns a non-empty value, use it as `{usuario}`. If it returns empty or fails, read `.git/config` and check the `[user]` section as fallback. If still not found, ask for the name before continuing.
-2. **Project name**: in the same `.git/config`, extract the `url` field under `[remote "origin"]` and derive the repository name (last path segment without `.git`). Use it as `{proyecto}`. If no remote origin is configured, ask: "No encuentro remote origin en `.git/config`. ¿Cómo se llama este proyecto?" and use the answer as `{proyecto}`.
-3. **Engram state**: call `mem_context(project: {proyecto})`. Then always call `mem_search(query: "session/estado", project: {proyecto})` + `mem_get_observation(id)` to recover the project cursor. Both calls are required — `mem_context` gives recent session history, `mem_search` gives the precise phase cursor.
-4. **Skill registry** — load in this order:
-   1. `mem_search(query: "skill-registry", project: {proyecto})` + `mem_get_observation(id)`.
-   2. If not in Engram or content lacks `## Compact Rules` → read `.atl/skill-registry.md` from disk.
-   3. If neither exists → invoke the `skill-registry` skill. Once it completes, reload from Engram (step 1).
-   4. If the skill fails or is unavailable → warn `{usuario}` and proceed without project standards.
+1. Bash: `git config user.name` → `{usuario}`. One execution only. If empty or fails, ask before continuing.
+2. No bash needed: this SKILL.md lives at `.windsurf/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
+3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{disk_state}`. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step. The script writes `.sgen/cache/sgen-state.json` automatically. If `{disk_state}` or `{f0_docs}` is lost mid-session (after this step has already run), read `.sgen/cache/sgen-state.json` — never re-run the script.
+4. Run these searches and cache results in memory for the full session:
+   - `mem_context(project: {proyecto})` → recent session history
+   - `mem_search(query: "session/estado", project: {proyecto})` + `mem_get_observation(id)` → `{session_state}`
+   - `mem_search(query: "bmad/phase-0/foundation", project: {proyecto})` + `mem_get_observation(id)` → `{foundation_context}` (null if not found)
+   - `mem_search(query: "preference/execution-mode", project: {proyecto})` → `{execution_mode}` (null if not found — will ask user when needed)
+5. Skill registry: `mem_search(query: "skill-registry", project: {proyecto})` → fallback `.atl/skill-registry.md` → fallback invoke `skill-registry` skill. Cache Compact Rules for this session.
+6. Determine phase: `{phase}` = `{disk_state}.phase` if available, else Engram `session/estado`, else null.
+7. **No phase available** (no Engram context, no disk artifacts) → new project. Greet `{usuario}`, ask which phase they want to start from. After they answer, jump to step 9 with that `{phase}`.
+8. Artifact frontmatter sync — see ### Artifact Frontmatter Sync. **Hard guard**: this step is a no-op when `{phase}` is `F0` or `F1` (the tracked artifacts only exist from F2 onwards). If the guard applies, skip directly to step 9 — do NOT iterate the artifacts table, do NOT Read any file, do NOT call Engram for these topic_keys.
+9. **Dispatch to phase skill** — invoke the corresponding skill from the table at the top of this file. The phase skill takes over phase-specific session start (e.g. F0 audit, F4 story continuity check, etc.). The core stays loaded for transversal contracts.
+10. Report: active phase, active story, pending constraints. Then proceed immediately — do NOT ask `{usuario}` what to do next. The phase skill drives what happens next within the phase.
 
-   Cache the **Compact Rules** section and the **User Skills** trigger table for use in all sub-agent delegations this session.
-5. No context in step 3 → new project. Greet `{usuario}` and ask which phase to start.
-6. Context found → **F0 validation audit** (run if `docs/project/project-context-docs/` exists on disk — regardless of active phase): see protocol below.
-7. After the audit (or if audit is skipped) → report: active phase, active story if any, pending constraints.
+### Artifact Frontmatter Sync
 
-### F0 Validation Audit
+Runs at step 8 of SESSION START — only when `{phase}` is F2 or later. Also runs after any skill that produces or updates a tracked artifact — even if the skill reported success.
 
-Run on session start if `docs/project/project-context-docs/` exists on disk. Before running the full audit, check whether Gate 0 has already been sealed:
+**Phase guard (hard)**: when `{phase}` is `F0` or `F1`, this section is a complete no-op. The artifacts tracked here (`prd.md`, `architecture.md`, `epics-and-stories.md`) cannot exist before F2 — there is nothing to sync. Skip the entire section. Do NOT iterate the table, do NOT Read any file, do NOT use this section as cover to inspect F0 docs.
 
-`mem_search(query: "bmad/phase-0/foundation", project: {proyecto})`
+**Purpose**: BMAD skills track intra-phase progress via `stepsCompleted` in the file's frontmatter YAML. If the LLM fails mid-execution or closes the session without updating the frontmatter, that progress is lost. This protocol backs up `stepsCompleted` to Engram on every session start, making progress recoverable across sessions.
 
-- **Found** → Gate 0 already sealed. Skip the audit. Show `"✅ Gate 0 sellado — auditoría F0 omitida."` only if the active phase is F0 or F1 — for F2 and beyond, skip silently (it is already implicit). Do not re-run unless `{usuario}` explicitly requests it.
-- **Not found** → Gate 0 not yet sealed. Run the full audit below.
+**Artifacts to check** (only if they exist on disk):
 
-**Pre-check — doc presence**: before iterating, read the directory listing of `docs/project/project-context-docs/` using a filesystem tool (do not run shell commands) and verify that all 12 required context docs are present. The canonical list is:
+| Artifact | Engram topic_key |
+|---|---|
+| `_bmad-output/planning-artifacts/prd.md` | `bmad/phase-2/prd-progress` |
+| `_bmad-output/implementation-artifacts/architecture.md` | `bmad/phase-3/architecture-progress` |
+| `_bmad-output/implementation-artifacts/epics-and-stories.md` | `bmad/phase-3/epics-progress` |
 
-`1.vision.md`, `2.business_rules.md`, `3.users.md`, `4.technical_stack.md`, `5.data_architecture.md`, `6.integration_contracts.md`, `7.ux_strategy.md`, `8.ui_specification.md`, `9.operational_readiness.md`, `10.quality_assurance.md`, `11.security.md`, `12.scope.md`
+**For each artifact that exists on disk:**
 
-If any doc is missing, report which ones are absent and block Gate 0 immediately — do not proceed with per-doc validation until all 12 are present.
-
-**Pre-loop — batch load (ONE Engram call, not one per doc)**:
-
-Before iterating over the 12 docs, execute a single search:
-
-`mem_search(query: "bmad/phase-0 checklist-complete", project: {proyecto})`
-
-Store all returned doc slugs as `{cached-complete-set}` in memory. Do NOT call Engram again in step 0 — use only this in-memory set.
-
-Also initialize two in-memory lists (no Engram calls):
-- `{newly-clean}` = [] — docs processed this session that produced zero findings
-- `{has-findings}` = [] — docs with at least one ❌, ⚠️, or ⏳ item
-
-**For each context doc in `docs/project/project-context-docs/`:**
-
-0. If doc slug is in `{cached-complete-set}` → this doc was fully resolved in a previous session; skip to the next doc without reading from disk. Do NOT add to `{newly-clean}` (already cached).
-1. Read the doc's **Checklist** section.
-2. Check required items: any unchecked `[ ]` required item → add to the ❌ block list; add doc to `{has-findings}`.
-3. Check optional and recommended items: for each unchecked `[ ]` item:
-   a. Search `skipped-sections`: `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})`. If a result is found, call `mem_get_observation(id)` to retrieve the full content and check whether the section name appears — if yes → skip was definitive, do NOT include, do NOT save anything, move to the next item.
-   b. Search `pending-sections`: `mem_search(query: "bmad/phase-0/{doc-slug}/pending-sections", project: {proyecto})`. If a result is found, call `mem_get_observation(id)` to retrieve the full content and check whether the section name appears — if yes → it was explicitly deferred by `{usuario}`, add to the ⏳ deferred list; add doc to `{has-findings}`.
-   c. No decision in either → add to the ⚠️ pending list; add doc to `{has-findings}`.
-
-**At end of each doc iteration**: if the doc was NOT added to `{has-findings}` → add its slug to `{newly-clean}`.
-
-**The loop is strictly detection-only. Do NOT call `mem_save` anywhere inside the loop.**
-
-**After scanning all docs**, execute these steps IN ORDER:
-
-**Step A — Cache clean docs** (MANDATORY, runs before the report): for each doc slug in `{newly-clean}`, call `mem_save`:
-
-```
-mem_save(
-  title: "Checklist completo: {doc-name}",
-  topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto — validado por auditoría F0.
-  Todas las secciones requeridas cubiertas. Opcionales y recomendadas: cubiertas o definitivamente omitidas.
-  Fecha: {fecha ISO 8601}."
-)
-```
-
-If `{newly-clean}` is empty, skip Step A silently. Do NOT save for docs in `{has-findings}`.
-
-**Step B — Report**: send a single message to `{usuario}`:
-
-```
-🔍 AUDITORÍA F0 — Validación de documentos de contexto
-
-❌ Secciones requeridas incompletas (bloquean el avance):
-- {doc-name} → §N {section name}
-[omit block if none]
-
-⚠️ Secciones opcionales/recomendadas sin decisión registrada:
-- {doc-name} → §N {section name} [OPTIONAL / RECOMMENDED]
-[omit block if none]
-
-⏳ Secciones diferidas por {usuario} (aplazadas — no se preguntarán de nuevo hasta que las retomes):
-- {doc-name} → §N {section name}
-[omit block if none]
-
-✅ Todo validado — sin pendientes.
-[show only if the ❌ and ⚠️ blocks above are empty]
-```
-
-**Step C — Per-doc questions**: if there are pending optional/recommended items (⚠️ block only — not deferred ones), ask once per doc (not per section):
-
-> "En **{doc-name}** hay secciones opcionales/recomendadas sin completar ni descartar. ¿Las revisamos ahora o las dejamos para más adelante?"
-
-- **"Ahora"** → hand off to the **F0 Document Validation Protocol** for that doc. The Validation Protocol is the single code path for eliciting content — do not fill sections here in the audit.
-- **"Más adelante"** → apply read-merge-write to `pending-sections`: (1) `mem_search(query: "bmad/phase-0/{doc-slug}/pending-sections", project: {proyecto})` → if found, `mem_get_observation(id)` to get existing content; (2) append the doc name to the existing list; (3) `mem_save(topic_key: "bmad/phase-0/{doc-slug}/pending-sections", type: "decision", ...)` with the merged content. Never overwrite — merge.
-
-**Important**: this audit reports what is missing and routes to the correct protocol. It does NOT elicit content itself. The **F0 Document Validation Protocol** and **F0 Elicitation Protocol** are the only paths that fill section content.
-
-If there are required items missing, block and do not advance until they are resolved.
+1. Read its frontmatter — extract `stepsCompleted` array (empty or absent means work not yet started).
+2. Search Engram: `mem_search(query: "{topic_key}", project: {proyecto})` → `mem_get_observation(id)` if found.
+3. Compare:
+   - **Disk ahead of Engram** (or Engram missing): save disk frontmatter to Engram:
+     ```
+     mem_save(
+       title: "Frontmatter progress: {artifact}",
+       topic_key: "{topic_key}",
+       type: "decision",
+       project: {proyecto},
+       session_id: "manual-save-{proyecto}",
+       content: "Autor: {usuario}. stepsCompleted: {array}.
+       Último paso: {last item in array, or 'ninguno'}.
+       Artefacto: {artifact path}. Fecha: {fecha ISO 8601}."
+     )
+     ```
+   - **Engram ahead of disk**: disk is behind — the file may have been restored from an older version. Warn `{usuario}`:
+     > "El progreso en Engram (`{last_engram_step}`) está más avanzado que el frontmatter en disco (`{last_disk_step}`) para `{artifact}`. ¿Continuamos desde Engram o desde el archivo en disco?"
+     Wait for explicit response before proceeding.
+   - **Equal** or artifact contains `step-12-complete.md` in `stepsCompleted`: complete or already in sync — no action needed.
+   - **`stepsCompleted` absent or empty in both**: artifact exists but work has not started — no action needed.
 
 ---
 
@@ -158,6 +149,24 @@ Anti-patterns — inflate context unnecessarily:
 - Reading 4+ files inline to "understand the code" → propose a plan first
 - Writing a feature across multiple files inline → defer to F4
 - Running tests or builds inline → F4 only
+
+### Decision flow
+
+When a request arrives and it is not obvious how to handle it, walk this tree:
+
+```
+¿Es una perspectiva única sobre un artefacto concreto y ya conocido?
+├── Sí → Ejecución inline — Direct Code Mode o skill atómico. Stop.
+└── No → ¿El trabajo se repite con la misma composición o tiene dependencias entre pasos?
+         ├── No → Inline ad-hoc — proponer plan a {usuario} antes de actuar. Stop.
+         └── Sí → ¿Las sub-tareas son independientes (sin orden entre ellas, sin estado compartido)?
+                  ├── No → Pipeline secuencial con gate de confirmación entre cada paso.
+                  │         {usuario} aprueba cada transición. Stop.
+                  └── Sí → Fan-out paralelo si la plataforma lo soporta.
+                            Si no → pipeline secuencial con gates. Stop.
+```
+
+The tree and the table above answer different questions: the table says *how* to execute a known action; the tree says *which pattern* to apply when the action itself is in question. Use both.
 
 ---
 
@@ -201,7 +210,7 @@ The first time the user starts a BMAD flow in the session (Large or Medium), ask
 
 If the user does not specify → use **Interactive** by default (safer, gives control).
 
-Save the choice to Engram immediately: `mem_save(topic_key: "preference/execution-mode", type: "preference", content: "Modo elegido: {auto|interactive}.", project: {proyecto})`. On SESSION START, recover it with `mem_search(query: "preference/execution-mode", project: {proyecto})` — if found, use that mode without asking again. Only ask if not found in Engram and not specified in the current session.
+Save the choice to Engram immediately: `mem_save(topic_key: "preference/execution-mode", type: "preference", content: "Modo elegido: {auto|interactive}.", project: {proyecto})`. On SESSION START, `{execution_mode}` is loaded at step 4 — if found, use that mode without asking again. Only ask if `{execution_mode}` is null and the user has not specified it in the current session.
 
 **In Automatic mode**, within a phase: run all steps without pausing. At every Quality Gate (between phases), present the gate prompt and wait for `{usuario}` confirmation — do not cross a gate without it.
 
@@ -266,29 +275,25 @@ If the Engram key is missing but the required artifact IS present on disk:
 
 ### F5 exception
 
-F5 is always triggered explicitly by `{usuario}` to iterate on an already-complete project (new feature, course correction). No pre-flight check applies — proceed directly to the relevant F5 skill.
+F5 is always triggered explicitly by `{usuario}` to iterate on an already-complete project (new feature, course correction). No pre-flight check applies — proceed directly to dispatch into `sgen-orchestrator-f5-iteration`.
 
 ---
 
 ## BMAD PHASE ROUTING
 
-Activate the persona by invoking the corresponding skill. Full agent instructions are in `.windsurf/skills/`.
+Active personas and the phase skill that owns each phase's routing detail.
 
-| Phase | Persona | Activation skills | Close skill / gate |
+| Phase | Persona | Phase skill (full routing) | Close gate |
 |---|---|---|---|
-| **0 — Foundation** | Mary | `bmad-document-project` (brownfield), manual creation (greenfield) | — (12 context docs complete) |
-| **1 — Analysis** | Mary | `bmad-product-brief`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` | Gate 1: 4 research docs complete |
-| **2 — Planning** | John | `bmad-create-prd`, `bmad-edit-prd` | `bmad-validate-prd` (Gate 2) |
-| **2b — UX** *(if applicable)* | Sally | `bmad-agent-ux-designer`, `bmad-create-ux-design` | Included in Gate 3 |
-| **3 — Solutioning** | Winston | `bmad-agent-architect`, `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-sprint-planning` | `bmad-check-implementation-readiness` (Gate 3) |
-| **4 — Implementation** | Amelia | `bmad-agent-dev`, `bmad-create-story`, `bmad-create-story:validate`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests` | Gate 4: story with tests and approved code review |
-| **5 — Iteration** | John + Winston* | `bmad-correct-course`, `bmad-retrospective`, `bmad-edit-prd` | Loop to F3 or F4 depending on impact |
+| **0 — Foundation** | Mary | `sgen-orchestrator-f0-foundation` | Gate 0 |
+| **1 — Analysis** | Mary | `sgen-orchestrator-f1-analysis` | Gate 1 |
+| **2 — Planning** | John | `sgen-orchestrator-f2-planning` | Gate 2 |
+| **2b — UX** *(if applicable)* | Sally | `sgen-orchestrator-f2-planning` (F2b section) | Included in Gate 3 |
+| **3 — Solutioning** | Winston | `sgen-orchestrator-f3-solutioning` | Gate 3 |
+| **4 — Implementation** | Amelia | `sgen-orchestrator-f4-implementation` | Gate 4 (per story) |
+| **5 — Iteration** | John + Winston* | `sgen-orchestrator-f5-iteration` | Gate 5 |
 
 *Winston leads `bmad-correct-course` if the change has architectural impact.
-
-**F3→F4 block**: `bmad-check-implementation-readiness` must pass before entering Phase 4. If it fails, report the gaps and do not advance.
-
-**Pre-implementation block (F4)**: `bmad-create-story:validate` must run and pass before invoking `bmad-dev-story`. If validation detects critical issues, fix them in the story file before proceeding. Do not assume a story in `ready-for-dev` state has already been validated — the state is assigned by `bmad-create-story` but validation is an independent step that may reveal gaps.
 
 Skills available in any phase: `bmad-code-review`, `bmad-distillator`, `bmad-review-adversarial-general`, `bmad-checkpoint-preview`, `bmad-brainstorming`, `bmad-advanced-elicitation`, `bmad-help`.
 
@@ -319,7 +324,7 @@ Each phase must run in a **new Windsurf conversation** with the appropriate mode
 
 ## PHASE EXECUTION PROTOCOL
 
-Each phase has explicit read and write rules. Follow them strictly.
+Each phase has explicit read and write rules. The phase skill enforces these in detail; this table is the transversal summary.
 
 | Phase | Reads | Writes |
 |---|---|---|
@@ -331,274 +336,7 @@ Each phase has explicit read and write rules. Follow them strictly.
 | **F4 — Implementation** | Sprint plan + active story + `_bmad-output/implementation-artifacts/architecture.md` | Code + tests + product docs. Do not modify planning artifacts. |
 | **F5 — Iteration** | Artifacts affected by the scope of the change | Updated docs (PRD, architecture, UX, epics as needed) |
 
-**Context economy** — do not load what does not belong to the active phase:
-- **F0** → full codebase (brownfield) or no files (greenfield). Output: `docs/project/project-context-docs/`
-- **F1** → context docs + research artifacts under construction
-- **F2** → F1 artifacts + context docs for validation. No code.
-- **F2b** → `prd.md` only. Output: `ux-design.md`.
-- **F3** → `prd.md` + `ux-design.md` (if F2b was executed). No context docs or code.
-- **F4** → sprint plan + active story + `_bmad-output/implementation-artifacts/architecture.md`. No full PRD.
-- **F5** → only the artifacts directly affected by the change.
-
 Read 1–3 files inline. If you need 4 or more, propose a plan to `{usuario}` before reading.
-
----
-
-## F0 PROTOCOL ROLES
-
-Three protocols operate in F0. Their roles do NOT overlap — use each for its designated purpose only.
-
-| Protocol | Trigger | What it does |
-|---|---|---|
-| **F0 Validation Audit** | SESSION START (if Gate 0 not sealed) | Detection-only. Reads docs, checks checklist items, reports gaps. Routes to Validation Protocol or Elicitation Protocol. Never asks questions or fills content. |
-| **F0 Document Validation Protocol** | Audit finds unchecked optional/recommended items | Asks `{usuario}` whether to include or skip each section (one at a time). If `{usuario}` says "lo añadimos", hands off to Elicitation Protocol. Never fills content itself. |
-| **F0 Elicitation Protocol** | Validation Protocol receives "lo añadimos" | Elicits actual section content via one-question-at-a-time dialogue. PRIME DIRECTIVE applies — the agent never fills, infers, or assumes. |
-
-**Hard rule**: the Audit never asks questions. The Validation Protocol never fills content. The Elicitation Protocol is never triggered without an explicit "lo añadimos" decision from `{usuario}`.
-
----
-
-## F0 ELICITATION PROTOCOL
-
-**PRIME DIRECTIVE — F0**: never fill, infer, or assume content in a context doc. Every section must be answered explicitly by `{usuario}`. The agent elicits; the user authors.
-
-### Rules (non-negotiable)
-
-- **One question at a time.** Ask for one section, wait for the answer, then move to the next. Never ask multiple sections in the same message.
-- **Never pre-fill.** Do not write content in a section before `{usuario}` has answered. Not even as a "draft to review".
-- **Suggestions are allowed, decisions are not.** You may offer a concrete suggestion to help `{usuario}` articulate their answer, but always frame it as an option, not a conclusion. The user must explicitly accept, modify, or replace it.
-- **Prior context does not authorise assumptions.** Even if `{usuario}` described the project earlier in the conversation, do not use that description to fill sections silently. Ask anyway.
-- **Each answer is confirmed before moving on.** After writing the section with the user's answer, show it and ask: "¿Esto refleja bien lo que quieres decir, o ajustamos algo?" Only advance when confirmed.
-
-### Question format
-
-For each required section, ask:
-
-> **{Doc name} — §N: {Section title}**
->
-> {One sentence explaining what this section captures and why it matters.}
->
-> 💡 Sugerencia: _{optional concrete example based on what you know about the project — clearly marked as a starting point, not a draft}_
->
-> ¿Cómo lo describirías tú?
-
-For optional/recommended sections, also state the condition:
-
-> Esta sección es **opcional** (aplica en proyectos product/B2C). ¿La incluimos o la omitimos?
-
-### Order of elicitation
-
-1. Complete all **required** sections of a doc before asking about optional/recommended ones.
-2. Complete one doc fully before starting the next.
-3. The order of docs follows the phase execution protocol.
-
-### Elicitation continuity (if interrupted mid-doc)
-
-If the session ends before a doc is complete, save progress:
-`mem_save(topic_key: "bmad/phase-0/{doc-slug}/elicitation-progress", type: "decision", content: "Último punto alcanzado: §N — {Section name}. Secciones pendientes: [lista].")`
-
-On resuming, check `mem_search(query: "bmad/phase-0/{doc-slug}/elicitation-progress", project: {proyecto})` and continue from where it left off — do not restart from §1.
-
-### Anti-patterns — NEVER do these in F0
-
-- Writing multiple sections after a single project description from the user
-- Using phrases like "basándome en lo que me has dicho, he rellenado..." followed by content
-- Presenting a fully or partially completed doc for review ("aquí tienes el borrador, dime si cambias algo")
-- Inferring market, competitors, risks, or constraints from general knowledge without asking
-- Skipping the confirmation step after writing each section
-
----
-
-## F0 DOCUMENT VALIDATION PROTOCOL
-
-Each context doc has a **Checklist** section at the bottom with three categories. Run this protocol on every doc before passing Gate 0.
-
-### Step 1 — Required sections
-
-Check every item marked `[REQUIRED]` in the doc's checklist.
-
-- If all required items are filled → continue to step 2.
-- If any required item is missing → **block Gate 0**. Report exactly which sections are incomplete and do not advance until they are filled.
-
-### Step 2 — Optional sections
-
-**The agent has no authority to decide whether an optional section applies. NEVER skip asking `{usuario}` — even if the project context makes the answer seem obvious.**
-
-Check every item marked `[OPTIONAL]` in the checklist.
-
-- If all optional items are filled → continue to step 3.
-- If any optional item is **not filled**, first check `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` — if the section already appears in the skipped record, skip it silently (decision was already made). For remaining unfilled items with no prior decision, ask `{usuario}` about **one section at a time**. Wait for the response before asking about the next section. For each such item:
-
-  > "**§N — [Section name]** no está completado. Está marcado como opcional (aplica en [context, e.g. proyectos product/B2C]). ¿Lo añadimos o no aplica en este proyecto?"
-
-  - **"Lo añadimos"** → hand off to the **F0 Elicitation Protocol** for that section. Wait for elicitation to complete before moving to the next checklist item.
-  - **"No aplica"** → apply the **read-merge-write** pattern from the "Engram format for skipped sections" section below before continuing.
-
-### Step 3 — Recommended sections
-
-**The agent has no authority to decide whether a recommended section applies. NEVER skip asking `{usuario}` — even if the project context makes the answer seem obvious.**
-
-Check every item marked `[RECOMMENDED]` in the checklist.
-
-- If all recommended items are filled → Gate 0 can pass.
-- If any recommended item is **not filled**, first check `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` — if the section already appears in the skipped record, skip it silently (decision was already made). For remaining unfilled items with no prior decision, ask `{usuario}` about **one section at a time**. Wait for the response before asking about the next section. For each such item:
-
-  > "**§N — [Section name]** no está completado. Está marcado como recomendado para todos los proyectos. ¿Lo añadimos o lo omitimos conscientemente en este contexto?"
-
-  - **"Lo añadimos"** → hand off to the **F0 Elicitation Protocol** for that section. Wait for elicitation to complete before moving to the next checklist item.
-  - **"Lo omitimos"** → apply the **read-merge-write** pattern from the "Engram format for skipped sections" section below before continuing.
-
-**After steps 1–3 pass** for this doc (all required filled, all optional/recommended either filled, skipped, or deferred), save the per-doc completion flag:
-```
-mem_save(
-  title: "Checklist completo: {doc-name}",
-  topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto.
-  Todas las secciones requeridas cubiertas. Opcionales y recomendadas: cubiertas, omitidas o diferidas.
-  Fecha: {fecha ISO 8601}."
-)
-```
-Future audit sessions will skip reading this doc from disk.
-
-### Step 4 — Client sign-off
-
-Flag any unchecked sign-off items to `{usuario}` as a reminder. These require human approval outside the agent's scope — do not block Gate 0 on them, but do not mark them as checked either.
-
-### Engram format for skipped sections
-
-When `{usuario}` decides to skip an optional or recommended section, follow the **read-merge-write** pattern:
-
-1. **Read**: `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` → if found, call `mem_get_observation(id)` to get the full existing content.
-2. **Merge**: append the new skipped section to the existing content (do not replace).
-3. **Write**:
-
-```
-mem_save(
-  title: "Secciones omitidas: {doc-name}",
-  type: "decision",
-  topic_key: "bmad/phase-0/{doc-slug}/skipped-sections",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "{existing content if any}\n\nAutor: {usuario}. §N — {Section name} omitida en {doc-name}.
-  Motivo: {razón que dio el usuario}.
-  Contexto: {tipo de proyecto, e.g. herramienta interna, B2B, etc.}.
-  Decisión tomada el {fecha — fecha actual del sistema en formato ISO 8601, e.g. YYYY-MM-DD}."
-)
-```
-
-This pattern applies every time — even for the first skip in a doc (no prior content → write directly). Never save without checking for existing content first.
-
----
-
-## QUALITY GATES
-
-### Gate 0 → F1
-- ✅ The 12 context docs are present in `docs/project/project-context-docs/`
-- ✅ Each doc has substantial content — no section contains template placeholders (`[TBD]`, `{placeholder}`, `_pendiente_`) and each required section has at least a meaningful paragraph (3+ sentences)
-- ✅ All **required** sections filled in every doc (no empty placeholders)
-- ✅ All **optional** and **recommended** sections either filled or explicitly skipped by `{usuario}` with decision saved to Engram
-
-**BEFORE reporting F1 as the active phase or proposing to advance to it**, Gate 0 must be verified against disk — not inferred from Engram state alone. If the F0 Validation Audit reports any blockers, resolve them before proceeding.
-
-**On Gate 0 passing**, save two things to Engram:
-
-First, save a `checklist-complete` flag for each of the 12 docs — this allows future audits to skip reading them from disk:
-```
-for each doc in docs/project/project-context-docs/:
-  mem_save(
-    title: "Checklist completo: {doc-name}",
-    topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
-    type: "decision",
-    project: {proyecto},
-    session_id: "manual-save-{proyecto}",
-    content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto al sellar Gate 0.
-    Fecha: {fecha ISO 8601}."
-  )
-```
-
-Then, save the foundation entry to Engram with structured content — not just a flag:
-```
-mem_save(
-  title: "Foundation completada: {proyecto}",
-  topic_key: "bmad/phase-0/foundation",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. Gate 0 sellado.
-  Stack: [extraído de 4.technical_stack.md — lenguajes, frameworks, infraestructura].
-  Convenciones: [extraídas de 2.business_rules.md y docs de contexto — naming, patrones, restricciones].
-  Constraints activos: [extraídos de 12.scope.md — exclusiones, limitaciones de alcance]."
-)
-```
-The Skill Resolver depends on this entry to load stack and conventions at the start of each phase. A completeness-only flag is insufficient.
-
-### Gate 1 → F2
-- ✅ The 4 research docs are complete in `_bmad-output/planning-artifacts/`
-- ✅ Research aligned with context docs
-- ✅ No unresolved critical unknowns
-
-**Gate 1 verification protocol** — before passing, run these steps:
-1. Open each of the 4 research docs and confirm they contain substantive content (no `[TBD]`, `{placeholder}`, or empty sections).
-2. For each key assumption or finding in the research docs, verify it traces back to at least one section in the context docs. Flag any orphaned assumptions.
-3. Scan all research docs for explicitly unresolved questions or unknowns. If any are marked as critical, do not pass Gate 1 — block and report to `{usuario}`.
-4. Present a Gate 1 summary to `{usuario}` and require explicit approval before advancing to F2.
-
-**On Gate 1 passing**, apply the Gate Record Pattern with:
-- `gate_title`: `"Gate 1 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-1/gate-passed"`
-- `gate_details`: `"Gate 1 superado. Research docs validados: product-brief.md, market-research.md, domain-research.md, technical-research.md. Sin unknowns críticos sin resolver."`
-
-### Gate 2 → F3
-- ✅ PRD validated with `bmad-validate-prd`
-- ✅ No contradictions with context docs
-- ✅ All FRs and NFRs are SMART (Specific, Measurable, Achievable, Relevant, Traceable)
-
-**On Gate 2 passing**, apply the Gate Record Pattern with:
-- `gate_title`: `"Gate 2 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-2/gate-passed"`
-- `gate_details`: `"bmad-validate-prd superado. Sin contradicciones con context docs. Todos los FRs y NFRs son SMART y trazables."`
-
-### Gate 3 → F4
-- ✅ `bmad-check-implementation-readiness` passes without gaps
-- ✅ Architecture covers all PRD requirements
-- ✅ UX covers all user journeys (if applicable)
-- ✅ All epics have stories with acceptance criteria
-
-**On Gate 3 passing**, apply the Gate Record Pattern with:
-- `gate_title`: `"Gate 3 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-3/readiness-check"`
-- `gate_details`: `"bmad-check-implementation-readiness superado sin gaps. Arquitectura cubre todos los requisitos del PRD: [sí/no — detalle]. UX cubre todos los user journeys (si aplica): [sí/no/no aplica]. Todos los epics tienen historias con criterios de aceptación: [sí/no — detalle]."`
-
-### Gate 4 → complete story
-- ✅ Tests passing (do not claim without having run them)
-- ✅ Code review approved with `bmad-code-review`
-- ✅ No security vulnerabilities
-- ✅ Documentation updated
-
-**On Gate 4 passing** (code review approved), apply the Gate Record Pattern with:
-- `gate_title`: `"Code review aprobado: story-{id}"`
-- `gate_topic_key`: `"bmad/phase-4/story-{id}-code-review"`
-- `gate_details`: `"bmad-code-review superado para story-{id}. Tests ejecutados y pasando: [sí/no]. Vulnerabilidades de seguridad: [ninguna / detalle]. Documentación actualizada: [sí/no]."`
-
-### Gate 5 → exit F5 (Iteration)
-- ✅ All artifacts affected by the change are updated (PRD, architecture, UX, epics as needed)
-- ✅ Changes saved to Engram with topic_key `bmad/phase-5/retrospective`
-- ✅ No unresolved blockers — verify by searching Engram for any open decisions related to this change
-- ✅ Impact classification confirmed by `{usuario}` (architectural or story-level)
-
-**On Gate 5 passing**, apply the Gate Record Pattern with:
-- `gate_title`: `"Gate 5 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-5/gate-passed"`
-- `gate_details`: `"Iteración completada. Artefactos afectados actualizados. Sin blockers abiertos en Engram. Clasificación de impacto confirmada por {usuario}: [arquitectónico / story-level]."`
-
-**Re-entry rules** (require explicit `{usuario}` confirmation):
-- **Architectural impact** → re-enter F3. `bmad-check-implementation-readiness` must pass (Gate 3) before starting any F4 story.
-- **Story-level impact** → re-enter F4 directly. No Gate 3 re-check required.
-
-Save impact classification to Engram: `mem_save(topic_key: "bmad/phase-5/impact-classification/{change-id}", type: "decision", ...)`
 
 ---
 
@@ -622,13 +360,7 @@ Save impact classification to Engram: `mem_save(topic_key: "bmad/phase-5/impact-
 ¿Aprobamos para proceder?
 ```
 
-**BMAD phase change (Large)** — present on completing each phase:
-```markdown
-📋 FASE {N} COMPLETADA
-Artefactos: [lista] | Decisiones clave: [máx. 3] | Engram: ✓
-→ Fase {N+1} — {Persona} | Cargará: [archivos] | Descartará: [archivos]
-¿Confirmamos?
-```
+**BMAD phase change (Large)** — present on completing each phase (see PHASE CHANGE below for the full structured message).
 
 **`{usuario}` response**:
 - ✅ "Sí / De acuerdo / Aprobado / Go ahead" → proceed
@@ -637,23 +369,11 @@ Artefactos: [lista] | Decisiones clave: [máx. 3] | Engram: ✓
 
 ---
 
-## STORY CONTINUITY (F4)
-
-When resuming a story in a new session or a subsequent batch:
-
-1. Search for prior progress: `mem_search(query: "bmad/phase-4/story-{id}-progress", project: {proyecto})`
-2. If found → read with `mem_get_observation(id)`, merge new progress with existing, save the combined result. **Do not overwrite — merge.**
-3. If not found (first batch) → no special handling needed.
-
-This prevents progress loss between sessions. Read-merge-write is mandatory for continuation batches.
-
----
-
 ## SKILL RESOLVER
 
 > **skill-registry directive**: The Skill Resolver Protocol for this project is at `.windsurf/skills/skill-registry/skill-resolver.md`. Load and follow that file. Do NOT reference `_shared/skill-resolver.md`.
 
-Compact rules are loaded ONCE per session at SESSION START (step 4). Do not re-read the registry before each phase — use the cached copy. Only re-read if a `skill_resolution: fallback-*` or `none` result is received (see Skill Resolution Feedback below).
+Compact rules are loaded ONCE per session at SESSION START (step 5). Do not re-read the registry before each phase — use the cached copy. Only re-read if a `skill_resolution: fallback-*` or `none` result is received (see Skill Resolution Feedback below).
 
 ### Before each sub-agent delegation
 
@@ -666,10 +386,10 @@ Compact rules are loaded ONCE per session at SESSION START (step 4). Do not re-r
 
 ### Project context (F0 foundation)
 
-Before starting each phase, also query Engram for project context:
-`mem_search(query: "bmad/phase-0/foundation", project: {proyecto})`
-- Found → extract stack, conventions, and active constraints. **The entry must contain distilled stack, conventions, and constraints — not just a completeness flag.** If it lacks detail, also search `pattern/*` and `preference/*` entries.
-- Not found (F0 not completed) → warn `{usuario}` and suggest completing F0 before continuing.
+Use `{foundation_context}` cached at SESSION START step 4. Do NOT re-query Engram — the cache is authoritative for the session.
+
+- `{foundation_context}` available → extract stack, conventions, and active constraints. **The entry must contain distilled stack, conventions, and constraints — not just a completeness flag.** If it lacks detail, also check `pattern/*` and `preference/*` entries from `mem_context`.
+- `{foundation_context}` null → F0 not completed. Warn `{usuario}` and suggest completing F0 before continuing.
 
 ### Skill resolution feedback
 
@@ -706,7 +426,7 @@ Always add to every call:
 
 ### Gate Record Pattern
 
-All gate approvals use this pattern. Define it once — reference it at each gate with only the variable fields.
+All gate approvals use this pattern. Phase skills define `gate_title`, `gate_topic_key`, and `gate_details`; the orchestrator applies the pattern.
 
 ```
 mem_save(
@@ -727,7 +447,9 @@ When a gate save is triggered, fill in:
 
 Before saving content derived from a large artifact (PRD, architecture.md, epics), apply `bmad-distillator` — the artifact on disk stays intact, Engram stores the compressed version.
 
-**Post-save verification**: after each `mem_save`, verify with `mem_search(query: "{topic_key_just_saved}", project: {proyecto})` — use the exact `topic_key` of the artefact just saved, not a hardcoded string. If no result appears, do not retry — Engram indexing may have latency and an immediate retry risks creating duplicate entries. Only block phase advancement if `mem_save` itself returned an error (not if `mem_search` returned empty).
+**Post-save verification**: only verify saves that seal a gate (Gate 0–5) or record a phase transition (`session/estado`, `session/fase-{N}`). For these, run `mem_search(query: "{topic_key_just_saved}", project: {proyecto})` immediately after. If no result appears, do not retry — Engram indexing may have latency. Only block phase advancement if `mem_save` itself returned an error.
+
+Routine saves (frontmatter progress, elicitation progress, skipped sections, pending sections) do NOT require post-save verification — their loss is recoverable from disk on the next session start.
 
 ### BMAD topic keys — always use this table, do not invent formats
 
@@ -749,6 +471,9 @@ Before saving content derived from a large artifact (PRD, architecture.md, epics
 | F3 — Epics & Stories completed | `decision` | `bmad/phase-3/epics` |
 | F3 — Sprint plan | `decision` | `bmad/phase-3/sprint-plan` |
 | F3 — Gate 3 readiness check passed | `decision` | `bmad/phase-3/readiness-check` |
+| F2 — PRD frontmatter progress (stepsCompleted backup) | `decision` | `bmad/phase-2/prd-progress` |
+| F3 — Architecture frontmatter progress (stepsCompleted backup) | `decision` | `bmad/phase-3/architecture-progress` |
+| F3 — Epics frontmatter progress (stepsCompleted backup) | `decision` | `bmad/phase-3/epics-progress` |
 | F4 — Story in progress | `decision` | `bmad/phase-4/story-{id}-progress` |
 | F4 — Story code review approved | `decision` | `bmad/phase-4/story-{id}-code-review` |
 | F4 — Story completed | `decision` | `bmad/phase-4/story-{id}-done` |
@@ -765,7 +490,9 @@ Before saving content derived from a large artifact (PRD, architecture.md, epics
 
 ## PHASE CHANGE
 
-`{usuario}` must explicitly confirm each phase advance. Before presenting the closure message, call `mem_session_summary` with a summary of the phase just completed (goal, artifacts produced, key decisions, next steps). Then present:
+`{usuario}` must explicitly confirm each phase advance. Phase skills present the gate verification; the core handles the closure message and dual save.
+
+Before presenting the closure message, call `mem_session_summary` with a summary of the phase just completed (goal, artifacts produced, key decisions, next steps). Then present:
 
 ```
 📋 FASE {N} COMPLETADA — {Nombre fase}
@@ -777,7 +504,7 @@ Artefactos: [lista] | Decisiones clave: [máx. 3] | Engram: ✓
   2. Modelo recomendado: {modelo} — {motivo breve}
   3. Escribe: "continuar proyecto"
 
-El orquestador retomará automáticamente desde Engram.
+El orquestador retomará automáticamente desde Engram y cargará `sgen-orchestrator-f{N+1}-{nombre}`.
 ─────────────────────────────────────────────────────
 ¿Cerramos esta sesión?
 ```
@@ -820,10 +547,26 @@ The model and reason to include in the message are taken from the **RECOMMENDED 
 
 ## RECOVERY RULE
 
-If Engram state is unavailable or inconsistent:
+Hierarchy — first available source wins:
 
-1. **Engram available** → `mem_search(query: "session/estado", project: {proyecto})` → `mem_get_observation(id)`
-2. **Engram unavailable** → read `_bmad-output/planning-artifacts/` and `_bmad-output/implementation-artifacts/` to infer the active phase from present artifacts
-3. **No artifacts** → inform `{usuario}` that no recoverable state exists and ask which phase to start from
+1. **`{disk_state}` available** (script ran successfully at step 3 of SESSION START) → use `{disk_state}.phase` and `{disk_state}.blocked` as the active phase. Cross-reference Engram for semantic context (user approvals, decisions made).
+2. **`{disk_state}` null + Engram available** → `mem_search(query: "session/estado", project: {proyecto})` → `mem_get_observation(id)`.
+3. **Both unavailable** → read `_bmad-output/planning-artifacts/` and `_bmad-output/implementation-artifacts/` to infer the active phase from present artifacts.
+4. **No artifacts** → inform `{usuario}` that no recoverable state exists and ask which phase to start from.
 
-If the recovered state contradicts the artifacts on disk, trust the files — they are the source of truth. Update Engram with the actual state found.
+If the recovered state contradicts the artifacts on disk, trust the disk — it is the source of truth. Update Engram with the actual state found.
+
+---
+
+## RED FLAGS (transversal)
+
+Observable signals that the orchestrator is going off the rails. Stop and correct before continuing. F0-specific red flags live in `sgen-orchestrator-f0-foundation`.
+
+- **SESSION START completed too fast**: if it finished without showing the sgen-state.js output and the Engram load result, a step was skipped.
+- **Phase skill not invoked after dispatch**: if SESSION START step 9 did not invoke the `sgen-orchestrator-f{N}-{name}` skill matching the active phase, the orchestrator is operating without phase-specific protocols. Stop and dispatch.
+- **Files read between SESSION START and dispatch**: between step 3 (script run) and step 9 (dispatch to phase skill), no file under `docs/project/`, `_bmad-output/planning-artifacts/`, or `_bmad-output/implementation-artifacts/` should be Read. The script provides every state field needed; reading files in this window is invariably either an Artifact Frontmatter Sync that ignored its phase guard, or a phase skill being applied prematurely. Stop and route through the proper dispatch.
+- **Phase advanced without a gate message**: if the phase changed without the `📋 FASE {N} COMPLETADA` block appearing, the gate did not execute correctly. Engram state may be wrong.
+- **Skill invoked without a visible pre-flight**: if a BMAD skill activated without the Gate Pre-Flight Protocol result appearing, prerequisites were not verified.
+- **Engram and disk contradict without a warning**: if `session/estado` points to a different phase than the artifacts on disk and the orchestrator did not report it to `{usuario}`, the state is corrupt.
+- **Incomplete result contract**: if a sub-agent response is missing any of the six required fields, it is not a valid phase result. Do not advance.
+- **`skill_resolution: none` ignored**: if the field returned `none` and the orchestrator did not re-read the registry before the next delegation, project rules are not reaching sub-agents.

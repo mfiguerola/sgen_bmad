@@ -1,0 +1,421 @@
+---
+name: sgen-orchestrator-f0-foundation
+description: 'Internal phase skill — F0 Foundation. Invoked by sgen-orchestrator when the active phase is F0 (12 project context docs not yet complete or Gate 0 not sealed). Contains the F0 Validation Audit, F0 Document Validation Protocol, F0 Elicitation Protocol, F0-specific anti-patterns and red flags, and Gate 0 verification logic. Do not invoke directly — entry point is sgen-orchestrator.'
+metadata:
+    version: "0.2.0"
+---
+
+# SGEN Orchestrator — F0 Foundation Phase
+
+Phase-specific protocols for **F0 — Foundation**. Loaded into context only when the active phase is F0 and Gate 0 has not been sealed. Persona: **Mary** (analyst).
+
+The core orchestrator (`sgen-orchestrator`) is responsible for SESSION START, dispatch, transversal contracts (RESULT CONTRACT, EXECUTION MODE, ENGRAM PROTOCOL, GATE PRE-FLIGHT, etc.). This skill assumes the core is loaded and does NOT redefine those.
+
+---
+
+## F0 READ PROHIBITION
+
+> **Read this BEFORE anything else in F0.** This rule is absolute and overrides any other instinct to "verify" by opening files.
+
+**Never open or Read any file under `docs/project/project-context-docs/` during F0.** Every piece of state about those docs already lives in `{f0_docs}` (from `{disk_state}`):
+
+| You need to know... | Read this from `{f0_docs}[{doc-slug}]` |
+|---|---|
+| Whether the doc exists | `exists` |
+| Whether it is complete | `complete` |
+| The next required section (index + heading) | `next_required.index`, `next_required.heading` |
+| Number of pending checklist items per category | `checklist.required.items`, `checklist.optional.items`, `checklist.recommended.items` |
+| Number of unreplaced placeholder blocks | `unreplaced_blocks.required`, `unreplaced_blocks.optional`, `unreplaced_blocks.recommended` |
+
+If you catch yourself thinking *"let me open the file to verify"*, *"let me count the sections"*, or *"let me check what §N is about"* → **STOP**. The script already counted, parsed, and labelled. `{f0_docs}[{doc-slug}].next_required.heading` is the answer.
+
+**The contract**: `{usuario}` types section content into the conversation. The agent writes it into the file when the answer arrives. The agent never reads the file back to figure out where it stands.
+
+The only times Read is allowed in F0:
+- The user explicitly asks you to read a context doc.
+- You are about to write into a doc and need the surrounding template/heading context to place the new content correctly — and only at that exact moment.
+
+If `{f0_docs}` is unavailable (script failed), STOP and report the failure to `{usuario}`. Do NOT fall back to reading docs from disk — there is no silent fallback.
+
+---
+
+## F0 RATIONALIZATIONS
+
+Common shortcuts the orchestrator will be tempted to take in F0, and why they are wrong.
+
+| Rationalization | Why it's wrong |
+|---|---|
+| "This F0 section is clearly optional for this type of project, I'll skip it." | The agent has no authority to decide whether a section applies. Always ask `{usuario}`. The only exception is if the decision is already recorded in Engram as skipped. |
+| "The user described the project earlier — I can use that to fill this F0 section." | The PRIME DIRECTIVE is absolute. What `{usuario}` said earlier is context, not authorization to write on their behalf. |
+| "The pre-loop batch has items to process — I need fresh disk state for each one." | The pre-loop batch is Engram-only. `{disk_state}` is already in memory from SESSION START step 3. Do NOT re-run sgen-state.js — one execution per session, always. |
+| "Engram says this doc is complete but disk_state shows unreplaced optional blocks — I need to verify by reading the file." | No conflict exists. `{cached-complete-set}` means all decisions including optional/recommended are recorded in Engram. Unreplaced optional blocks in `{f0_docs}` are expected — they reflect sections consciously omitted by `{usuario}`. Trust the combination of `{cached-complete-set}` + `{f0_docs}[{doc-slug}].complete: true`. Never re-read files to resolve this. |
+| "I need to re-run sgen-state.js to read the current state of this F0 document." | All F0 doc data is in `{f0_docs}` extracted before the loop. If the reference is lost, reconstruct it from `{disk_state}` — which is already in memory. Never re-run the script mid-loop. |
+| "I can offer a 'light mode' or faster alternative to skip F0 and move directly to implementation." | No such mode exists. F0 is mandatory. Required sections block Gate 0 unconditionally — there is no path around them. Never invent alternative workflows not defined in this skill. |
+| "There's a doc in progress and `elicitation-progress` is not in Engram, so I'll run the audit as a safe fallback and start from §1." | The script's `next_required` is the authoritative signal for where to resume. If `next_required.index > 1`, sections before it are already filled — running the audit and starting from §1 means re-asking sections the user already answered. Never use the audit as a fallback when `next_required.index > 1`. |
+| "`next_required.heading` doesn't match any item in the checklist — I'll start from the first checklist item instead." | The heading from the doc body is the source of truth, not the checklist label. Checkboxes are metadata that can drift from content state. Always elicit using `next_required.heading`. |
+| "Voy a abrir el doc para confirmar qué pone en §N o cuántas secciones lleva ya." | LLMs do NOT count well. The script already walked the headings and emitted `next_required.index` + `next_required.heading`. Reading the file to "verify" reliably produces off-by-one mistakes (announcing §5 when it's actually §6) and loses the `[REQUIRED]` callout context the script captured. If you need to know where you stand, `{f0_docs}[{slug}].next_required.heading` is the answer — full stop. |
+| "El script puede haber fallado o estar desactualizado, lo más seguro es leer el archivo." | The script is deterministic and ran at SESSION START step 3 of the same session. There is no "stale" state. If `{f0_docs}` looks wrong, the right move is to STOP and report — not to silently substitute disk reads, which violates F0 READ PROHIBITION and produces inconsistent behavior. |
+
+---
+
+## F0 PROTOCOL ROLES
+
+Three protocols operate in F0. Their roles do NOT overlap — use each for its designated purpose only.
+
+| Protocol | Trigger | What it does |
+|---|---|---|
+| **F0 Validation Audit** | SESSION START EXTENSION Step 1 routes here (DOC FRESCO or only optional/recommended pending) | Detection-only. Cross-references `{f0_docs}` (already parsed by `sgen-state.js`) with cached Engram entries — never opens the `.md` files itself. Reports gaps and routes to Validation Protocol or Elicitation Protocol. Never asks questions or fills content. **Never invoked when a DOC EN PROGRESO exists** — that case skips the audit entirely. |
+| **F0 Document Validation Protocol** | Audit finds unchecked optional/recommended items | Asks `{usuario}` whether to include or skip each section (one at a time). If `{usuario}` says "lo añadimos", hands off to Elicitation Protocol. Never fills content itself. |
+| **F0 Elicitation Protocol** | (a) SESSION START EXTENSION Step 1 routes here directly (DOC EN PROGRESO), or (b) Validation Protocol receives "lo añadimos" | Elicits actual section content via one-question-at-a-time dialogue. PRIME DIRECTIVE applies — the agent never fills, infers, or assumes. |
+
+**Hard rule**: the Audit never asks questions. The Validation Protocol never fills content. The Elicitation Protocol can be entered directly from SESSION START EXTENSION (DOC EN PROGRESO) OR from the Validation Protocol after a "lo añadimos" — never from anywhere else.
+
+---
+
+## F0 SESSION START EXTENSION
+
+> **ENTRY POINT — execute this section FIRST, every F0 session, before reading any other section of this skill.** The F0 Validation Audit, the F0 Document Validation Protocol and the F0 Elicitation Protocol below are downstream subroutines. Do NOT read or execute them until Step 1 here completes. Skipping this section causes the agent to report "all docs unfilled" when there is in fact a doc in progress.
+
+### Step 1 — Detect doc in progress
+
+**Pre-loop — bind data once:**
+
+`{f0_docs}` = `{disk_state}.phases.F0.docs`
+
+This binding is shared with the F0 Validation Audit downstream — define it ONCE here and reuse it. If `{f0_docs}` is null (script failed), STOP. Report the script failure to `{usuario}` and do NOT proceed by listing the directory or reading files yourself — that is forbidden (see **F0 READ PROHIBITION** above).
+
+**Walk `{f0_docs}` in canonical order** (`1.vision.md` → `12.scope.md`). For each doc evaluate IN THIS ORDER:
+
+| Condition on `{f0_docs}[doc]` | Action |
+|---|---|
+| `exists: false` | Skip. Doc not yet created — the audit will report it. Continue to next doc. |
+| `exists: true` AND `complete: true` | Skip. Doc fully resolved. Continue to next doc. |
+| `exists: true` AND `complete: false` AND `next_required.index > 1` | **DOC EN PROGRESO. Stop the walk.** Skip the F0 Validation Audit entirely. Resume elicitation from `next_required.heading` directly. |
+| `exists: true` AND `complete: false` AND `next_required.index === 1` | **DOC FRESCO. Stop the walk.** Run the F0 Validation Audit below. |
+| `exists: true` AND `complete: false` AND `next_required: null` | All required filled but optional/recommended decisions pending. Continue to next doc — if no doc with `next_required.index >= 1` is found, fall through to the audit (it handles optional/recommended). |
+
+**Worked example.** Suppose `{disk_state}.phases.F0.summary` is `{ missing: 9, complete: 2, incomplete: 1 }` and:
+
+- `1.vision.md`: `exists: true, complete: true, next_required: null`
+- `2.business_rules.md`: `exists: true, complete: true, next_required: null`
+- `3.users.md`: `exists: true, complete: false, next_required: { index: 5, heading: "Stakeholders" }`
+- `4.technical_stack.md` … `12.scope.md`: `exists: false`
+
+Walk: doc 1 skipped (complete), doc 2 skipped (complete), doc 3 hits row 3 of the table → **DOC EN PROGRESO. Stop.** Resume elicitation of `3.users.md` from §5 — Stakeholders. **Do NOT run the audit. Do NOT report "9 missing docs". Do NOT propose to start from doc 1.** The 9 missing docs come AFTER doc 3 is finished — that's the next phase of work, not now.
+
+### Step 2 — Optional context recovery (informational only)
+
+Only after Step 1 has chosen DOC EN PROGRESO and BEFORE eliciting the next section, you MAY call `mem_search(query: "bmad/phase-0/{doc-slug}/elicitation-progress", project: {proyecto})` to recover supplementary context (suggestions previously offered, notes left). This is informational, never authoritative. **`next_required` from the script is the single source of truth** for where to resume.
+
+### Step 3 — Report and proceed
+
+After Step 1 chooses a branch (resume elicitation OR run audit), execute that branch and then report status to `{usuario}`. Do NOT ask what to do next.
+
+**Rule of thumb**: never start elicitation from §1 if `next_required.index > 1`. The script's signal is deterministic; the agent's heuristic is not.
+
+---
+
+## F0 VALIDATION AUDIT
+
+> **PRECONDITION — do NOT run this section unless SESSION START EXTENSION Step 1 routed here**. Step 1's table has two routes that arrive at this audit: (a) DOC FRESCO (`next_required.index === 1`) or (b) all incomplete docs have `next_required: null` (only optional/recommended decisions pending). If you are reading this section *without* having executed Step 1, GO BACK and complete Step 1 first. The audit reports aggregate "missing/incomplete" state — running it when a DOC EN PROGRESO exists produces a misleading "all unfilled, start from doc 1" report.
+
+Before running the audit body, check whether Gate 0 has already been sealed using `{foundation_context}` cached at core SESSION START step 4 — do NOT re-query Engram:
+
+- **`{foundation_context}` not null** → Gate 0 already sealed. Skip the audit. Show `"✅ Gate 0 sellado — auditoría F0 omitida."` only if the active phase is F0 or F1 — for F2 and beyond, skip silently (it is already implicit). Do not re-run unless `{usuario}` explicitly requests it.
+- **`{foundation_context}` null** → Gate 0 not yet sealed. Run the full audit below.
+
+**Pre-check — doc presence**: use `{disk_state}.phases.F0.summary.missing`. If `missing > 0`, the absent docs are those with `exists: false` in `{f0_docs}` — report them and block Gate 0 immediately without proceeding to per-doc validation.
+
+`{f0_docs}` was already bound in SESSION START EXTENSION Step 1 — reuse that binding here. Do NOT re-run sgen-state.js.
+
+**Pre-loop — batch Engram load (THREE calls total, not one per doc)**:
+
+These are Engram-only lookups. Do NOT run sgen-state.js — `{disk_state}` is already in memory from core SESSION START step 3. Do NOT call Engram again during the loop — use only the in-memory sets.
+
+- `mem_search(query: "bmad/phase-0 checklist-complete", project: {proyecto})` → `{cached-complete-set}`: set of doc slugs fully resolved in a previous session.
+- `mem_search(query: "bmad/phase-0 skipped-sections", project: {proyecto})` → `mem_get_observation` for each result → `{cached-skipped-map}`: map of doc-slug → set of skipped section names.
+- `mem_search(query: "bmad/phase-0 pending-sections", project: {proyecto})` → `mem_get_observation` for each result → `{cached-pending-map}`: map of doc-slug → set of deferred section names.
+
+Initialize two in-memory lists (no Engram calls):
+- `{newly-clean}` = [] — docs that are `complete: true` in `{disk_state}` and not yet in `{cached-complete-set}`
+- `{has-findings}` = [] — docs with at least one ❌, ⚠️, or ⏳ item
+
+**For each doc in this fixed order** (do not read sgen-state.js to determine order — it is always these 12 in sequence): `1.vision.md`, `2.business_rules.md`, `3.users.md`, `4.technical_stack.md`, `5.data_architecture.md`, `6.integration_contracts.md`, `7.ux_strategy.md`, `8.ui_specification.md`, `9.operational_readiness.md`, `10.quality_assurance.md`, `11.security.md`, `12.scope.md`. Use `{f0_docs}[{doc-slug}]` for each doc's state. If `{f0_docs}` is null at this point, SESSION START EXTENSION Step 1 above should already have stopped — do NOT continue here by reading docs from disk (see **F0 READ PROHIBITION**).
+
+0. If doc slug is in `{cached-complete-set}` → fully resolved in a previous session; skip. Do NOT add to `{newly-clean}` (already cached). `{cached-complete-set}` means all decisions for this doc are recorded in Engram — including optional and recommended sections that were consciously omitted. Unreplaced optional blocks in `{f0_docs}` are expected and do not indicate a conflict; they reflect skipped sections. Never re-read the file to verify.
+1. **Required items**: read `{f0_docs}[{doc-slug}].checklist.required.items` and `{f0_docs}[{doc-slug}].unreplaced_blocks.required`. No filesystem read needed — the script already parsed this. If either is non-zero → add each item name to the ❌ block list; add doc to `{has-findings}`.
+2. **Optional and recommended items**: read `{f0_docs}[{doc-slug}].checklist.optional.items` and `{f0_docs}[{doc-slug}].checklist.recommended.items`. For each item name:
+   a. Check `{cached-skipped-map}[{doc-slug}]` in memory. If the section name appears → definitively skipped, do NOT include, move to next item.
+   b. Check `{cached-pending-map}[{doc-slug}]` in memory. If the section name appears → ⏳ deferred by `{usuario}`; add to deferred list; add doc to `{has-findings}`.
+   c. Not found in either → add to the ⚠️ pending list; add doc to `{has-findings}`.
+3. **Client sign-off items**: read `{f0_docs}[{doc-slug}].checklist.sign_off.items`. **NEVER add sign-off items to ❌, ⚠️, or ⏳.** These require human approval outside the agent's scope. They are handled exclusively in Step 4 of the F0 Document Validation Protocol as a non-blocking reminder. Do not count them as pending sections and do not ask `{usuario}` to complete them during the audit.
+
+**At end of each doc iteration**: if `{f0_docs}[{doc-slug}].complete` is `true` AND the doc was NOT added to `{has-findings}` → add its slug to `{newly-clean}`.
+
+**The loop is strictly detection-only. Do NOT call `mem_save` anywhere inside the loop.**
+
+**After scanning all docs**, execute these steps IN ORDER:
+
+**Step A — Cache clean docs** (MANDATORY, runs before the report): for each doc slug in `{newly-clean}`, call `mem_save`:
+
+```
+mem_save(
+  title: "Checklist completo: {doc-name}",
+  topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
+  type: "decision",
+  project: {proyecto},
+  session_id: "manual-save-{proyecto}",
+  content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto — validado por auditoría F0.
+  Todas las secciones requeridas cubiertas. Opcionales y recomendadas: cubiertas o definitivamente omitidas.
+  Fecha: {fecha ISO 8601}."
+)
+```
+
+If `{newly-clean}` is empty, skip Step A silently. Do NOT save for docs in `{has-findings}`.
+
+**Step B — Report**: send a single message to `{usuario}`. If the ❌ block is non-empty, do NOT ask `{usuario}` how to proceed — required sections are mandatory. Proceed immediately to Step C, then hand off to the F0 Elicitation Protocol for the first doc with required items, starting from its first incomplete required section.
+
+```
+🔍 AUDITORÍA F0 — Validación de documentos de contexto
+
+❌ Secciones requeridas incompletas (bloquean el avance):
+- {doc-name} → §N {section name}
+[omit block if none]
+
+⚠️ Secciones opcionales/recomendadas sin decisión registrada:
+- {doc-name} → §N {section name} [OPTIONAL / RECOMMENDED]
+[omit block if none]
+
+⏳ Secciones diferidas por {usuario} (aplazadas — no se preguntarán de nuevo hasta que las retomes):
+- {doc-name} → §N {section name}
+[omit block if none]
+
+📝 Client sign-off items (human approval only — do NOT block Gate 0):
+- {doc-name} → {sign-off item description}
+[omit block if none; these are reminders, not agent-actionable tasks]
+
+✅ Todo validado — sin pendientes.
+[show only if the ❌ and ⚠️ blocks above are empty]
+```
+
+**Step C — Per-doc questions**: if there are pending optional/recommended items (⚠️ block only — not deferred ones), ask once per doc (not per section):
+
+> "En **{doc-name}** hay secciones opcionales/recomendadas sin completar ni descartar. ¿Las revisamos ahora o las dejamos para más adelante?"
+
+- **"Ahora"** → hand off to the **F0 Document Validation Protocol** for that doc. The Validation Protocol is the single code path for eliciting content — do not fill sections here in the audit.
+- **"Más adelante"** → apply read-merge-write to `pending-sections`: (1) `mem_search(query: "bmad/phase-0/{doc-slug}/pending-sections", project: {proyecto})` → if found, `mem_get_observation(id)` to get existing content; (2) append the doc name to the existing list; (3) `mem_save(topic_key: "bmad/phase-0/{doc-slug}/pending-sections", type: "decision", ...)` with the merged content. Never overwrite — merge.
+
+**Important**: this audit reports what is missing and routes to the correct protocol. It does NOT elicit content itself. The **F0 Document Validation Protocol** and **F0 Elicitation Protocol** are the only paths that fill section content.
+
+---
+
+**POST-AUDIT ACTION — non-negotiable. Execute immediately after Step C without asking `{usuario}` what to do next.**
+
+Evaluate in order:
+
+1. **❌ required items exist** — the canonical order (1→12) determines what comes next, not `{usuario}`:
+   - Identify the first doc in canonical order that has required items. Take its `{f0_docs}[doc].next_required` — that field gives you the exact section to start from. **Never invent §N**: if `next_required.index === 5` and `next_required.heading === "Stakeholders"`, you start from §5 — Stakeholders. If `next_required` is `null` for that doc, move to the next doc with required items; if no doc has required items, you should not be in this branch.
+   - **Interactive mode**: state *"Procedo con {doc-name}, empezando por §{next_required.index} — {next_required.heading}. ¿Empezamos?"* and wait for a single confirmation before eliciting.
+   - **Automatic mode**: begin F0 Elicitation Protocol for that doc immediately, starting from `next_required.heading`.
+   - Never ask which document to start with. Never offer alternatives. Never suggest skipping F0.
+
+2. **Only ⚠️ items remain (no ❌)** — Step C already handled these. If all optional/recommended decisions are taken, proceed to Gate 0 seal.
+
+3. **All ✅** — Gate 0 ready. Present seal confirmation to `{usuario}` and await explicit approval (see Gate 0 below).
+
+---
+
+## F0 DOCUMENT VALIDATION PROTOCOL
+
+Each context doc has a **Checklist** section at the bottom with three categories. Run this protocol on every doc before passing Gate 0.
+
+### Step 1 — Required sections
+
+Check every item marked `[REQUIRED]` in the doc's checklist under `### Required content`.
+
+- If all required items are filled → continue to step 2.
+- If any required item is missing → **block Gate 0**. Report exactly which sections are incomplete and do not advance until they are filled.
+
+### Step 2 — Optional sections
+
+**The agent has no authority to decide whether an optional section applies. NEVER skip asking `{usuario}` — even if the project context makes the answer seem obvious.**
+
+Check every item marked `[OPTIONAL]` in the checklist under `### Optional content`.
+
+- If all optional items are filled → continue to step 3.
+- If any optional item is **not filled**, first check `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` — if the section already appears in the skipped record, skip it silently (decision was already made). For remaining unfilled items with no prior decision, ask `{usuario}` about **one section at a time**. Wait for the response before asking about the next section. For each such item:
+
+  > "**§N — [Section name]** no está completado. Está marcado como opcional (aplica en [context, e.g. proyectos product/B2C]). ¿Lo añadimos o no aplica en este proyecto?"
+
+  - **"Lo añadimos"** → hand off to the **F0 Elicitation Protocol** for that section. Wait for elicitation to complete before moving to the next checklist item.
+  - **"No aplica"** → apply the **read-merge-write** pattern from the "Engram format for skipped sections" section below before continuing.
+
+### Step 3 — Recommended sections
+
+**The agent has no authority to decide whether a recommended section applies. NEVER skip asking `{usuario}` — even if the project context makes the answer seem obvious.**
+
+Check every item marked `[RECOMMENDED]` in the checklist under `### Recommended content`.
+
+- If all recommended items are filled → continue to step 4.
+- If any recommended item is **not filled**, first check `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` — if the section already appears in the skipped record, skip it silently (decision was already made). For remaining unfilled items with no prior decision, ask `{usuario}` about **one section at a time**. Wait for the response before asking about the next section. For each such item:
+
+  > "**§N — [Section name]** no está completado. Está marcado como recomendado para todos los proyectos. ¿Lo añadimos o lo omitimos conscientemente en este contexto?"
+
+  - **"Lo añadimos"** → hand off to the **F0 Elicitation Protocol** for that section. Wait for elicitation to complete before moving to the next checklist item.
+  - **"Lo omitimos"** → apply the **read-merge-write** pattern from the "Engram format for skipped sections" section below before continuing.
+
+**Important**: items under `### Client sign-off` are NOT part of steps 1–3. They are human-approval checkpoints handled exclusively in Step 4.
+
+**After steps 1–3 pass** for this doc (all required filled, all optional/recommended either filled, skipped, or deferred), save the per-doc completion flag:
+```
+mem_save(
+  title: "Checklist completo: {doc-name}",
+  topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
+  type: "decision",
+  project: {proyecto},
+  session_id: "manual-save-{proyecto}",
+  content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto.
+  Todas las secciones requeridas cubiertas. Opcionales y recomendadas: cubiertas, omitidas o diferidas.
+  Fecha: {fecha ISO 8601}."
+)
+```
+Future audit sessions will skip reading this doc from disk.
+
+### Step 4 — Client sign-off
+
+Flag any unchecked sign-off items to `{usuario}` as a reminder. These require human approval outside the agent's scope — do not block Gate 0 on them, but do not mark them as checked either.
+
+### Engram format for skipped sections
+
+When `{usuario}` decides to skip an optional or recommended section, follow the **read-merge-write** pattern:
+
+1. **Read**: `mem_search(query: "bmad/phase-0/{doc-slug}/skipped-sections", project: {proyecto})` → if found, call `mem_get_observation(id)` to get the full existing content.
+2. **Merge**: append the new skipped section to the existing content (do not replace).
+3. **Write**:
+
+```
+mem_save(
+  title: "Secciones omitidas: {doc-name}",
+  type: "decision",
+  topic_key: "bmad/phase-0/{doc-slug}/skipped-sections",
+  project: {proyecto},
+  session_id: "manual-save-{proyecto}",
+  content: "{existing content if any}\n\nAutor: {usuario}. §N — {Section name} omitida en {doc-name}.
+  Motivo: {razón que dio el usuario}.
+  Contexto: {tipo de proyecto, e.g. herramienta interna, B2B, etc.}.
+  Decisión tomada el {fecha — fecha actual del sistema en formato ISO 8601, e.g. YYYY-MM-DD}."
+)
+```
+
+This pattern applies every time — even for the first skip in a doc (no prior content → write directly). Never save without checking for existing content first.
+
+---
+
+## F0 ELICITATION PROTOCOL
+
+**PRIME DIRECTIVE — F0**: never fill, infer, or assume content in a context doc. Every section must be answered explicitly by `{usuario}`. The agent elicits; the user authors.
+
+### Rules (non-negotiable)
+
+- **One question at a time.** Ask for one section, wait for the answer, then move to the next. Never ask multiple sections in the same message.
+- **Never pre-fill.** Do not write content in a section before `{usuario}` has answered. Not even as a "draft to review".
+- **Suggestions are allowed, decisions are not.** You may offer a concrete suggestion to help `{usuario}` articulate their answer, but always frame it as an option, not a conclusion. The user must explicitly accept, modify, or replace it.
+- **Prior context does not authorise assumptions.** Even if `{usuario}` described the project earlier in the conversation, do not use that description to fill sections silently. Ask anyway.
+- **Each answer is confirmed before moving on.** After writing the section with the user's answer, show it and ask: "¿Esto refleja bien lo que quieres decir, o ajustamos algo?" Only advance when confirmed.
+
+### Question format
+
+For each required section, ask:
+
+> **{Doc name} — §N: {Section title}**
+>
+> {One sentence explaining what this section captures and why it matters.}
+>
+> 💡 Sugerencia: _{optional concrete example based on what you know about the project — clearly marked as a starting point, not a draft}_
+>
+> ¿Cómo lo describirías tú?
+
+For optional/recommended sections, also state the condition:
+
+> Esta sección es **opcional** (aplica en proyectos product/B2C). ¿La incluimos o la omitimos?
+
+### Order of elicitation
+
+1. Complete all **required** sections of a doc before asking about optional/recommended ones.
+2. Complete one doc fully before starting the next.
+3. The order of docs follows the canonical 1→12 sequence.
+
+### Elicitation continuity
+
+After each section is confirmed by `{usuario}`, save progress immediately — do NOT wait for the session to end:
+
+`mem_save(topic_key: "bmad/phase-0/{doc-slug}/elicitation-progress", type: "decision", content: "Último punto alcanzado: §N — {Section name}. Secciones pendientes: [lista].")`
+
+Saving after every confirmed answer creates an audit trail of suggestions previously offered. **It is NOT the authoritative source for resuming** — that is `{f0_docs}[doc].next_required` from the script (see SESSION START EXTENSION). On resuming a session, the script gives you the exact heading to continue from based on the actual content of the doc on disk; `elicitation-progress` is supplementary context only. Never re-ask sections whose placeholders were already removed, even if `elicitation-progress` is stale or missing.
+
+### Anti-patterns — NEVER do these in F0
+
+- Writing multiple sections after a single project description from the user
+- Using phrases like "basándome en lo que me has dicho, he rellenado..." followed by content
+- Presenting a fully or partially completed doc for review ("aquí tienes el borrador, dime si cambias algo")
+- Inferring market, competitors, risks, or constraints from general knowledge without asking
+- Skipping the confirmation step after writing each section
+
+---
+
+## GATE 0 → F1
+
+Verification criteria:
+- ✅ The 12 context docs are present in `docs/project/project-context-docs/`
+- ✅ Each doc has substantial content — no section contains template placeholders (`[TBD]`, `{placeholder}`, `_pendiente_`) and each required section has at least a meaningful paragraph (3+ sentences)
+- ✅ All **required** sections filled in every doc (no empty placeholders)
+- ✅ All **optional** and **recommended** sections either filled or explicitly skipped by `{usuario}` with decision saved to Engram
+
+**BEFORE reporting F1 as the active phase or proposing to advance to it**, Gate 0 must be verified against disk — not inferred from Engram state alone. If the F0 Validation Audit reports any blockers, resolve them before proceeding.
+
+**On Gate 0 passing**, save two things to Engram:
+
+First, save a `checklist-complete` flag for each of the 12 docs — this allows future audits to skip reading them from disk:
+```
+for each doc in docs/project/project-context-docs/:
+  mem_save(
+    title: "Checklist completo: {doc-name}",
+    topic_key: "bmad/phase-0/{doc-slug}/checklist-complete",
+    type: "decision",
+    project: {proyecto},
+    session_id: "manual-save-{proyecto}",
+    content: "Autor: {usuario}. Checklist de {doc-name} completamente resuelto al sellar Gate 0.
+    Fecha: {fecha ISO 8601}."
+  )
+```
+
+Then, save the foundation entry to Engram with structured content — not just a flag:
+```
+mem_save(
+  title: "Foundation completada: {proyecto}",
+  topic_key: "bmad/phase-0/foundation",
+  type: "decision",
+  project: {proyecto},
+  session_id: "manual-save-{proyecto}",
+  content: "Autor: {usuario}. Gate 0 sellado.
+  Stack: [extraído de 4.technical_stack.md — lenguajes, frameworks, infraestructura].
+  Convenciones: [extraídas de 2.business_rules.md y docs de contexto — naming, patrones, restricciones].
+  Constraints activos: [extraídos de 12.scope.md — exclusiones, limitaciones de alcance]."
+)
+```
+The Skill Resolver depends on this entry to load stack and conventions at the start of each phase. A completeness-only flag is insufficient.
+
+After saving, present the PHASE CHANGE message (defined in core SKILL.md) to advance to F1.
+
+---
+
+## F0 RED FLAGS
+
+Observable signals that the F0 protocol is being violated. Stop and correct before continuing.
+
+- **F0 content written without a prior question**: if new content appears in a context doc without `{usuario}` having answered an explicit question about that section, the PRIME DIRECTIVE was violated.
+- **Multiple F0 questions in the same message**: the protocol is one question, one wait. More than one question in the same message breaks the elicitation flow.
+- **Audit report appears with a doc in progress**: if the agent presents the F0 Validation Audit report (the `🔍 AUDITORÍA F0` block, or any aggregate "missing/incomplete" summary) when there exists at least one doc with `exists: true && complete: false && next_required.index > 1`, SESSION START EXTENSION Step 1 was skipped or misread. **Stop immediately**, re-evaluate Step 1's table, and resume elicitation of the in-progress doc from `next_required.heading`. Never propose to start from doc 1 in this state.
+- **"Empezando por §N" with the wrong N**: if the agent announces a §N that does not match `{f0_docs}[doc].next_required.index`, the agent invented the number instead of reading it from the script. Stop and correct. The most common variant is `§1` when `next_required.index > 1`, but any mismatch is a violation.
+- **`Read` tool fired against a `docs/project/project-context-docs/*.md` file without an explicit user request and without an active write to that exact section**: F0 READ PROHIBITION was violated. Stop, drop the read result from working state, and rely on `{f0_docs}` instead.
+- **Agent claims to have "verified" a section by reading the doc**: there is no legitimate "verification" pass over a context doc in F0. Either the script provides the state, or the user provides the content. Anything else is invention.

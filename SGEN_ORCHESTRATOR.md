@@ -1,4 +1,4 @@
-# SGEN Orchestrator — BMAD + Engram para Windsurf v0.0.1
+# SGEN Orchestrator — BMAD + Engram para Windsurf v0.2.0
 
 Este repositorio contiene la configuración del orquestador SGEN para Windsurf Cascade. Su propósito es dar estructura, trazabilidad y continuidad entre sesiones al flujo de desarrollo basado en la metodología BMAD.
 
@@ -16,12 +16,13 @@ Este orquestador resuelve ambos problemas combinando dos herramientas:
 - **BMAD** — metodología estructurada de desarrollo por fases (Analysis → Planning → Solutioning → Implementation → Iteration)
 - **Engram MCP** — capa de memoria persistente que guarda el estado del proyecto entre sesiones
 
-La configuración se divide en dos piezas para no saturar contexto cuando no hace falta:
+La configuración se divide en piezas para no saturar contexto cuando no hace falta:
 
 - **`.windsurf/rules/global_rules.md`** (`trigger: always_on`) — contiene la **Constitución SGEN** (reversibilidad, honestidad, stack, trazabilidad, confidencialidad), las **reglas de comportamiento** (commits convencionales, sin atribución IA, sin build automático, verificación antes de afirmar, proponer alternativas con tradeoffs, una pregunta — una espera), el idioma, las reglas de activación del orquestador, y el **protocolo Engram completo para uso fuera de BMAD** (cuándo buscar memoria, triggers de guardado, formato de `mem_save`, session close, protocolo post-compaction). Se carga siempre.
-- **`.windsurf/skills/sgen-orchestrator/SKILL.md`** — contiene el orquestador BMAD completo (fases, gates, routing, protocolo Engram específico de BMAD, modelos recomendados). Se activa solo cuando el usuario inicia o retoma trabajo estructurado ("continuar proyecto", "crea el PRD", "usa BMAD", etc.).
+- **`.windsurf/skills/sgen-orchestrator/SKILL.md`** — el **core del orquestador** (~570 líneas). Contiene solo lo transversal: SESSION START con dispatch, gates pre-flight, contratos de resultado, modelos recomendados, protocolo Engram específico de BMAD, recovery, phase change. Se activa solo cuando el usuario inicia o retoma trabajo estructurado ("continuar proyecto", "crea el PRD", "usa BMAD", etc.).
+- **`.windsurf/skills/sgen-orchestrator-f{N}-{nombre}/SKILL.md`** — **skills de fase** (uno por cada fase BMAD). Contienen los protocolos específicos de su fase: routing de skills BMAD de esa fase, verificación del gate de salida, anti-patrones, economía de contexto. El core los invoca al detectar la fase activa en SESSION START — solo se carga el de la fase actual.
 
-Esto permite hacer preguntas puntuales, dudas o fixes pequeños sin arrastrar el flujo BMAD completo en cada conversación. El protocolo Engram sigue activo siempre porque vive en `global_rules.md`.
+Esto permite hacer preguntas puntuales, dudas o fixes pequeños sin arrastrar el flujo BMAD completo en cada conversación. Y dentro del flujo BMAD, una sesión en F4 no carga los protocolos de F0 ni viceversa. El protocolo Engram sigue activo siempre porque vive en `global_rules.md`.
 
 ---
 
@@ -60,23 +61,30 @@ Cada fase solo carga los archivos que le corresponden. El agente no lee el PRD c
 | F4 | Story activa + `architecture.md` |
 | F5 | Solo los artefactos afectados por el cambio |
 
+### Estado objetivo del proyecto
+
+Al inicio de cada sesión el orquestador ejecuta `node tools/sgen-state.js`, un script Node.js sin dependencias que lee el disco y determina la fase activa de forma determinista: qué artefactos existen, qué secciones están completas y qué bloquea el avance. Este estado objetivo es la fuente primaria de verdad — no depende de Engram ni de la memoria del agente.
+
+El script escribe además `.sgen/cache/sgen-state.json` como caché de sesión local (ignorado en git). Si el agente pierde la referencia a `{disk_state}` a mitad de sesión — algo que puede ocurrir tras muchas llamadas consecutivas a herramientas — lee ese archivo directamente en lugar de re-ejecutar el script. El script se ejecuta exactamente una vez por sesión.
+
 ### Persistencia con Engram
 
-El agente guarda automáticamente en Engram los eventos clave: cambios de fase, decisiones de arquitectura, stories completadas, deuda técnica. Al iniciar una sesión nueva recupera el estado y retoma donde lo dejó, sin que tengas que explicarle el contexto de nuevo.
+El agente guarda automáticamente en Engram los eventos clave: cambios de fase, decisiones de arquitectura, stories completadas, deuda técnica. Al iniciar una sesión nueva recupera el estado semántico (aprobaciones, decisiones, contexto de conversación) y lo combina con el estado objetivo del script.
 
-Si Engram no está disponible en el momento de recuperar el estado, el orquestador sigue una jerarquía de recuperación:
+Además, los skills de BMAD (PRD, arquitectura, epics) registran su progreso interno en el frontmatter YAML de cada artefacto mediante un array `stepsCompleted`. El orquestador respalda este frontmatter en Engram en cada sesión — si el agente falla a mitad de un workflow y no actualiza el frontmatter, el progreso se recupera de Engram en la siguiente sesión.
 
-1. **Engram disponible** → busca `session/estado` y reconstruye el contexto completo.
-2. **Engram no disponible** → lee `_bmad-output/planning-artifacts/` e `_bmad-output/implementation-artifacts/` e infiere la fase activa a partir de los artefactos presentes.
-3. **Sin artefactos** → informa al usuario y pregunta desde qué fase arrancar.
+La jerarquía de recuperación si algo falla:
 
-Si el estado recuperado de Engram contradice los archivos en disco, los archivos mandan — son la fuente de verdad. Engram se actualiza con lo que se encuentra.
+1. **Script disponible** → fase y bloqueos determinados desde disco. Engram aporta contexto semántico.
+2. **Script no disponible + Engram disponible** → busca `session/estado` y reconstruye el contexto completo.
+3. **Ambos no disponibles** → lee `_bmad-output/planning-artifacts/` e `_bmad-output/implementation-artifacts/` e infiere la fase activa a partir de los artefactos presentes.
+4. **Sin artefactos** → informa al usuario y pregunta desde qué fase arrancar.
+
+Si el estado recuperado contradice los archivos en disco, los archivos mandan — son la fuente de verdad. Engram se actualiza con lo que se encuentra.
 
 ### Inicio de sesión sin fricción
 
-El orquestador obtiene el nombre de usuario y el nombre del proyecto leyendo `.git/config` directamente — sin ejecutar comandos de terminal, sin prompts de aprobación. Cada miembro del equipo usa su propio git config local, y el nombre del proyecto se extrae del remote origin (no de la carpeta local, que puede variar).
-
-A continuación carga el **skill registry** desde Engram (lectura rápida) o desde `.atl/skill-registry.md` como fallback. Si ninguno existe, lanza automáticamente la skill `skill-registry` para generarlo. El registro contiene reglas compactas (5-15 líneas por skill) que el orquestador inyecta en cada sub-agente según el contexto de código y tarea — sin que el sub-agente tenga que leer los SKILL.md individuales. Una vez cargado, se cachea para toda la sesión.
+El orquestador obtiene el nombre de usuario con `git config user.name` (si git está disponible) y deriva el nombre del proyecto y la ruta raíz directamente desde la ubicación del propio SKILL.md — sin depender de git ni de la carpeta local. A continuación ejecuta `tools/sgen-state.js` con su ruta absoluta para obtener el estado objetivo desde disco, y carga el estado semántico de Engram. Después carga el **skill registry** desde Engram o desde `.atl/skill-registry.md` como fallback; si ninguno existe lo genera automáticamente. El registro se cachea para toda la sesión. Finalmente determina la fase activa e **invoca el skill de fase correspondiente** (`sgen-orchestrator-f{N}-{nombre}`) — el core se queda cargado para los contratos transversales, y el skill de fase aporta los protocolos específicos.
 
 ### Integridad de fases y trazabilidad
 
@@ -90,9 +98,21 @@ Cuando el gate se aprueba, el orquestador guarda en Engram la aprobación con el
 
 ### Comportamiento en F0
 
-Al activarse, si el directorio `docs/project/project-context-docs/` existe en disco, el orquestador ejecuta una **F0 Validation Audit** automática: recorre cada doc, cruza sus checklists contra Engram, y reporta en un único mensaje las secciones requeridas incompletas (bloquean el avance) y las opcionales o recomendadas sin decisión registrada. Solo pregunta si hay pendientes — si todo está validado, continúa sin interrumpir.
+Toda la lógica concreta de F0 (audit, validation, elicitation, anti-patrones, Gate 0) vive en el skill `sgen-orchestrator-f0-foundation`, que el core invoca al detectar fase F0 en SESSION START. Esto resume su comportamiento.
 
-El audit es **incremental**: cuando un doc queda completamente resuelto, el orquestador guarda un flag en Engram. En sesiones posteriores, los docs con flag se saltan sin leer disco — solo se procesan los que aún tienen pendientes. Tras la primera sesión completa de F0, el audit es prácticamente instantáneo.
+Al activarse en F0, el orquestador detecta el estado de cada doc usando el campo `next_required` que `sgen-state.js` calcula por cada uno. El script recorre las cabeceras `## N. Título` del archivo y devuelve la primera cuyo cuerpo aún contiene un placeholder `> **[REQUIRED]**` sin reemplazar — es la fuente de verdad de "dónde estás" en ese doc.
+
+- **`next_required.index > 1`** → DOC EN PROGRESO. El usuario ya ha rellenado al menos §1, así que la elicitación reanuda directamente desde `next_required.heading`, **saltándose el audit por completo**. El progreso guardado en Engram (`bmad/phase-0/{doc-slug}/elicitation-progress`) se consulta solo como contexto auxiliar (sugerencias previas, anotaciones), nunca como autoridad sobre dónde reanudar.
+- **`next_required.index === 1`** → DOC FRESCO. El orquestador ejecuta la **F0 Validation Audit** usando los datos ya parseados por `sgen-state.js` — sin leer los docs de nuevo desde disco. El script entrega el estado de cada sección (requeridas incompletas, opcionales sin decisión, bloques sin reemplazar) y el audit cruza esos datos contra Engram para saber qué opcionales fueron saltados conscientemente y qué items están diferidos. El resultado se reporta en un único mensaje. Solo pregunta si hay pendientes — si todo está validado, continúa sin interrumpir.
+
+**F0 Read Prohibition.** En F0, el agente **nunca** abre archivos bajo `docs/project/project-context-docs/` por su cuenta. Toda la información de estado (existe/completo, próxima sección requerida, items de checklist, placeholders sin reemplazar) viene del JSON del script. Esto evita los errores típicos de los modelos contando posiciones de secciones — anunciar §5 cuando es §6 — y asegura que la economía de contexto no se rompa. Los únicos casos en los que se permite Read sobre un context doc: el usuario lo pide explícitamente, o el agente está a punto de escribir en el doc y necesita el contexto del template inmediatamente alrededor.
+- **`next_required` es `null`** → todas las requeridas del doc están cubiertas; pasa al siguiente doc o, si no quedan, al cierre de Gate 0.
+
+Esta detección **por contenido** se aplica a las **secciones requeridas**: el placeholder `> **[REQUIRED]**` es la fuente de verdad, independiente del estado del checkbox del checklist o de las entradas de Engram. Si por la razón que sea el doc se editó fuera del flujo de elicitación, el script sigue detectando correctamente la primera sección sin contenido.
+
+Para las **secciones opcionales/recomendadas** la fuente sigue siendo el checkbox del checklist + las entradas de Engram (`skipped-sections`, `pending-sections`). Esto es coherente con la norma de equipo: los opcionales siempre se deciden vía elicitación, nunca editando el archivo a mano. La norma se aplica explícitamente para que checkbox y contenido no diverjan.
+
+El audit es **incremental**: cuando un doc queda completamente resuelto, el orquestador guarda un flag en Engram. En sesiones posteriores, los docs con ese flag se saltan sin procesarlos. Tras la primera sesión completa de F0, el audit es prácticamente instantáneo.
 
 Si Gate 0 ya está sellado, el mensaje de confirmación solo aparece en fases F0 y F1 — en F2 en adelante se omite silenciosamente, ya que es implícito.
 
@@ -128,6 +148,48 @@ El orquestador retomará automáticamente desde Engram.
 
 Engram mantiene el estado entre conversaciones — no se pierde nada al abrir una sesión nueva.
 
+### Arquitectura del orquestador: core + skills de fase
+
+El orquestador está dividido en un **core transversal** y **seis skills de fase**. El core es siempre el punto de entrada: lo activa Cascade cuando detecta intención de trabajo estructurado ("continuar proyecto"). Una vez en SESSION START, el core determina la fase activa desde `sgen-state.js` y/o Engram, e invoca el skill de fase correspondiente. El skill de fase carga en el mismo contexto (Cascade no tiene sub-agentes) y aporta los protocolos específicos de esa fase.
+
+| Pieza | Líneas aprox. | Cuándo se carga |
+|---|---|---|
+| `sgen-orchestrator` (core) | ~570 | Siempre que se activa el orquestador |
+| `sgen-orchestrator-f0-foundation` | ~410 | Solo si la fase activa es F0 |
+| `sgen-orchestrator-f1-analysis` | ~95 | Solo si la fase activa es F1 |
+| `sgen-orchestrator-f2-planning` | ~115 | Solo si la fase activa es F2 (incluye F2b UX) |
+| `sgen-orchestrator-f3-solutioning` | ~120 | Solo si la fase activa es F3 |
+| `sgen-orchestrator-f4-implementation` | ~125 | Solo si la fase activa es F4 |
+| `sgen-orchestrator-f5-iteration` | ~125 | Solo si la fase activa es F5 |
+
+**Beneficio**: una sesión en F4 ve el core + el skill F4 (~695 líneas) en lugar del orquestador monolítico anterior (~965 líneas). Más importante: **no carga los protocolos de F0**, las rationalizations específicas de F0, los anti-patrones de F1, ni los gates de las otras fases. El agente se mantiene focalizado en lo que su fase necesita.
+
+Como cada cambio de fase implica una conversación nueva (limitación de Cascade respecto al cambio de modelo), no hay acumulación de skills entre fases: cada sesión arranca cargando solo el core + el skill de su fase activa.
+
+**Qué vive en el core**: SESSION START + dispatch, gate pre-flight, contratos de resultado, modelos recomendados, protocolo Engram (convenciones + tabla completa de topic keys + Gate Record Pattern), recovery rule, mensaje de phase change, red flags transversales.
+
+**Qué vive en cada skill de fase**: persona responsable, skills BMAD disponibles en esa fase, secuencia obligatoria si la hay, criterios y ejecución del gate de salida, anti-patrones específicos, economía de contexto detallada para esa fase. F0 además contiene los tres protocolos largos (Validation Audit, Document Validation, Elicitation Protocol).
+
+### Anti-racionalización y señales de alerta
+
+El skill incluye dos mecanismos de auto-corrección que no son habituales en orquestadores:
+
+**Rationalizations**: tabla de atajos que el agente estará tentado a tomar (saltarse el pre-flight porque "recuerda" el gate, rellenar secciones F0 con lo que el usuario ya describió, ignorar un `skill_resolution: fallback`) con el contra-argumento documentado para cada uno. El objetivo es anticipar la degradación de comportamiento antes de que ocurra.
+
+**Red Flags**: lista de señales observables de que algo está fallando en tiempo real (SESSION START demasiado rápido, fase avanzada sin mensaje de gate, contenido F0 escrito sin pregunta previa). El agente las comprueba durante la ejecución y se detiene a corregir antes de continuar.
+
+Ambos mecanismos protegen los pasos con más fricción — los que el agente tiende a abreviar cuando el contexto está cargado o la conversación lleva tiempo.
+
+### Coordinador, no un router
+
+Un router puro decide a qué skill llamar y no añade valor propio. Este orquestador no es un router — tiene tres responsabilidades que un router no puede tener:
+
+1. **Bloquea invocaciones**: el pre-flight check verifica en Engram y en disco que los prerequisitos del gate anterior están cumplidos antes de invocar cualquier skill. Si no están, bloquea y reporta. Un router no tiene autoridad para bloquear.
+2. **Gestiona estado entre sesiones**: `session/estado`, el sync de frontmatter de artefactos, el escape hatch para proyectos brownfield y la jerarquía de recuperación en cuatro niveles son decisiones de gestión de estado, no de routing.
+3. **Controla la economía de contexto**: el Phase Execution Protocol define explícitamente qué carga cada fase y qué tiene prohibido cargar. Un router no tiene opinión sobre el contexto.
+
+Cuando una petición solo necesita routing (un fix pequeño en un archivo), la tabla SIZE CLASSIFICATION lo deriva a Direct Code Mode y el orquestador se aparta — no activa el flujo BMAD. El orquestador sabe cuándo es la herramienta adecuada y cuándo no.
+
 ### Modelos recomendados por fase
 
 | Fase / Tarea | Modelo |
@@ -155,7 +217,7 @@ Engram mantiene el estado entre conversaciones — no se pierde nada al abrir un
 |---------|-------------|----------------------|
 | Coordinación de fases | Manual, el usuario decide cuándo avanzar | El orquestador guía y bloquea avances prematuros |
 | Qué carga en contexto | Lo que Cascade decide en el momento | Acotado explícitamente por fase |
-| Estado entre sesiones | Se pierde al cerrar Windsurf | Persiste en Engram, se recupera al inicio |
+| Estado entre sesiones | Se pierde al cerrar Windsurf | Objetivo: script en disco + caché `.sgen/cache/`. Semántico: Engram. Frontmatter de artefactos respaldado en Engram |
 | Saltar fases | Posible sin restricción | Bloqueado por pre-flight check antes de cada skill — con escape hatch para proyectos brownfield |
 | Guardar decisiones | Solo si el usuario lo pide | Automático en cambios de fase, arquitectura y stories |
 | Tamaño de la tarea | Siempre flujo BMAD completo | Proporcional: Small → directo, Medium → plan, Large → BMAD |
@@ -170,17 +232,23 @@ Engram mantiene el estado entre conversaciones — no se pierde nada al abrir un
 ```
 .windsurf/
 ├── rules/
-│   └── global_rules.md          # Constitución SGEN + activación del skill + protocolo Engram (always_on)
+│   └── global_rules.md                       # Constitución SGEN + activación del skill + protocolo Engram (always_on)
 └── skills/
-    ├── sgen-orchestrator/       # Orquestador BMAD completo (invocación por intención)
-    ├── skill-registry/          # Genera el registro de skills con reglas compactas (añadido manualmente)
-    │   └── skill-resolver.md   # Protocolo de resolución e inyección de skills en sub-agentes
+    ├── sgen-orchestrator/                    # Core del orquestador (invocación por intención)
+    ├── sgen-orchestrator-f0-foundation/      # Protocolos de F0: audit, validation, elicitation, Gate 0
+    ├── sgen-orchestrator-f1-analysis/        # Routing F1 + Gate 1
+    ├── sgen-orchestrator-f2-planning/        # Routing F2 (PRD) + F2b (UX) + Gate 2
+    ├── sgen-orchestrator-f3-solutioning/     # Routing F3 (architecture/epics/sprint) + Gate 3
+    ├── sgen-orchestrator-f4-implementation/  # Routing F4 (dev-story) + story continuity + Gate 4
+    ├── sgen-orchestrator-f5-iteration/       # Routing F5 + impact classification + Gate 5
+    ├── skill-registry/                       # Genera el registro de skills con reglas compactas (añadido manualmente)
+    │   └── skill-resolver.md                 # Protocolo de resolución e inyección de skills en sub-agentes
     ├── bmad-agent-analyst/
     ├── bmad-agent-pm/
     ├── bmad-agent-architect/
     ├── bmad-agent-dev/
     ├── bmad-agent-ux-designer/
-    └── ...                      # ~40 skills BMAD disponibles
+    └── ...                                   # ~40 skills BMAD disponibles
 
 docs/
 ├── constitucionSGEN.md          # Principios éticos y operativos de SGEN
@@ -194,6 +262,13 @@ _bmad-output/
 
 .atl/
 └── skill-registry.md            # Registro de skills con reglas compactas (generado automáticamente al iniciar sesión)
+
+.sgen/
+└── cache/                       # Ignorado en git — caché de sesión local
+    └── sgen-state.json          # Generado por tools/sgen-state.js en cada SESSION START
+
+tools/
+└── sgen-state.js                # Script Node.js de detección de estado objetivo — ejecutado en cada SESSION START
 ```
 
 ---
@@ -204,8 +279,10 @@ _bmad-output/
 - **BMAD 6.3.0** — versión de la metodología con la que están escritos los skills de este repositorio
 - **Engram MCP** configurado en el workspace (para la persistencia entre sesiones)
 - **Git** con remote origin configurado (para la detección automática de usuario y proyecto)
+- **Node.js** — para ejecutar `tools/sgen-state.js`, el script de detección de estado objetivo
+- **Windsurf → Settings → Allow Cascade Access to Gitignore File: activado** — necesario para que el agente pueda leer `.sgen/cache/sgen-state.json` durante la recuperación mid-session. Sin este setting el agente no puede acceder a archivos ignorados por `.gitignore`.
 
-Si Engram no está disponible el flujo sigue funcionando, pero el estado no persiste entre sesiones — el agente usará los artefactos en disco como fallback para inferir la fase activa.
+Si Engram no está disponible el flujo sigue funcionando, pero el estado semántico no persiste entre sesiones. Si Node.js no está disponible, el orquestador usa Engram y los artefactos en disco como fallback para determinar la fase activa.
 
 ---
 
