@@ -42,16 +42,16 @@ Common shortcuts the orchestrator will be tempted to take, and why they are wron
 
 | Rationalization | Why it's wrong |
 |---|---|
-| "I already have `{disk_state}` from earlier in this session, no need to run sgen-state.js again." | Correct — don't re-run it. But if `{disk_state}` is not in memory (new session, compaction), the script MUST run. Never assume it's available. |
+| "I already have `{disk_state}` from earlier in this session, no need to run sgen-state.js again." | Correct — don't re-run it. But if `{disk_state}` is not in memory (new session, compaction), the script needs to run because conversation memory is lost on compaction. Without fresh disk state, you risk working with stale or missing data. |
 | "I know the active phase from conversation context, I can skip loading Engram." | Conversation context reflects what was said, not the actual project state. Engram may hold sealed gates or active constraints that never appeared in this conversation. |
 | "Gate {N} is already sealed — I remember saving it earlier." | Conversation memory is not Engram. Only a `mem_search` returning the correct `topic_key` counts. The pre-flight also verifies the artifact on disk, not just the Engram entry. |
 | "The user just confirmed — I can move to the next step without another confirmation." | A confirmation applies only to the specific step that produced it. Each gate requires its own explicit confirmation at that moment. |
 | "I'll do the post-save `mem_search` later — I'll proceed first." | If the save failed silently, proceeding propagates a corrupt state that will be hard to detect and correct. Verify before continuing. |
 | "It's only 4 or 5 files, I'll read them inline quickly." | The threshold is 3 files. Above that, propose a plan to `{usuario}` before reading. The limit exists to protect the context window, not to be negotiated. |
 | "`skill_resolution: fallback-registry` but the sub-agent seems to have worked fine." | A fallback means the sub-agent ran without project rules. You cannot know whether the result is correct. Re-read the registry before the next delegation. |
-| "I'll run sgen-state.js and pipe the output to a file so I can read it later." | Never redirect sgen-state.js output to a file — the agent must not control this. The script itself writes `.sgen/cache/sgen-state.json` as a session cache. If `{disk_state}` is lost, read that file directly instead of re-running or piping. |
-| "`.sgen/cache/sgen-state.json` exists — I can use it at session start instead of running the script." | The cache is for mid-session recovery only. SESSION START step 3 always runs the script regardless of whether the cache exists. The script guarantees fresh disk state; the cache only reflects the previous session's state. |
-| "The active phase is X — I can skip invoking `sgen-orchestrator-f{X}` and apply the protocols from memory." | Phase skills are the authoritative source for phase-specific protocols. Never apply them from memory of past sessions. Always invoke the phase skill on dispatch — it is what guarantees up-to-date context for the active phase. |
+| "I'll run sgen-state.js and pipe the output to a file so I can read it later." | Redirecting sgen-state.js output to a file breaks the execution model because the agent must not control this stream. The script itself writes `.sgen/cache/sgen-state.json` as a session cache. If `{disk_state}` is lost, read that file directly instead of re-running or piping, which would duplicate state and bypass the script's own caching logic. |
+| "`.sgen/cache/sgen-state.json` exists — I can use it at session start instead of running the script." | The cache is for mid-session recovery only. SESSION START step 3 runs the script regardless of whether the cache exists because the script guarantees fresh disk state, while the cache only reflects the previous session's state. Relying on stale cache means decisions based on outdated file listings or missing new artifacts. |
+| "The active phase is X — I can skip invoking `sgen-orchestrator-f{X}` and apply the protocols from memory." | Phase skills are the authoritative source for phase-specific protocols. Applying them from memory breaks consistency because skills can change between sessions. Always invoke the phase skill on dispatch — it is what guarantees up-to-date context for the active phase. Without this, you risk applying outdated or deprecated protocols that no longer match the current skill version. |
 
 ---
 
@@ -73,7 +73,7 @@ See `references/size-classification.md` for the delegation table, anti-patterns,
 
 ## RESULT CONTRACT
 
-Every sub-agent invocation — regardless of phase — MUST return a structured result. The orchestrator MUST NOT accept free-form text as a phase result.
+Every sub-agent invocation — regardless of phase — must return a structured result, because free-form text cannot be validated for completeness. Without the six required fields, the orchestrator cannot determine whether the phase succeeded, is blocked, or needs retry — which means gate decisions become guesses and corrupt cross-session state.
 
 ### Required fields
 
@@ -96,7 +96,7 @@ Every sub-agent invocation — regardless of phase — MUST return a structured 
 
 ### Sub-agent instruction (mandatory)
 
-Every sub-agent prompt MUST include this closing instruction:
+Every sub-agent prompt should include this closing instruction, because sub-agents default to conversational output unless explicitly constrained. Without this instruction, the agent may return prose instead of structured data, which breaks the RESULT CONTRACT and makes status detection unreliable.
 
 > "Return your result as a structured block with these exact fields: `status`, `executive_summary`, `artifacts`, `next_recommended`, `risks`, `skill_resolution`. Do not return free-form text as the final result."
 
@@ -186,7 +186,7 @@ Read 1–3 files inline. If you need 4 or more, propose a plan to `{usuario}` be
 
 ## APPROVAL GATES
 
-**After ANY planning phase (Medium or Large), you MUST pause and request approval before writing code. NEVER skip the gate. NEVER assume approval.**
+**After ANY planning phase (Medium or Large), pausing to request approval before writing code preserves traceability because gates exist to verify state before irreversible changes. Skipping the gate breaks this audit trail — which means the next session won't know this phase was approved, and assumptions replace verified state.**
 
 **Medium tasks** — present before executing:
 ```markdown
@@ -215,16 +215,16 @@ Read 1–3 files inline. If you need 4 or more, propose a plan to `{usuario}` be
 
 ## RED FLAGS (transversal)
 
-Observable signals that the orchestrator is going off the rails. Stop and correct before continuing. F0-specific red flags live in `sgen-orchestrator-f0-foundation`.
+Observable signals that the orchestrator is going off the rails. Each signal indicates a failure mode that corrupts state or skips validation — continuing without correction means the error compounds across phases. F0-specific red flags live in `sgen-orchestrator-f0-foundation`.
 
-- **SESSION START completed too fast**: if it finished without showing the sgen-state.js output and the Engram load result, a step was skipped.
-- **Phase skill not invoked after dispatch**: if SESSION START step 9 did not invoke the `sgen-orchestrator-f{N}-{name}` skill matching the active phase, the orchestrator is operating without phase-specific protocols. Stop and dispatch.
-- **Files read between SESSION START and dispatch**: between step 3 (script run) and step 9 (dispatch to phase skill), no file under `docs/project/`, `_bmad-output/planning-artifacts/`, or `_bmad-output/implementation-artifacts/` should be Read. The script provides every state field needed; reading files in this window is invariably either an Artifact Frontmatter Sync that ignored its phase guard, or a phase skill being applied prematurely. Stop and route through the proper dispatch.
-- **Phase advanced without a gate message**: if the phase changed without the `📋 FASE {N} COMPLETADA` block appearing, the gate did not execute correctly. Engram state may be wrong.
-- **Skill invoked without a visible pre-flight**: if a BMAD skill activated without the Gate Pre-Flight Protocol result appearing, prerequisites were not verified.
-- **Engram and disk contradict without a warning**: if `session/estado` points to a different phase than the artifacts on disk and the orchestrator did not report it to `{usuario}`, the state is corrupt.
-- **Incomplete result contract**: if a sub-agent response is missing any of the six required fields, it is not a valid phase result. Do not advance.
-- **`skill_resolution: none` ignored**: if the field returned `none` and the orchestrator did not re-read the registry before the next delegation, project rules are not reaching sub-agents.
+- **SESSION START completed too fast**: if it finished without showing the sgen-state.js output and the Engram load result, a step was skipped — which means the dispatch decision is based on incomplete state and may route to the wrong phase.
+- **Phase skill not invoked after dispatch**: if SESSION START step 9 did not invoke the `sgen-orchestrator-f{N}-{name}` skill matching the active phase, the orchestrator is operating without phase-specific protocols — which produces inconsistent behavior because generic or outdated rules replace the authoritative phase protocol.
+- **Files read between SESSION START and dispatch**: between step 3 (script run) and step 9 (dispatch to phase skill), reading files under `docs/project/`, `_bmad-output/planning-artifacts/`, or `_bmad-output/implementation-artifacts/` introduces race conditions because the script already provided every state field needed. This is invariably either an Artifact Frontmatter Sync that ignored its phase guard, or a phase skill being applied prematurely — which means state decisions mix stale disk reads with fresh script output.
+- **Phase advanced without a gate message**: if the phase changed without the `📋 FASE {N} COMPLETADA` block appearing, the gate did not execute correctly — which leaves Engram state potentially wrong because the seal was never verified or saved.
+- **Skill invoked without a visible pre-flight**: if a BMAD skill activated without the Gate Pre-Flight Protocol result appearing, prerequisites were not verified — which risks running a phase with missing Engram keys or stale disk state that the pre-flight would have caught.
+- **Engram and disk contradict without a warning**: if `session/estado` points to a different phase than the artifacts on disk and the orchestrator did not report it to `{usuario}`, the state is corrupt — which leads to wrong phase routing and lost work because the orchestrator and the disk no longer agree on what has been done.
+- **Incomplete result contract**: if a sub-agent response is missing any of the six required fields, it is not a valid phase result because the orchestrator cannot assess success, failure, or blockers without all fields. Advancing anyway means risks and blockers become invisible.
+- **`skill_resolution: none` ignored**: if the field returned `none` and the orchestrator did not re-read the registry before the next delegation, project rules are not reaching sub-agents — which causes subsequent delegations to run without project standards and produce inconsistent output.
 
 ---
 
