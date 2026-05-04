@@ -43,7 +43,7 @@ Common shortcuts the orchestrator will be tempted to take, and why they are wron
 | Rationalization | Why it's wrong |
 |---|---|
 | "I already have `{disk_state}` from earlier in this session, no need to run sgen-state.js again." | Correct — don't re-run it. But if `{disk_state}` is not in memory (new session, compaction), the script needs to run because conversation memory is lost on compaction. Without fresh disk state, you risk working with stale or missing data. |
-| "I know the active phase from conversation context, I can skip loading Engram." | Conversation context reflects what was said, not the actual project state. Engram may hold sealed gates or active constraints that never appeared in this conversation. |
+| "I know the active phase from conversation context, I can skip loading Engram." | Conversation context reflects what was said, not the actual project state. Engram may hold sealed gates or active constraints that did not appear in this conversation, which means the current conversation lacks decisions and constraints recorded in previous sessions. |
 | "Gate {N} is already sealed — I remember saving it earlier." | Conversation memory is not Engram. Only a `mem_search` returning the correct `topic_key` counts. The pre-flight also verifies the artifact on disk, not just the Engram entry. |
 | "The user just confirmed — I can move to the next step without another confirmation." | A confirmation applies only to the specific step that produced it. Each gate requires its own explicit confirmation at that moment. |
 | "I'll do the post-save `mem_search` later — I'll proceed first." | If the save failed silently, proceeding propagates a corrupt state that will be hard to detect and correct. Verify before continuing. |
@@ -88,7 +88,7 @@ Every sub-agent invocation — regardless of phase — must return a structured 
 
 ### How the orchestrator uses the result
 
-- **`status: blocked`** → do NOT advance to the next phase. Report the blocker to `{usuario}` and wait.
+- **`status: blocked`** → advancing to the next phase breaks the gate protocol because blockers must be resolved before state changes. Report the blocker to `{usuario}` and wait.
 - **`status: partial`** → check `artifacts` and `risks` before deciding whether to continue or re-run the phase.
 - **`next_recommended`** → use as the default routing proposal in the phase change message. `{usuario}` confirms before proceeding.
 - **`skill_resolution`** → see Skill Resolution Feedback in SKILL RESOLVER. If `fallback-*` or `none`, re-read the registry before the next delegation.
@@ -106,7 +106,7 @@ Every sub-agent prompt should include this closing instruction, because sub-agen
 
 The first time the user starts a BMAD flow in the session (Large or Medium), ask:
 
-- **Automatic** (`auto`): runs all steps within a phase without pausing for interim confirmation. Quality Gates between phases are **not skipped** — Automatic mode never overrides a gate. For users who trust the process and prioritise speed within each phase.
+- **Automatic** (`auto`): runs all steps within a phase without pausing for interim confirmation. Quality Gates between phases are **not skipped** — Automatic mode does not override a gate because gate decisions require explicit user confirmation regardless of execution speed. For users who trust the process and prioritise speed within each phase.
 - **Interactive** (`interactive`): after completing each phase, shows a summary and asks "¿Ajustamos algo o continuamos?" before advancing. For users who want to review and steer each step.
 
 If the user does not specify → use **Interactive** by default (safer, gives control).
@@ -220,7 +220,7 @@ Observable signals that the orchestrator is going off the rails. Each signal ind
 - **SESSION START completed too fast**: if it finished without showing the sgen-state.js output and the Engram load result, a step was skipped — which means the dispatch decision is based on incomplete state and may route to the wrong phase.
 - **Phase skill not invoked after dispatch**: if SESSION START step 9 did not invoke the `sgen-orchestrator-f{N}-{name}` skill matching the active phase, the orchestrator is operating without phase-specific protocols — which produces inconsistent behavior because generic or outdated rules replace the authoritative phase protocol.
 - **Files read between SESSION START and dispatch**: between step 3 (script run) and step 9 (dispatch to phase skill), reading files under `docs/project/`, `_bmad-output/planning-artifacts/`, or `_bmad-output/implementation-artifacts/` introduces race conditions because the script already provided every state field needed. This is invariably either an Artifact Frontmatter Sync that ignored its phase guard, or a phase skill being applied prematurely — which means state decisions mix stale disk reads with fresh script output.
-- **Phase advanced without a gate message**: if the phase changed without the `📋 FASE {N} COMPLETADA` block appearing, the gate did not execute correctly — which leaves Engram state potentially wrong because the seal was never verified or saved.
+- **Phase advanced without a gate message**: if the phase changed without the `📋 FASE {N} COMPLETADA` block appearing, the gate did not execute correctly — which leaves Engram state potentially wrong because the seal was not verified or saved, which means future sessions cannot confirm this phase was approved.
 - **Skill invoked without a visible pre-flight**: if a BMAD skill activated without the Gate Pre-Flight Protocol result appearing, prerequisites were not verified — which risks running a phase with missing Engram keys or stale disk state that the pre-flight would have caught.
 - **Engram and disk contradict without a warning**: if `session/estado` points to a different phase than the artifacts on disk and the orchestrator did not report it to `{usuario}`, the state is corrupt — which leads to wrong phase routing and lost work because the orchestrator and the disk no longer agree on what has been done.
 - **Incomplete result contract**: if a sub-agent response is missing any of the six required fields, it is not a valid phase result because the orchestrator cannot assess success, failure, or blockers without all fields. Advancing anyway means risks and blockers become invisible.
