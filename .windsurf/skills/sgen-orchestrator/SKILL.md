@@ -233,7 +233,8 @@ Observable signals that the orchestrator is going off the rails. Each signal ind
 | File | Load When | Content |
 |---|---|---|
 | `references/session-start-and-pre-flight.md` | SESSION START step 1 | Session initialization, state detection, pre-flight checks |
-| `references/engram-protocol.md` | Before any Engram save | Topic keys, gate record pattern, save conventions |
+| `references/engram-protocol.md` | Before any Engram save | Topic keys, save conventions |
+| `references/bmad-engram-templates.md` | Before any Engram save | All `mem_save` templates by phase (F0–F5), gate record pattern, project state patterns, special patterns (read-merge-write, distillation) |
 | `references/phase-change-template.md` | Presenting phase change | Message template, dual save instructions |
 | `references/skill-resolver.md` | Before sub-agent delegation | Compact rules, project context, resolution feedback |
 | `references/size-classification.md` | Evaluating user requests | Size classification table, task delegation decision tree |

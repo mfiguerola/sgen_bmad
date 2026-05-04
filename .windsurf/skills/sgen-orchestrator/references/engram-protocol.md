@@ -27,19 +27,9 @@ Always add to every call:
 
 ### Gate Record Pattern
 
-All gate approvals use this pattern. Phase skills define `gate_title`, `gate_topic_key`, and `gate_details`; the orchestrator applies the pattern.
+See [Gate Record Pattern](references/bmad-engram-templates.md#gate-record-pattern).
 
-```
-mem_save(
-  title: "{gate_title}",
-  topic_key: "{gate_topic_key}",
-  type: "decision",
-  project: {proyecto},
-  session_id: "manual-save-{proyecto}",
-  content: "Autor: {usuario}. {gate_details}
-  Aprobado por: {usuario} el {fecha ISO 8601}."
-)
-```
+All gate approvals use this pattern. Phase skills define `gate_title`, `gate_topic_key`, and `gate_details`; the orchestrator applies the pattern.
 
 When a gate save is triggered, fill in:
 - **`gate_title`** — short human-readable label, e.g. `"Gate 1 aprobado: {proyecto}"`
