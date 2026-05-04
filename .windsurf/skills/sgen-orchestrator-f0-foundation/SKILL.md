@@ -272,9 +272,6 @@ When `{usuario}` decides to skip an optional or recommended section, follow the 
 3. **Write**:
 
 See [skipped-sections template](../references/bmad-engram-templates.md#skipped-sections). Uses [Read-Merge-Write](../references/bmad-engram-templates.md#read-merge-write).
-  Contexto: {tipo de proyecto, e.g. herramienta interna, B2B, etc.}.
-  Decisión tomada el {fecha — fecha actual del sistema en formato ISO 8601, e.g. YYYY-MM-DD}."
-)
 ```
 
 This pattern applies every time — even for the first skip in a doc (no prior content → write directly). Saving without checking for existing content first overwrites prior skip decisions, which loses the audit trail of what was consciously omitted and when.
