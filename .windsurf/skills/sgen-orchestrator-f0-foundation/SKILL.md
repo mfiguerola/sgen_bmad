@@ -101,7 +101,9 @@ Three protocols operate in F0. Their roles must remain separate because overlapp
 
 `{f0_docs}` = `{disk_state}.phases.F0.docs`
 
-This binding is shared with the F0 Validation Audit downstream — define it ONCE here and reuse it. If `{f0_docs}` is null (script failed), report the script failure to `{usuario}` — proceeding without it means working with unknown document state, which produces incorrect routing and violates F0 READ PROHIBITION because listing the directory or reading files yourself bypasses the script's parsed state.
+This binding is shared with the F0 Validation Audit downstream — define it ONCE here and reuse it. `{disk_state}` is loaded from `.sgen/cache/sgen-state.json`, not interpreted from the script's stdout. If `{f0_docs}` is null (script failed), report the script failure to `{usuario}` — proceeding without it means working with unknown document state, which produces incorrect routing and violates F0 READ PROHIBITION because listing the directory or reading files yourself bypasses the script's parsed state.
+
+If the core SESSION START already passed `{selected_doc_slug}`, `{selected_doc}`, and `{selected_next_required}`, treat them as the frozen disk cursor for this session. Reuse them. Do NOT override them from Engram, from memory, or by re-running `sgen-state.js`.
 
 **Walk `{f0_docs}` in canonical order** (`1.vision.md` → `12.scope.md`). For each doc evaluate IN THIS ORDER:
 
@@ -109,26 +111,75 @@ This binding is shared with the F0 Validation Audit downstream — define it ONC
 |---|---|
 | `exists: false` | Skip. Doc not yet created — the audit will report it. Continue to next doc. |
 | `exists: true` AND `complete: true` | Skip. Doc fully resolved. Continue to next doc. |
-| `exists: true` AND `complete: false` AND `next_required.index > 1` | **DOC EN PROGRESO. Stop the walk.** Skip the F0 Validation Audit entirely. Resume elicitation from `next_required.heading` directly. |
-| `exists: true` AND `complete: false` AND `next_required.index === 1` | **DOC FRESCO. Stop the walk.** Run the F0 Validation Audit below. |
+| `exists: true` AND `complete: false` AND `next_required.index > 1` | **DOC EN PROGRESO. Stop the walk.** This is real progress evidenced by disk state. Bind `{selected_doc_slug}` = current doc and `{selected_next_required}` = `{f0_docs}[doc].next_required`. Skip the F0 Validation Audit entirely. Resume elicitation from `{selected_next_required}.heading` directly. |
+| `exists: true` AND `complete: false` AND `next_required.index === 1` | **DOC FRESCO. Stop the walk.** Bind `{selected_doc_slug}` = current doc and `{selected_next_required}` = `{f0_docs}[doc].next_required`. This means "first pending doc in canonical order", NOT "the user was already working here". Run the F0 Validation Audit below. |
 | `exists: true` AND `complete: false` AND `next_required: null` | All required filled but optional/recommended decisions pending. Continue to next doc — if no doc with `next_required.index >= 1` is found, fall through to the audit (it handles optional/recommended). |
 
-**Worked example.** Suppose `{disk_state}.phases.F0.summary` is `{ missing: 9, complete: 2, incomplete: 1 }` and:
+**Structured control-flow example (not evidence).** Suppose the canonical walk reaches a doc where `exists: true`, `complete: false`, and `next_required: { index: N, heading: "X" }`.
 
-- `1.vision.md`: `exists: true, complete: true, next_required: null`
-- `2.business_rules.md`: `exists: true, complete: true, next_required: null`
-- `3.users.md`: `exists: true, complete: false, next_required: { index: 5, heading: "Stakeholders" }`
-- `4.technical_stack.md` … `12.scope.md`: `exists: false`
+- Bind `{selected_doc_slug}` to that exact doc key from `{f0_docs}`.
+- Bind `{selected_next_required}` to that exact `next_required` object.
+- All user-facing references to the document and section must come from those two bindings.
 
-Walk: doc 1 skipped (complete), doc 2 skipped (complete), doc 3 hits row 3 of the table → **DOC EN PROGRESO.** Resume elicitation of `3.users.md` from §5 — Stakeholders. Running the audit, reporting "9 missing docs", or proposing to start from doc 1 are all wrong because the 9 missing docs come AFTER doc 3 is finished — that's the next phase of work, not now.
+This example explains the flow only. It is NEVER valid evidence for a real document number, a real heading, or a user-facing diagnosis.
 
 ### Step 2 — Optional context recovery (informational only)
 
-Only after Step 1 has chosen DOC EN PROGRESO and BEFORE eliciting the next section, you MAY call `mem_search(query: "bmad/phase-0/{doc-slug}/elicitation-progress", project: {proyecto})` to recover supplementary context (suggestions previously offered, notes left). This is informational, not authoritative, because `elicitation-progress` may be stale or missing if the user edited files outside the conversation. **`next_required` from the script is the single source of truth** for where to resume.
+Only after Step 1 has chosen DOC EN PROGRESO and AFTER `{selected_doc_slug}` / `{selected_next_required}` are frozen from disk, you MAY call `mem_search(query: "bmad/phase-0/{doc-slug}/elicitation-progress", project: {proyecto})` to recover supplementary context (suggestions previously offered, notes left). This is informational, not authoritative, because `elicitation-progress` may be stale or missing if the user edited files outside the conversation. **`next_required` from the script is the single source of truth** for where to resume.
+
+Engram MUST NOT be consulted to decide which doc is current in F0. Engram may only enrich the already-selected `{selected_doc_slug}` with prior notes or decisions.
 
 ### Step 3 — Report and proceed
 
 After Step 1 chooses a branch (resume elicitation OR run audit), execute that branch and then report status to `{usuario}`. Asking what to do next breaks the protocol's autonomy because Step 1 already determined the correct path.
+
+### Step 4 — Deterministic derivation contract (mandatory before any user-facing diagnosis)
+
+Before naming any document number in the response to `{usuario}`, you MUST derive and hold these bindings from the canonical walk in Step 1:
+
+- `{selected_doc_slug}`
+- `{selected_doc}` = `{f0_docs}[{selected_doc_slug}]`
+- `{selected_next_required}` = `{selected_doc}.next_required`
+
+If any of these bindings is missing, STOP. Do not name a document. Do not guess. Do not summarize from memory.
+
+If a previous assistant message, `session/estado`, `elicitation-progress`, or any other Engram entry names a different doc than `{selected_doc_slug}`, treat that Engram value as stale for routing purposes. Keep `{selected_doc_slug}` from disk and continue using disk as the source of truth.
+
+**Allowed evidence for the diagnosis:**
+
+- `{selected_doc_slug}`
+- `{selected_doc}.complete`
+- `{selected_next_required}.index`
+- `{selected_next_required}.heading`
+
+**Forbidden evidence:**
+
+- worked examples in this skill
+- previous assistant messages
+- remembered document numbers from earlier in the conversation
+- freehand summaries like "it should be doc 3/doc 5"
+
+**User-facing diagnosis rule:** the response must be generated from `{selected_doc_slug}` and `{selected_next_required}` only. If the selected doc is `5.data_architecture.md`, the answer must name `5.data_architecture.md`. If the selected doc is `3.users.md`, the answer must name `3.users.md`. No other document number is allowed.
+
+**Correction rule:** if you previously named the wrong document, acknowledge the error briefly, then regenerate the diagnosis strictly from `{selected_doc_slug}` and `{selected_next_required}`. Do not carry over the old document number into the new explanation.
+
+### Step 5 — Pre-response verification
+
+Before sending the message to `{usuario}`, verify all four checks:
+
+1. I explicitly derived `{selected_doc_slug}` from the canonical walk over `{f0_docs}`.
+2. The document named in my response is exactly `{selected_doc_slug}`.
+3. The section number named in my response is exactly `{selected_next_required}.index`.
+4. The section heading named in my response is exactly `{selected_next_required}.heading`.
+
+If any check fails, STOP and regenerate from the bindings. Never "correct by intuition".
+
+### Step 6 — Prohibited recovery behaviors
+
+- Do NOT re-run `sgen-state.js` if `{disk_state}` already exists in this session.
+- Do NOT use Engram to choose the current F0 doc.
+- Do NOT let `elicitation-progress` or `session/estado` replace `{selected_doc_slug}`.
+- Do NOT say you "re-read the script" unless you actually inspected the existing `{disk_state}` binding or `.sgen/cache/sgen-state.json` after a binding loss.
 
 **Rule of thumb**: starting elicitation from §1 when `next_required.index > 1` wastes time because it re-asks sections the user already answered. The script's signal is deterministic; the agent's heuristic is not.
 
@@ -222,9 +273,10 @@ If `{newly-clean}` is empty, skip Step A silently. Saving for docs in `{has-find
 Evaluate in order:
 
 1. **❌ required items exist** — the canonical order (1→12) determines what comes next, not `{usuario}`:
-   - Identify the first doc in canonical order that has required items. Take its `{f0_docs}[doc].next_required` — that field gives you the exact section to start from. Inventing §N breaks resume accuracy because if `next_required.index === 5` and `next_required.heading === "Stakeholders"`, starting from any other section means skipping or repeating work. If `next_required` is `null` for that doc, move to the next doc with required items; if no doc has required items, you should not be in this branch.
-   - **Interactive mode**: state *"Procedo con {doc-name}, empezando por §{next_required.index} — {next_required.heading}. ¿Empezamos?"* and wait for a single confirmation before eliciting.
-   - **Automatic mode**: begin F0 Elicitation Protocol for that doc immediately, starting from `next_required.heading`.
+   - Identify the first doc in canonical order that has required items. Bind `{selected_doc_slug}` to that exact doc key and `{selected_next_required}` to `{f0_docs}[doc].next_required`. Those bindings give you the exact section to start from. Inventing §N or a document number breaks resume accuracy because it means you are no longer using the script's deterministic output. If `next_required` is `null` for that doc, move to the next doc with required items; if no doc has required items, you should not be in this branch.
+   - If that doc is **DOC FRESCO** (`{selected_next_required}.index === 1`) and earlier docs do not show material progress on disk, describe it as the **first pending doc in canonical order**. Do **not** claim that the user was already on that doc unless disk state proves it.
+   - **Interactive mode**: state *"Procedo con {selected_doc_slug}, empezando por §{selected_next_required.index} — {selected_next_required.heading}. ¿Empezamos?"* and wait for a single confirmation before eliciting.
+   - **Automatic mode**: begin F0 Elicitation Protocol for `{selected_doc_slug}` immediately, starting from `{selected_next_required}.heading`.
     - Asking which document to start with, offering alternatives, or suggesting skipping F0 all break the protocol's deterministic routing, which means the user may choose a path that leaves required sections unfilled and blocks Gate 0.
 
 2. **Only ⚠️ items remain (no ❌)** — Step C already handled these. If all optional/recommended decisions are taken, proceed to Gate 0 seal.

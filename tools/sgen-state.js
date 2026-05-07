@@ -274,8 +274,13 @@ const output = {
   ux_design: f2b,
 };
 
-console.log(JSON.stringify(output));
-
 const cacheDir = path.join(root, '.sgen', 'cache');
 if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
-fs.writeFileSync(path.join(cacheDir, 'sgen-state.json'), JSON.stringify(output, null, 2));
+
+const cachePath = path.join(cacheDir, 'sgen-state.json');
+fs.writeFileSync(cachePath, JSON.stringify(output, null, 2));
+
+console.log(JSON.stringify({
+  ok: true,
+  cache_path: cachePath,
+}));

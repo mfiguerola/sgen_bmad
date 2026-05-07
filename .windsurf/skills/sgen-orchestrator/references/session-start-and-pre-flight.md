@@ -8,20 +8,34 @@ Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain
 
 1. Bash: `git config user.name` → `{usuario}`. One execution only. If empty or fails, ask before continuing.
 2. No bash needed: this SKILL.md lives at `.windsurf/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
-3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{disk_state}`. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step. The script writes `.sgen/cache/sgen-state.json` automatically. If `{disk_state}` or `{f0_docs}` is lost mid-session (after this step has already run), read `.sgen/cache/sgen-state.json` — never re-run the script.
+3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{script_ack}` only — it is an execution acknowledgement, NOT the full state payload. Expected shape: `{ ok: true, cache_path: ".../.sgen/cache/sgen-state.json" }`. This is the **only valid script path**. Never invent or execute `.sgen/scripts/sgen-state.js` or any other variant. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step.
+4. Read `{script_ack}.cache_path` immediately and bind the parsed file contents as `{disk_state}`. From this point on, `{disk_state}` comes from `.sgen/cache/sgen-state.json`, NOT from stdout. Do not interpret routing from the script's stdout.
 
 **Verification Step 1 — After sgen-state.js**:
 
 | Check | What to verify | If fails |
 |---|---|---|
-| 1 | `{disk_state}` is a valid JSON object | STOP. Report "sgen-state.js did not return valid JSON" to `{usuario}`. |
-| 2 | `{disk_state}` contains `phase`, `proyecto`, and `usuario` | STOP. Report "sgen-state.js output missing required fields (phase, proyecto, usuario)" to `{usuario}`. |
+| 1 | `{script_ack}` is valid JSON | STOP. Report "sgen-state.js did not return valid JSON acknowledgement" to `{usuario}`. |
+| 2 | `{script_ack}.ok === true` and `{script_ack}.cache_path` is present | STOP. Report "sgen-state.js did not confirm cache generation" to `{usuario}`. |
+| 3 | `{disk_state}` loaded successfully from `{script_ack}.cache_path` | STOP. Report "sgen-state.js cache file could not be read" to `{usuario}`. |
+| 4 | `{disk_state}` contains `phase` and `phases.F0.docs` | STOP. Report "sgen-state cache missing required state fields" to `{usuario}`. |
 
-4. Run these searches and cache results in memory for the full session:
+5. **F0 hard binding before Engram**: if `{disk_state}.phase === "F0"`, derive and freeze the disk cursor immediately from `{disk_state}.phases.F0.docs` BEFORE any Engram lookup:
+   - `{f0_docs}` = `{disk_state}.phases.F0.docs`
+   - walk `{f0_docs}` in canonical order (`1.vision.md` → `12.scope.md`) using the same F0 selection rules
+   - bind exactly one `{selected_doc_slug}` when the walk stops
+   - bind `{selected_doc}` = `{f0_docs}[{selected_doc_slug}]`
+   - bind `{selected_next_required}` = `{selected_doc}.next_required`
+   - if these bindings cannot be derived, STOP and report that F0 disk state could not be resolved; do NOT fall back to Engram for routing
+   - once bound, these values are the routing cursor for F0 for the rest of the session unless the user explicitly edits the docs on disk
+
+6. Run these searches and cache results in memory for the full session:
    - `mem_context(project: {proyecto})` → recent session history
    - `mem_search(query: "session/estado", project: {proyecto})` + `mem_get_observation(id)` → `{session_state}`
    - `mem_search(query: "bmad/phase-0/foundation", project: {proyecto})` + `mem_get_observation(id)` → `{foundation_context}` (null if not found)
    - `mem_search(query: "preference/execution-mode", project: {proyecto})` → `{execution_mode}` (null if not found — will ask user when needed)
+
+For F0, Engram is semantic context only. Engram entries (`session/estado`, `foundation_context`, `elicitation-progress`, skipped/pending sections) MUST NOT override, replace, or reinterpret `{selected_doc_slug}` or `{selected_next_required}` derived from disk.
 
 **Verification Step 2 — After Engram load**:
 
@@ -32,7 +46,7 @@ Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain
 
 These checks verify execution, not results. A null result is valid (no prior state). Only tool errors trigger the fallback.
 
-5. Skill registry: `mem_search(query: "skill-registry", project: {proyecto})` → fallback `.atl/skill-registry.md` → fallback invoke `skill-registry` skill. Cache Compact Rules for this session.
+7. Skill registry: `mem_search(query: "skill-registry", project: {proyecto})` → fallback `.atl/skill-registry.md` → fallback invoke `skill-registry` skill. Cache Compact Rules for this session.
 
 **Verification Step 3 — After Skill Registry load**:
 
@@ -41,10 +55,12 @@ These checks verify execution, not results. A null result is valid (no prior sta
 | 1 | Compact Rules are cached in memory (not empty) | Retry loading from `.atl/skill-registry.md`. If still empty, invoke `skill-registry` skill. |
 | 2 | User Skills trigger table has at least 1 entry | Retry loading from `.atl/skill-registry.md`. If still empty, invoke `skill-registry` skill. |
 
-6. Determine phase: `{phase}` = `{disk_state}.phase` if available, else Engram `session/estado`, else null.
-7. **No phase available** (no Engram context, no disk artifacts) → new project. Greet `{usuario}`, ask which phase they want to start from. After they answer, jump to step 9 with that `{phase}`.
-8. Artifact frontmatter sync — see ### Artifact Frontmatter Sync. **Hard guard**: this step is a no-op when `{phase}` is `F0` or `F1` (the tracked artifacts only exist from F2 onwards). If the guard applies, skip directly to step 9 — do NOT iterate the artifacts table, do NOT Read any file, do NOT call Engram for these topic_keys.
-9. **Dispatch to phase skill** — invoke the corresponding skill from the table at the top of this file. The phase skill takes over phase-specific session start (e.g. F0 audit, F4 story continuity check, etc.). The core stays loaded for transversal contracts.
+8. Determine phase: `{phase}` = `{disk_state}.phase` if available, else Engram `session/estado`, else null.
+9. **No phase available** (no Engram context, no disk artifacts) → new project. Greet `{usuario}`, ask which phase they want to start from. After they answer, jump to step 11 with that `{phase}`.
+10. Artifact frontmatter sync — see ### Artifact Frontmatter Sync. **Hard guard**: this step is a no-op when `{phase}` is `F0` or `F1` (the tracked artifacts only exist from F2 onwards). If the guard applies, skip directly to step 11 — do NOT iterate the artifacts table, do NOT Read any file, do NOT call Engram for these topic_keys.
+11. **Dispatch to phase skill** — invoke the corresponding skill from the table at the top of this file. The phase skill takes over phase-specific session start (e.g. F0 audit, F4 story continuity check, etc.). The core stays loaded for transversal contracts. If `{phase} === "F0"`, pass `{f0_docs}`, `{selected_doc_slug}`, `{selected_doc}`, and `{selected_next_required}` forward as already-frozen disk bindings. The phase skill MUST reuse them and MUST NOT recompute routing from Engram.
+
+**Hard gate — single script execution per session**: once SESSION START step 3 has produced `{script_ack}` and step 4 has loaded `{disk_state}`, do NOT run `sgen-state.js` again in this session. If the binding is lost, recover by reading `.sgen/cache/sgen-state.json`. Never re-run the script mid-session, and never run it a second time to "confirm" F0.
 
 **Verification Step 4 — After Phase Skill Dispatch**:
 
