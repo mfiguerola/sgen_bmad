@@ -1,7 +1,7 @@
 ---
 trigger: always_on
 metadata:
-  version: "0.0.1"
+  version: "0.2.0"
 ---
 
 # SGEN — Global Rules
@@ -62,6 +62,8 @@ The skill handles the rest: phase detection, routing, gates, Engram, and model r
 ---
 
 ## ENGRAM — ad-hoc use outside BMAD
+
+> **Exception when `sgen-orchestrator` is active**: the skill's own SESSION START orchestrates `mem_context` and the required `mem_search` calls in its defined order (steps 4–5) and dispatches to the corresponding phase skill (step 9). For the duration of SESSION START and until the phase skill takes over, **the automatic triggers in this section do NOT fire** — no extra "first message → mem_search", no extra "starting work that might have been done before", and NO license to open project files (in particular, nothing under `docs/project/project-context-docs/` during F0). The skill manages its own order; do not add noise on top.
 
 ### When to search memory
 

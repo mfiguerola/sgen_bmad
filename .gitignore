@@ -1,0 +1,8 @@
+# SGen Orchestrator files
+.atl
+.sgen/cache
+
+.idea
+.opencode
+.vscode
+
