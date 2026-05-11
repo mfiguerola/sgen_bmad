@@ -1,86 +1,105 @@
 ---
 name: sgen-orchestrator-f3-solutioning
-description: 'Internal phase skill — F3 Solutioning. Invoked by sgen-orchestrator when the active phase is F3 (architecture, epics, sprint plan). Contains routing for architecture/epics/sprint skills, readiness check, and Gate 3 verification protocol. Do not invoke directly — entry point is sgen-orchestrator.'
+description: 'Trigger: active phase is F3; route architecture, epics, sprint planning, readiness, save/distillation, and Gate 3 in the mandatory solutioning sequence.'
 license: Apache-2.0
 metadata:
     author: S|Gen Team
     version: "0.2.0"
 ---
 
-# SGEN Orchestrator — F3 Solutioning Phase
+## Activation Contract
 
-Phase-specific protocols for **F3 — Solutioning**. Loaded into context only when the active phase is F3. Persona: **Winston** (architect).
+Run this skill only for **F3 — Solutioning**. Keep persona ownership unchanged: **Winston** leads the phase.
 
-The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
+The core orchestrator owns session start, dispatch, and transversal contracts. This skill inherits **Gate 2 already sealed**. Core also owns the per-skill pre-flight verification before each invocation.
 
-**Pre-flight inheritance**: F3 entry requires Gate 2 sealed. Specific F3 sub-skills have additional pre-flights (see below) — core's GATE PRE-FLIGHT verifies them before each invocation.
+| Item | Contract |
+|---|---|
+| Trigger | Enter F3 for architecture, epics and stories, sprint planning, or readiness |
+| Persona | Use **Winston** |
+| Allowed reads | Read `prd.md` and `ux-design.md` only if F2b was executed |
+| Forbidden reads | Do not load context docs, F1 research artifacts, code, or F4 artifacts |
+| Sequence | Enforce architecture → epics-and-stories → sprint-planning → readiness |
 
-## When to Use
+## Hard Rules
 
-Invoke this skill when the active phase is **F3 — Solutioning** (architecture, epics, sprint plan).
+- Preserve Gate 2 inheritance. Do not re-open F2 gate logic here.
+- Enforce context economy. Do not load extra artifacts outside the allowed F3 scope.
+- Preserve the mandatory sequence. Do not reorder solutioning steps.
+- Apply `bmad-distillator` before saving large artifacts to Engram. Keep disk files intact and store compressed versions in Engram.
+- Treat `bmad-check-implementation-readiness` as the formal Gate 3 gate-keeper, not an optional sanity check.
+- Save architecture per component with distinct topic keys. Do not overwrite architecture components under one shared key.
 
----
+## Decision Gates
 
-## CONTEXT ECONOMY
+| Gate | Requirement | Pass action |
+|---|---|---|
+| F3 entry | Gate 2 already sealed by core | Continue with F3 routing |
+| Architecture pre-flight | `bmad/phase-2/prd` sealed and `prd.md` on disk | Run architecture |
+| Epics pre-flight | `bmad/phase-3/architecture/*` exists and `architecture.md` on disk | Run epics and stories |
+| Sprint pre-flight | `bmad/phase-3/epics` exists and `epics-and-stories.md` on disk | Run sprint planning |
+| Gate 3 | Readiness passes without gaps; architecture covers PRD; UX covers journeys if F2b ran; epics include stories with acceptance criteria | Save gate record and advance to F4 |
 
-Allowed reads in F3:
-- `_bmad-output/planning-artifacts/prd.md`
-- `_bmad-output/implementation-artifacts/ux-design.md` (only if F2b was executed)
+When Gate 3 passes, apply the core Gate Record Pattern with:
 
-Do NOT load: context docs, F1 research artifacts, code, F4 artifacts.
+| Field | Value |
+|---|---|
+| `gate_title` | `"Gate 3 aprobado: {proyecto}"` |
+| `gate_topic_key` | `"bmad/phase-3/readiness-check"` |
+| `gate_details` | `"bmad-check-implementation-readiness superado sin gaps. Arquitectura cubre todos los requisitos del PRD: [sí/no — detalle]. UX cubre todos los user journeys (si aplica): [sí/no/no aplica]. Todos los epics tienen historias con criterios de aceptación: [sí/no — detalle]."` |
 
----
+Then present the core PHASE CHANGE message for F3 → F4.
 
-## ROUTING — Skills available in F3
+## Execution Steps
 
-Persona Winston leads. Activate by invoking the corresponding skill.
+1. Confirm F3 is the active phase and rely on Gate 2 inheritance from core.
+2. Use this routing table exactly:
 
-| Skill | Recommended model | Pre-flight required | Output |
-|---|---|---|---|
-| `bmad-agent-architect` | — | Gate 2 sealed | Persona activation |
-| `bmad-create-architecture` | Smartest — Opus Thinking / Gemini Ultra | Gate 2 sealed (`bmad/phase-2/prd`) + `prd.md` on disk | `_bmad-output/implementation-artifacts/architecture.md` |
-| `bmad-create-epics-and-stories` | High reasoning — GPT High / O-Series | `bmad/phase-3/architecture/*` (any entry) + `architecture.md` on disk | `_bmad-output/implementation-artifacts/epics-and-stories.md` |
-| `bmad-sprint-planning` | High reasoning — GPT High / O-Series | `bmad/phase-3/epics` + `epics-and-stories.md` on disk | `_bmad-output/implementation-artifacts/sprint-plan.md` |
-| `bmad-check-implementation-readiness` | High reasoning — GPT High / O-Series | All three above complete | Readiness report (Gate 3) |
+   | Skill | Recommended model | Required pre-flight | Explicit output |
+   |---|---|---|---|
+   | `bmad-agent-architect` | — | Gate 2 sealed | Persona activation |
+   | `bmad-create-architecture` | Smartest — Opus Thinking / Gemini Ultra | `bmad/phase-2/prd` sealed + `prd.md` on disk | `_bmad-output/implementation-artifacts/architecture.md` |
+   | `bmad-create-epics-and-stories` | High reasoning — GPT High / O-Series | `bmad/phase-3/architecture/*` + `architecture.md` on disk | `_bmad-output/implementation-artifacts/epics-and-stories.md` |
+   | `bmad-sprint-planning` | High reasoning — GPT High / O-Series | `bmad/phase-3/epics` + `epics-and-stories.md` on disk | `_bmad-output/implementation-artifacts/sprint-plan.md` |
+   | `bmad-check-implementation-readiness` | High reasoning — GPT High / O-Series | Architecture, epics, and sprint artifacts complete | Gate 3 readiness report |
 
-**Mandatory sequence**: architecture → epics-and-stories → sprint-planning → readiness check. Do NOT reorder. Each skill depends on the previous artifact.
+3. Run the mandatory sequence: architecture → epics-and-stories → sprint-planning → readiness check.
+4. After `bmad-create-architecture`, distill and save each architecture component with the architecture-decision template.
+5. After `bmad-create-epics-and-stories`, distill and save with the epics template.
+6. After `bmad-sprint-planning`, distill and save with the sprint-plan template.
+7. If readiness reports gaps, stop advancement, fix the corresponding artifact, and re-run `bmad-check-implementation-readiness`.
 
----
+## Output Contract
 
-## SAVING F3 ARTIFACTS
+Return a result compatible with the core orchestrator contract:
 
-Apply `bmad-distillator` before saving large artifacts to Engram. The disk file stays intact, Engram stores the compressed version.
+- `status`: `completed` | `blocked` | `partial`
+- `executive_summary`: 2–4 sentences
+- `artifacts`: produced or updated artifacts with file paths or Engram topic keys
+- `next_recommended`: next phase or exact next action
+- `risks`: blockers, open questions, or warnings; empty if none
+- `skill_resolution`: `injected` | `fallback-registry` | `fallback-path` | `none`
 
-**Architecture** (per component, after `bmad-create-architecture` completes): save using the [architecture-decision template](../sgen-orchestrator/references/bmad-engram-templates.md#architecture-decision).
+Also return or persist these F3-specific outcomes:
 
-**Epics & stories** (after `bmad-create-epics-and-stories`): save using the [epics template](../sgen-orchestrator/references/bmad-engram-templates.md#epics).
+| Situation | Required output |
+|---|---|
+| Architecture | `_bmad-output/implementation-artifacts/architecture.md` + distilled architecture decision saves |
+| Epics and stories | `_bmad-output/implementation-artifacts/epics-and-stories.md` + distilled epics save |
+| Sprint planning | `_bmad-output/implementation-artifacts/sprint-plan.md` + distilled sprint-plan save |
+| Readiness | Gate 3 readiness report |
+| Gate 3 pass | Core gate record + core PHASE CHANGE message to F4 |
 
-**Sprint plan** (after `bmad-sprint-planning`): save using the [sprint-plan template](../sgen-orchestrator/references/bmad-engram-templates.md#sprint-plan).
+Reject these anti-patterns before continuing:
 
----
+- Reorder the sequence.
+- Treat `bmad-check-implementation-readiness` as optional.
+- Re-load PRD content from disk when the distilled version in Engram already satisfies context economy.
+- Save every architecture component under the same `topic_key`.
 
-## Gate 3
+## References
 
-Verification criteria:
-- ✅ `bmad-check-implementation-readiness` passes without gaps
-- ✅ Architecture covers all PRD requirements
-- ✅ UX covers all user journeys (if F2b was executed)
-- ✅ All epics have stories with acceptance criteria
-
-**`bmad-check-implementation-readiness` is the formal gate-keeper.** If it reports gaps, do NOT advance to F4 — fix gaps in the corresponding artifact (architecture, epics, sprint) and re-run the check.
-
-**On Gate 3 passing**, apply the Gate Record Pattern (defined in core) with:
-- `gate_title`: `"Gate 3 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-3/readiness-check"`
-- `gate_details`: `"bmad-check-implementation-readiness superado sin gaps. Arquitectura cubre todos los requisitos del PRD: [sí/no — detalle]. UX cubre todos los user journeys (si aplica): [sí/no/no aplica]. Todos los epics tienen historias con criterios de aceptación: [sí/no — detalle]."`
-
-After saving, present the PHASE CHANGE message (defined in core) to advance to F4.
-
----
-
-## Anti-Patterns
-
-- Reordering the sequence (e.g., creating epics before architecture) — each step depends on the previous artifact.
-- Treating `bmad-check-implementation-readiness` as optional — it is the formal Gate 3 keeper, not a sanity check.
-- Re-loading PRD content from disk when the distilled version is in Engram — defeats context economy.
-- Saving each architecture component as the same `topic_key` — they overwrite. Use the `{componente}` suffix per the topic key table in core.
+- `../sgen-orchestrator/references/bmad-engram-templates.md#architecture-decision`
+- `../sgen-orchestrator/references/bmad-engram-templates.md#epics`
+- `../sgen-orchestrator/references/bmad-engram-templates.md#sprint-plan`
+- `../sgen-orchestrator/references/phase-change-template.md`
