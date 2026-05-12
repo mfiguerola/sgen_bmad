@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 980" width="580" height="980" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', Arial, sans-serif">
+
+  <!-- Background -->
+  <rect width="580" height="980" fill="#f0f4f8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- INPUTS -->
+  <!-- ═══════════════════════════════════ -->
+
+  <!-- Figma box -->
+  <rect x="30" y="30" width="185" height="72" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="122" y="57" text-anchor="middle" fill="#7c3aed" font-size="11" letter-spacing="2">FIGMA</text>
+  <text x="122" y="75" text-anchor="middle" fill="#64748b" font-size="10">URL / PNG</text>
+  <text x="122" y="91" text-anchor="middle" fill="#64748b" font-size="10">MCP · HD · PIC · PIC HD</text>
+
+  <!-- FAST modifier badge (center, between inputs) -->
+  <rect x="228" y="38" width="124" height="40" rx="4" fill="#f8fafc" stroke="#c7d2fe" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="290" y="54" text-anchor="middle" fill="#4f46e5" font-size="9" letter-spacing="2">FAST</text>
+  <text x="290" y="67" text-anchor="middle" fill="#818cf8" font-size="8">modificador opcional</text>
+  <text x="290" y="78" text-anchor="middle" fill="#818cf8" font-size="7.5">skip color sampling</text>
+
+  <!-- Browser box -->
+  <rect x="365" y="30" width="185" height="72" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="457" y="57" text-anchor="middle" fill="#2563eb" font-size="11" letter-spacing="2">BROWSER</text>
+  <text x="457" y="75" text-anchor="middle" fill="#64748b" font-size="10">URL / PNG</text>
+  <text x="457" y="91" text-anchor="middle" fill="#64748b" font-size="10">Playwright · auth · viewport</text>
+
+  <!-- Converging arrows from inputs -->
+  <line x1="122" y1="102" x2="122" y2="148" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="457" y1="102" x2="457" y2="148" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="122" y1="148" x2="457" y2="148" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="290" y1="148" x2="290" y2="172" stroke="#94a3b8" stroke-width="1.5"/>
+  <polygon points="285,168 295,168 290,176" fill="#94a3b8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- PHASE 0: CAPTURE -->
+  <!-- ═══════════════════════════════════ -->
+
+  <rect x="110" y="176" width="360" height="88" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="290" y="196" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 0</text>
+  <text x="290" y="214" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">CAPTURE</text>
+
+  <!-- sub-step tags -->
+  <rect x="120" y="222" width="70" height="16" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="155" y="233" text-anchor="middle" fill="#64748b" font-size="8">0.A · auth</text>
+
+  <rect x="196" y="222" width="92" height="16" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="242" y="233" text-anchor="middle" fill="#64748b" font-size="8">0.B/PIC · figma</text>
+
+  <rect x="294" y="222" width="82" height="16" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="335" y="233" text-anchor="middle" fill="#64748b" font-size="8">0.C · browser</text>
+
+  <rect x="382" y="222" width="76" height="16" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="420" y="233" text-anchor="middle" fill="#64748b" font-size="8">0.D · gate</text>
+
+  <text x="290" y="254" text-anchor="middle" fill="#64748b" font-size="9">descarga imágenes · verifica existencia</text>
+
+  <!-- GATE diamond -->
+  <line x1="290" y1="264" x2="290" y2="285" stroke="#94a3b8" stroke-width="1.5"/>
+  <polygon points="285,281 295,281 290,289" fill="#94a3b8"/>
+  <polygon points="290,289 322,310 290,331 258,310" fill="none" stroke="#d97706" stroke-width="1.5"/>
+  <text x="290" y="308" text-anchor="middle" fill="#d97706" font-size="9" font-weight="bold">GATE</text>
+  <text x="290" y="321" text-anchor="middle" fill="#d97706" font-size="8">Δwidth ≤ 24px</text>
+
+  <!-- fail path -->
+  <line x1="322" y1="310" x2="390" y2="310" stroke="#dc2626" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="394" y="314" fill="#dc2626" font-size="9">STOP</text>
+
+  <!-- pass arrow -->
+  <line x1="290" y1="331" x2="290" y2="360" stroke="#94a3b8" stroke-width="1.5"/>
+  <polygon points="285,356 295,356 290,364" fill="#94a3b8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- PHASE 1: TRIAGE -->
+  <!-- ═══════════════════════════════════ -->
+
+  <rect x="90" y="364" width="400" height="112" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="290" y="385" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 1</text>
+  <text x="290" y="403" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">TRIAGE</text>
+
+  <!-- three mini tags -->
+  <rect x="104" y="412" width="110" height="18" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="159" y="424" text-anchor="middle" fill="#475569" font-size="9">detección de zonas</text>
+
+  <rect x="222" y="412" width="100" height="18" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="272" y="424" text-anchor="middle" fill="#475569" font-size="9">score divergencia</text>
+
+  <rect x="330" y="412" width="142" height="18" rx="3" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="401" y="424" text-anchor="middle" fill="#475569" font-size="9">activación de aspectos</text>
+
+  <!-- scope manifest -->
+  <rect x="190" y="437" width="200" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="290" y="448" text-anchor="middle" fill="#64748b" font-size="9">→ Scope Manifest</text>
+
+  <!-- human gate note -->
+  <text x="290" y="466" text-anchor="middle" fill="#94a3b8" font-size="9" font-style="italic">→ human gate (AUTO-PROCEED / CONFIRM)</text>
+
+  <line x1="290" y1="476" x2="290" y2="502" stroke="#94a3b8" stroke-width="1.5"/>
+  <polygon points="285,498 295,498 290,506" fill="#94a3b8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- PHASE 2: ANALYSIS -->
+  <!-- ═══════════════════════════════════ -->
+
+  <rect x="90" y="506" width="400" height="212" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="290" y="527" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 2</text>
+  <text x="290" y="545" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">ANALYSIS</text>
+
+  <!-- A2.1.5 Mandatory Surface Scan row -->
+  <rect x="104" y="553" width="372" height="18" rx="3" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="116" y="565" fill="#4f46e5" font-size="9" font-weight="bold">A2.1.5</text>
+  <text x="153" y="565" fill="#6366f1" font-size="9">· Mandatory Surface Scan — bg-check todas las zonas</text>
+
+  <!-- aspects row -->
+  <text x="104" y="585" fill="#94a3b8" font-size="9">aspectos →</text>
+  <text x="162" y="585" fill="#475569" font-size="9">layout · sizing · spacing · typo · color · effects · icons · states</text>
+
+  <!-- FAST mode inline note -->
+  <rect x="104" y="591" width="218" height="15" rx="2" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1"/>
+  <text x="116" y="601" fill="#7c3aed" font-size="8">FAST mode →</text>
+  <text x="178" y="601" fill="#7c3aed" font-size="8">visual notes only · no sampling</text>
+
+  <!-- color sampling row (A2.2.5 — batched discovery + region) -->
+  <text x="104" y="624" fill="#4f46e5" font-size="9" font-weight="bold">A2.2.5</text>
+  <text x="135" y="624" fill="#6366f1" font-size="9">→</text>
+
+  <rect x="148" y="612" width="138" height="18" rx="3" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="217" y="624" text-anchor="middle" fill="#475569" font-size="9">discovery batch</text>
+
+  <line x1="286" y1="621" x2="300" y2="621" stroke="#94a3b8" stroke-width="1"/>
+  <polygon points="297,617 305,621 297,625" fill="#94a3b8"/>
+
+  <rect x="300" y="612" width="138" height="18" rx="3" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="369" y="624" text-anchor="middle" fill="#475569" font-size="9">region batch</text>
+
+  <!-- A2.3 CSS Spot-Verification (optional, dashed) -->
+  <rect x="104" y="636" width="222" height="16" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,2"/>
+  <text x="116" y="647" fill="#4f46e5" font-size="9" font-weight="bold">A2.3</text>
+  <text x="140" y="647" fill="#64748b" font-size="9">· CSS Spot-Verification  (opt · PAGE_URL)</text>
+
+  <!-- noise filters -->
+  <text x="104" y="667" fill="#94a3b8" font-size="9">filtros ruido →</text>
+  <text x="174" y="667" fill="#64748b" font-size="9">squircles · sub-pixel · JPEG · shadows…</text>
+
+  <!-- taxonomy — 4 causes in 2 rows -->
+  <text x="104" y="685" fill="#94a3b8" font-size="9">causa →</text>
+
+  <!-- Row 1 -->
+  <rect x="152" y="673" width="66" height="14" rx="2" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="185" y="683" text-anchor="middle" fill="#16a34a" font-size="8">IMPL_ERROR</text>
+
+  <rect x="224" y="673" width="76" height="14" rx="2" fill="#dbeafe" stroke="#93c5fd" stroke-width="1"/>
+  <text x="262" y="683" text-anchor="middle" fill="#2563eb" font-size="8">BROWSER_LIMIT</text>
+
+  <!-- Row 2 -->
+  <rect x="152" y="691" width="88" height="14" rx="2" fill="#fef9c3" stroke="#fde047" stroke-width="1"/>
+  <text x="196" y="701" text-anchor="middle" fill="#a16207" font-size="8">DESIGN_AMBIGUITY</text>
+
+  <rect x="246" y="691" width="78" height="14" rx="2" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="285" y="701" text-anchor="middle" fill="#dc2626" font-size="8">DATA_MISMATCH</text>
+
+  <!-- exit arrow from Phase 2 -->
+  <line x1="290" y1="718" x2="290" y2="742" stroke="#94a3b8" stroke-width="1.5"/>
+  <polygon points="285,738 295,738 290,746" fill="#94a3b8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- PHASE 3: HTML REPORT -->
+  <!-- ═══════════════════════════════════ -->
+
+  <rect x="130" y="746" width="300" height="88" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+  <text x="290" y="768" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 3</text>
+  <text x="290" y="786" text-anchor="middle" fill="#16a34a" font-size="13" font-weight="bold">HTML REPORT</text>
+  <text x="290" y="804" text-anchor="middle" fill="#64748b" font-size="9">score · side-by-side · findings por zona</text>
+  <text x="290" y="820" text-anchor="middle" fill="#15803d" font-size="9">qa-report-[view]-[YYYY-MM-DD]-v[N].html</text>
+
+  <!-- optional handoff arrow -->
+  <line x1="290" y1="834" x2="290" y2="858" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>
+  <polygon points="285,854 295,854 290,862" fill="#94a3b8"/>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- PHASE 4: HANDOFF (optional) -->
+  <!-- ═══════════════════════════════════ -->
+
+  <rect x="130" y="862" width="300" height="78" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="290" y="880" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 4</text>
+  <text x="290" y="898" text-anchor="middle" fill="#6b7280" font-size="13" font-weight="bold">HANDOFF</text>
+  <text x="290" y="914" text-anchor="middle" fill="#64748b" font-size="9">si hay hallazgos ALTA / MEDIA</text>
+  <text x="290" y="929" text-anchor="middle" fill="#64748b" font-size="9">seed files → bmad-create-story</text>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- TITLE -->
+  <!-- ═══════════════════════════════════ -->
+  <text x="290" y="962" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="4">FIGMA-VS-BROWSER · SKILL FLOW</text>
+
+</svg>
