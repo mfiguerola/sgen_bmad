@@ -1,0 +1,157 @@
+// tests/visual-qa/snapshot.spec.ts
+import { test } from '@playwright/test';
+import { createHash } from 'crypto';
+import { mkdir, writeFile } from 'fs/promises';
+import { dirname } from 'path';
+
+const TARGET_URL      = 'YOUR_URL_HERE';
+const TARGET_WIDTH    = 1440; // match Figma frame width
+const SCREENSHOT_PATH = 'sng-visual-qa-output/screenshots/browser-current.png';
+
+// ── STABILITY CONFIG ──────────────────────────────────────────
+// Pixel-stability check: take paired screenshots `STABILITY_SETTLE_MS` apart
+// and compare hashes. Loop up to `STABILITY_MAX_RETRIES` times until two
+// consecutive captures are identical. Maximum extra wait:
+//   STABILITY_MAX_RETRIES × STABILITY_SETTLE_MS = 5 × 500ms = 2.5s
+// If the page never stabilises (animated background, perpetual skeleton,
+// progress bar) the last capture is written anyway and a warning is logged.
+const STABILITY_MAX_RETRIES = 5;
+const STABILITY_SETTLE_MS   = 500;
+
+// ── AUTH CONFIG ───────────────────────────────────────────────
+// Option 1 — storage state (preferred): path to saved Playwright auth file
+const STORAGE_STATE = ''; // e.g. 'playwright/.auth/user.json'
+// Option 2 — credentials: used only when STORAGE_STATE is empty
+const LOGIN_URL  = ''; // e.g. 'http://localhost:3000/login'
+const USERNAME   = '';
+const PASSWORD   = '';
+// Option 3 — bypass: leave all above empty if no auth required
+// ─────────────────────────────────────────────────────────────
+
+test('visual QA snapshot', async ({ browser }) => {
+  // Set to true when the prompt contains HD (regardless of PIC)
+  const HD_MODE = false;
+
+  const contextOptions: Parameters<typeof browser.newContext>[0] = {
+    viewport: { width: TARGET_WIDTH, height: 900 },
+    ...(HD_MODE ? { deviceScaleFactor: 2 } : {}),
+  };
+  if (STORAGE_STATE) contextOptions.storageState = STORAGE_STATE;
+
+  const context = await browser.newContext(contextOptions);
+  const page    = await context.newPage();
+
+  // ── STEP 1: Login if credentials provided ────────────────────
+  if (!STORAGE_STATE && LOGIN_URL && USERNAME && PASSWORD) {
+    await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
+    // Adjust selectors to match your app's login form
+    await page.fill('[name="email"], [name="username"], [type="email"]', USERNAME);
+    await page.fill('[name="password"], [type="password"]', PASSWORD);
+    await page.click('[type="submit"], button:has-text("Login"), button:has-text("Sign in")');
+    await page.waitForURL('**', { waitUntil: 'networkidle' });
+  }
+
+  // ── STEP 2: Navigate ──────────────────────────────────────────
+  await page.goto(TARGET_URL, { waitUntil: 'networkidle' });
+  await page.waitForLoadState('domcontentloaded');
+
+  // ── STEP 3: Wait for API responses known to drive this view ───
+  // Customise the URL fragment to match the primary data endpoint
+  // await page.waitForResponse(r =>
+  //   r.url().includes('/api/your-endpoint') && r.status() === 200
+  // );
+
+  // ── STEP 4: No loading indicators (non-blocking) ─────────────
+  // Wrapped in try/catch so a persistent loader (e.g. a UX-intentional
+  // pulsing element) does not fail the test. The pixel-stability check
+  // in STEP 8 is the final gate for visual readiness.
+  try {
+    await page.waitForFunction(() => {
+      const loaders = document.querySelectorAll(
+        '[data-loading], .skeleton, .spinner, .loading, .loader'
+      );
+      return loaders.length === 0;
+    }, { timeout: 10000 });
+  } catch {
+    console.warn('[loaders] timed out after 10s — proceeding (stability check follows)');
+  }
+
+  // ── STEP 5: Fonts loaded ──────────────────────────────────────
+  await page.waitForFunction(() => document.fonts.ready);
+
+  // ── STEP 6: Clean up for capture ─────────────────────────────
+  await page.evaluate(() => { document.body.style.zoom = '1'; });
+  await page.addStyleTag({
+    content: `::-webkit-scrollbar { display: none; } html { overflow: hidden; }`
+  });
+
+  // ── STEP 7: Final readiness check ────────────────────────────
+  const isReady = await page.evaluate(() => {
+    return (
+      document.readyState === 'complete' &&
+      document.querySelectorAll('[data-loading], .skeleton, .spinner').length === 0
+    );
+  });
+  if (!isReady) {
+    console.warn('[ready] page may not be fully ready — proceeding (stability check follows)');
+  }
+
+  // ── STEP 8: Capture with pixel-stability check ───────────────
+  // Replaces the previous waitForTimeout(1000) + single screenshot with a
+  // robust paired-capture loop that detects late-arriving content (lazy
+  // images, async data, font reflow) and only writes the file when two
+  // consecutive captures are pixel-identical.
+  await captureStable(page, {
+    path: SCREENSHOT_PATH,
+    fullPage: false,
+    animations: 'disabled', // freeze CSS animations/transitions during capture
+  });
+
+  await context.close();
+});
+
+// ── HELPER: captureStable ─────────────────────────────────────
+// Takes paired screenshots `settleMs` apart, hashes each, and writes the
+// final buffer to disk only after two consecutive captures match. Falls
+// back to writing the last buffer (with a warning) if stability is not
+// reached within `retries` attempts. Never throws — always produces a file.
+type ScreenshotOpts = {
+  path: string;
+  fullPage?: boolean;
+  animations?: 'disabled' | 'allow';
+  caret?: 'hide' | 'initial';
+};
+
+async function captureStable(
+  page: import('@playwright/test').Page,
+  opts: ScreenshotOpts,
+  retries: number = STABILITY_MAX_RETRIES,
+  settleMs: number = STABILITY_SETTLE_MS,
+): Promise<void> {
+  const { path, ...bufOpts } = opts;
+  await mkdir(dirname(path), { recursive: true });
+
+  // Baseline capture
+  let lastBuf  = await page.screenshot(bufOpts);
+  let lastHash = createHash('md5').update(lastBuf).digest('hex');
+
+  for (let i = 1; i <= retries; i++) {
+    await page.waitForTimeout(settleMs);
+    const buf  = await page.screenshot(bufOpts);
+    const hash = createHash('md5').update(buf).digest('hex');
+    if (hash === lastHash) {
+      console.log(`[stability] OK — pixel-stable after ${i * settleMs}ms (${i} retr${i === 1 ? 'y' : 'ies'})`);
+      await writeFile(path, buf);
+      return;
+    }
+    lastBuf  = buf;
+    lastHash = hash;
+  }
+
+  console.warn(
+    `[stability] WARN — page did not stabilise after ${retries} retries ` +
+    `(${retries * settleMs}ms). Writing last capture anyway; QA findings may be unreliable. ` +
+    `Common causes: animated backgrounds, perpetual skeletons, video/canvas, scroll-position drift.`
+  );
+  await writeFile(path, lastBuf);
+}

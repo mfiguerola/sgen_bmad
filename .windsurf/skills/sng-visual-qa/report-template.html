@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="[LANG_CODE]">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[VIEW NAME] — Visual QA</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         font-size: 14px; color: #1a1a1a; background: #f5f5f5; padding: 24px; }
+
+  /* ── Report header ─────────────────────────────── */
+  .report-header { background: #fff; border-radius: 12px; padding: 24px 32px;
+                   margin-bottom: 16px; border: 1px solid #e5e5e5; }
+  .report-header .qa-label { font-size: 11px; font-weight: 700; text-transform: uppercase;
+                              letter-spacing: .1em; color: #9ca3af; margin-bottom: 6px; }
+  .report-header h1 { font-size: 26px; font-weight: 700; margin-bottom: 12px;
+                      color: #0f172a; line-height: 1.2; }
+  .meta { display: flex; gap: 24px; color: #666; font-size: 13px; flex-wrap: wrap; }
+  .meta span strong { color: #1a1a1a; }
+  .severity-counts { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap;
+                     align-items: center; }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge.critico  { background: #fee2e2; color: #991b1b; }
+  .badge.notable  { background: #fef3c7; color: #92400e; }
+  .badge.menor    { background: #e0e7ff; color: #3730a3; }
+
+  /* ── Scope badge ────────────────────────────────── */
+  .scope-badge { display: inline-flex; align-items: center; gap: 6px;
+                 background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+                 border-radius: 6px; padding: 3px 10px; font-size: 12px;
+                 font-weight: 500; }
+  .scope-badge strong { font-weight: 700; }
+
+  /* ── Score panel ─────────────────────────────────── */
+  .score-panel { background: #fff; border-radius: 12px; padding: 20px 24px;
+                 margin-bottom: 16px; border: 1px solid #e5e5e5;
+                 display: grid; grid-template-columns: auto 1fr; gap: 0 28px;
+                 align-items: start; }
+
+  .score-number-block { display: flex; flex-direction: column; align-items: center;
+                        justify-content: center; padding-right: 28px;
+                        border-right: 1px solid #e5e5e5; min-width: 90px; }
+  .score-number { font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .score-number.high   { color: #16a34a; }
+  .score-number.medium { color: #d97706; }
+  .score-number.low    { color: #dc2626; }
+  .score-number.broken { color: #7f1d1d; }
+  .score-denom { font-size: 14px; color: #9ca3af; font-weight: 500; margin-top: 2px; }
+  .score-level { font-size: 12px; font-weight: 700; text-transform: uppercase;
+                 letter-spacing: .06em; margin-top: 4px; }
+  .score-level.high   { color: #16a34a; }
+  .score-level.medium { color: #d97706; }
+  .score-level.low    { color: #dc2626; }
+  .score-level.broken { color: #7f1d1d; }
+
+  .score-right { display: flex; flex-direction: column; gap: 14px; }
+
+  .aspect-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .aspect-chip { display: inline-flex; align-items: center; gap: 5px;
+                 font-size: 12px; font-weight: 600; padding: 3px 10px;
+                 border-radius: 20px; text-transform: lowercase; }
+  .aspect-chip .chip-icon { font-size: 11px; }
+  .aspect-chip.ok   { background: #dcfce7; color: #15803d; }
+  .aspect-chip.warn { background: #fef9c3; color: #854d0e; }
+  .aspect-chip.fail { background: #fee2e2; color: #991b1b; }
+
+  .insights-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .insights-list li { font-size: 13px; color: #374151; line-height: 1.5;
+                      padding-left: 16px; position: relative; }
+  .insights-list li::before { content: "•"; position: absolute; left: 0;
+                               color: #6b7280; font-weight: 700; }
+
+  /* ── Side-by-side comparison ───────────────────── */
+  .comparison-section { background: #fff; border-radius: 12px; padding: 24px;
+                        margin-bottom: 16px; border: 1px solid #e5e5e5; }
+  .comparison-section h2 { font-size: 14px; font-weight: 700; text-transform: uppercase;
+                           letter-spacing: .07em; color: #6b7280; margin-bottom: 14px; }
+  .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .capture-block .caption { display: block; font-size: 12px; font-weight: 600;
+                            text-transform: uppercase; letter-spacing: .06em;
+                            color: #666; margin-bottom: 8px; }
+  .capture-block .img-wrapper { position: relative; }
+  .capture-block img { width: 100%; border-radius: 8px; border: 1px solid #e5e5e5;
+                       display: block; }
+  .capture-block .size-badge { position: absolute; top: 8px; right: 8px;
+                                background: rgba(0,0,0,.55); color: #fff;
+                                font-size: 11px; font-family: monospace;
+                                padding: 2px 7px; border-radius: 4px;
+                                pointer-events: none; }
+
+  /* ── Cause badges ───────────────────────────────── */
+  .cause-badge { display: inline-block; font-size: 10px; font-weight: 700;
+                 text-transform: uppercase; letter-spacing: .06em;
+                 border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+  .cause-badge.impl-error      { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .cause-badge.browser-limit   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .cause-badge.data-mismatch   { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .cause-badge.design-ambiguity{ background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+  .cause-badge.unknown         { background: #f9fafb; color: #4b5563; border: 1px solid #d1d5db; }
+
+  /* ── Confidence indicators ──────────────────────── */
+  .confidence { display: inline-flex; align-items: center; gap: 4px;
+                font-size: 11px; font-weight: 600; text-transform: uppercase;
+                letter-spacing: .05em; color: #6b7280; }
+  .confidence-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .confidence.alta  .confidence-dot { background: #22c55e; }
+  .confidence.media .confidence-dot { background: #f59e0b; }
+  .confidence.baja  .confidence-dot { background: #d1d5db; border: 1px solid #9ca3af; }
+
+  /* ── Findings ───────────────────────────────────── */
+  .findings-section { margin-bottom: 16px; }
+  .findings-section > h2 { font-size: 14px; font-weight: 700; text-transform: uppercase;
+                            letter-spacing: .07em; color: #6b7280;
+                            margin-bottom: 14px; padding: 0 4px; }
+  .zone-group { margin-bottom: 16px; }
+  .zone-group-header { font-size: 12px; font-weight: 700; text-transform: uppercase;
+                       letter-spacing: .08em; color: #9ca3af; padding: 6px 0;
+                       border-bottom: 1px solid #e5e5e5; margin-bottom: 10px; }
+  .finding-card { background: #fff; border-radius: 10px; border: 1px solid #e5e5e5;
+                  border-left: 4px solid #ccc; padding: 16px 20px; margin-bottom: 10px; }
+  .finding-card.critico { border-left-color: #ef4444; }
+  .finding-card.notable  { border-left-color: #f59e0b; }
+  .finding-card.menor    { border-left-color: #6366f1; }
+
+  .finding-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .finding-id { font-family: monospace; font-size: 12px; color: #999;
+                background: #f5f5f5; padding: 2px 8px; border-radius: 4px; }
+  .finding-element { font-size: 14px; font-weight: 600; flex: 1; min-width: 120px; }
+  .aspect-badge { font-size: 11px; font-weight: 600; text-transform: uppercase;
+                  letter-spacing: .05em; color: #6b7280; background: #f3f4f6;
+                  border: 1px solid #e5e7eb; border-radius: 4px;
+                  padding: 2px 8px; white-space: nowrap; }
+
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+               margin-bottom: 10px; }
+  .diff-block { background: #f9f9f9; border-radius: 8px; padding: 10px 12px; }
+  .diff-block .diff-label { font-size: 11px; font-weight: 700; text-transform: uppercase;
+                             letter-spacing: .06em; margin-bottom: 5px; }
+  .diff-block.figma .diff-label  { color: #7c3aed; }
+  .diff-block.browser .diff-label { color: #0369a1; }
+  .diff-block p { font-size: 13px; color: #444; line-height: 1.5; }
+
+  .finding-action { font-size: 13px; }
+  .finding-action .meta-label { display: inline-block; font-size: 10px; font-weight: 700;
+                                 text-transform: uppercase; letter-spacing: .06em;
+                                 color: #999; margin-right: 6px; }
+  .finding-action p { display: inline; color: #333; line-height: 1.5; }
+  .finding-action.fix p { color: #166534; }
+  .finding-action.css-hint p { font-family: monospace; font-size: 12px; color: #0f172a; }
+
+  /* ── Browser Limitations ────────────────────────── */
+  .browser-limits-section { background: #eff6ff; border-radius: 12px; padding: 20px 24px;
+                             margin-bottom: 16px; border: 1px solid #bfdbfe; }
+  .browser-limits-section h2 { font-size: 14px; font-weight: 700; text-transform: uppercase;
+                                letter-spacing: .07em; color: #1d4ed8; margin-bottom: 6px; }
+  .browser-limits-section > p { font-size: 13px; color: #1e40af; margin-bottom: 14px;
+                                 line-height: 1.5; }
+  .limit-item { background: #fff; border-radius: 8px; border: 1px solid #bfdbfe;
+                padding: 12px 16px; margin-bottom: 8px; }
+  .limit-item .limit-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .limit-item .limit-element { font-size: 13px; font-weight: 600; color: #1e3a5f; }
+  .limit-item p { font-size: 13px; color: #374151; line-height: 1.5; }
+
+  /* ── Low Confidence ─────────────────────────────── */
+  .low-confidence-section { background: #fafafa; border-radius: 12px; padding: 20px 24px;
+                             margin-bottom: 16px; border: 1px dashed #9ca3af; }
+  .low-confidence-section h2 { font-size: 14px; font-weight: 700; text-transform: uppercase;
+                                letter-spacing: .07em; color: #4b5563; margin-bottom: 6px; }
+  .low-confidence-section > p { font-size: 13px; color: #6b7280; margin-bottom: 14px;
+                                 line-height: 1.5; }
+  .lc-item { background: #fff; border-radius: 8px; border: 1px solid #e5e7eb;
+             padding: 12px 16px; margin-bottom: 8px; }
+  .lc-item .lc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+  .lc-item .lc-element { font-size: 13px; font-weight: 600; color: #374151; }
+  .lc-item p { font-size: 13px; color: #6b7280; line-height: 1.5; }
+  .lc-label { font-size: 11px; font-weight: 700; text-transform: uppercase;
+              letter-spacing: .05em; background: #f3f4f6; color: #4b5563;
+              border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+  .lc-label.fast { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+
+  /* ── Ignored elements ───────────────────────────── */
+  .ignored-section { background: #fafafa; border-radius: 12px; padding: 20px 24px;
+                     margin-bottom: 16px; border: 1px dashed #e5c07b; }
+  .ignored-section h2 { font-size: 14px; font-weight: 700; text-transform: uppercase;
+                        letter-spacing: .07em; color: #92400e; margin-bottom: 6px; }
+  .ignored-section > p { font-size: 13px; color: #a16207; margin-bottom: 12px; }
+  .ignored-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ignored-item { font-size: 12px; color: #78350f; background: #fffbeb;
+                  border: 1px solid #fde68a; border-radius: 6px;
+                  padding: 4px 10px; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<!-- ── REPORT HEADER ─────────────────────────────────────────── -->
+<div class="report-header">
+  <div class="qa-label">Visual QA</div>
+  <h1>[VIEW NAME]</h1>
+  <div class="meta">
+    <span><strong>Fecha:</strong> [DATE]</span>
+    <span><strong>Viewport:</strong> [WIDTH]px</span>
+    <span><strong>Figma:</strong> [FRAME NAME]</span>
+    <span><strong>URL:</strong> [APP URL]</span>
+    <!-- ═══ CONDITIONAL — include ONLY if there are excluded zones ═══ -->
+    <span><strong>Excluidas:</strong> [zone1] · [zone2]</span>
+    <!-- ═══ END CONDITIONAL ═══ -->
+  </div>
+  <div class="severity-counts">
+    <span class="badge critico">[N] Crítico</span>
+    <span class="badge notable">[N] Notable</span>
+    <span class="badge menor">[N] Menor</span>
+    <!-- ═══ CONDITIONAL — include ONLY if ACTIVE_ASPECTS was specified ═══ -->
+    <span class="scope-badge"><strong>Scope:</strong> [aspect1] · [aspect2]</span>
+    <!-- ═══ END CONDITIONAL ═══ -->
+  </div>
+</div>
+
+<!-- ── SCORE PANEL ────────────────────────────────────────────── -->
+<div class="score-panel">
+
+  <div class="score-number-block">
+    <!-- SCORE_LEVEL_CLASS: high | medium | low | broken -->
+    <div class="score-number [SCORE_LEVEL_CLASS]">[GLOBAL_SCORE]</div>
+    <div class="score-denom">/ 100</div>
+    <div class="score-level [SCORE_LEVEL_CLASS]">[SCORE_LEVEL_LABEL]</div>
+  </div>
+
+  <div class="score-right">
+
+    <!-- Aspect chips — one per activated aspect (✓ or ⚠ in manifest)
+         chip class: ok | warn | fail
+         ok   = 0 findings in this aspect
+         warn = findings with severity MENOR only, or cause DATA_MISMATCH / DESIGN_AMBIGUITY
+         fail = any CRÍTICO or NOTABLE with cause IMPL_ERROR -->
+    <div class="aspect-grid">
+      <!-- Repeat for each activated aspect -->
+      <span class="aspect-chip ok"><span class="chip-icon">✓</span> layout</span>
+      <span class="aspect-chip warn"><span class="chip-icon">⚠</span> typography</span>
+      <span class="aspect-chip fail"><span class="chip-icon">✗</span> spacing</span>
+    </div>
+
+    <!-- Insights — 3 to 5 bullets, genuinely actionable, not boilerplate
+         Examples of good insights:
+           "Todos los hallazgos son DATA_MISMATCH — no hay errores de implementación CSS"
+           "La estructura visual está alineada; las diferencias son de contenido/idioma"
+           "Acción recomendada: repetir captura con mismo idioma y mismo estado funcional que Figma"
+           "La zona form tiene la mayor densidad de hallazgos (2 de 3)"
+           "Sin hallazgos IMPL_ERROR — no se generará handoff de implementación" -->
+    <ul class="insights-list">
+      <li>[Insight 1]</li>
+      <li>[Insight 2]</li>
+      <li>[Insight 3]</li>
+    </ul>
+
+  </div>
+</div>
+
+<!-- ── SIDE-BY-SIDE ──────────────────────────────────────────── -->
+<div class="comparison-section">
+  <h2>Comparativa visual</h2>
+  <div class="comparison-grid">
+    <div class="capture-block">
+      <span class="caption">Figma — Diseño original</span>
+      <div class="img-wrapper">
+        <img src="screenshots/figma-current.png" alt="Figma reference">
+        <span class="size-badge">[FIGMA_W] × [FIGMA_H] px</span>
+      </div>
+    </div>
+    <div class="capture-block">
+      <span class="caption">Browser — Implementación actual</span>
+      <div class="img-wrapper">
+        <img src="screenshots/browser-current.png" alt="Browser current">
+        <span class="size-badge">[BROWSER_W] × [BROWSER_H] px</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN FINDINGS ─────────────────────────────────────────── -->
+<div class="findings-section">
+  <h2>Hallazgos por zona</h2>
+
+  <!-- Repeat .zone-group for each zone that has main findings (IMPL_ERROR or DATA_MISMATCH) -->
+  <div class="zone-group">
+    <div class="zone-group-header">ZONE-NAME</div>
+
+    <!-- Repeat .finding-card for each finding — severity class: critico | notable | menor -->
+    <div class="finding-card critico">
+      <div class="finding-top">
+        <span class="finding-id">VQA-001</span>
+        <span class="finding-element">[Element name]</span>
+        <span class="badge critico">Crítico</span>
+        <span class="aspect-badge">[aspect]</span>
+        <!-- Cause badge — use matching class: impl-error | data-mismatch -->
+        <span class="cause-badge impl-error">IMPL_ERROR</span>
+        <!-- Confidence indicator -->
+        <span class="confidence alta"><span class="confidence-dot"></span>Alta</span>
+      </div>
+
+      <div class="diff-grid">
+        <div class="diff-block figma">
+          <div class="diff-label">Figma</div>
+          <p>[What the design shows]</p>
+        </div>
+        <div class="diff-block browser">
+          <div class="diff-label">Browser</div>
+          <p>[What the browser renders]</p>
+        </div>
+      </div>
+
+      <!-- For IMPL_ERROR: show css candidate + fix in one line (class="css-hint")
+           For DATA_MISMATCH: show required action (class="fix")
+           Omit entirely if the finding has no actionable fix -->
+      <div class="finding-action fix">
+        <span class="meta-label">Acción</span>
+        <p>[One actionable sentence]</p>
+      </div>
+    </div>
+
+  </div><!-- end zone-group -->
+</div>
+
+<!-- ═══ CONDITIONAL — include ONLY if BROWSER_LIMIT findings exist ═══ -->
+<div class="browser-limits-section">
+  <h2>Limitaciones de browser — no accionables</h2>
+  <p>Las siguientes diferencias son limitaciones conocidas del navegador o del sistema operativo. No representan errores de implementación y no requieren corrección CSS.</p>
+
+  <!-- Repeat .limit-item for each BROWSER_LIMIT finding -->
+  <div class="limit-item">
+    <div class="limit-top">
+      <span class="finding-id">VQA-0NN</span>
+      <span class="limit-element">[Element] — [zone-name]</span>
+      <span class="cause-badge browser-limit">BROWSER_LIMIT</span>
+    </div>
+    <p>[Description of the browser limitation and why it cannot be fixed with standard CSS]</p>
+  </div>
+</div>
+<!-- ═══ END CONDITIONAL ═══ -->
+
+<!-- ═══ CONDITIONAL — include ONLY if LOW_CONFIDENCE findings exist ═══ -->
+<div class="low-confidence-section">
+  <h2>Confianza insuficiente — requiere verificación manual</h2>
+  <p>Los siguientes elementos muestran posibles diferencias que no pueden confirmarse desde capturas estáticas. Verificar con DevTools antes de decidir si requieren corrección.</p>
+
+  <!-- Repeat .lc-item for each UNKNOWN or DESIGN_AMBIGUITY finding -->
+  <div class="lc-item">
+    <div class="lc-top">
+      <span class="finding-id">VQA-0NN</span>
+      <span class="lc-element">[Element] — [zone-name]</span>
+      <!-- Label options: "Requiere DevTools" | "Necesita spec de diseño" | "FAST — sin muestrear" -->
+      <!-- For FAST color notes, add class "fast" to lc-label -->
+      <span class="lc-label">Requiere DevTools</span>
+      <span class="cause-badge unknown">UNKNOWN</span>
+    </div>
+    <p>[Description of observed difference and why confidence is low]</p>
+  </div>
+</div>
+<!-- ═══ END CONDITIONAL ═══ -->
+
+<!-- ═══ CONDITIONAL — include ONLY if IGNORED_ELEMENTS was specified ═══ -->
+<div class="ignored-section">
+  <h2>Elementos ignorados</h2>
+  <p>Los siguientes elementos fueron identificados visualmente pero excluidos de la comparativa por indicación del usuario.</p>
+  <div class="ignored-list">
+    <span class="ignored-item">[zone-name] — [brief visual description]</span>
+  </div>
+</div>
+<!-- ═══ END CONDITIONAL ═══ -->
+
+</body>
+</html>
