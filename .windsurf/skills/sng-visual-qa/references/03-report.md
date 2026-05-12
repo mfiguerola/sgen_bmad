@@ -12,64 +12,32 @@ Session is loaded and all findings are recorded. Your sole objective is to compu
 
 ### Step 3.0 — Load session + resolve output filename
 
-**Load session file** (Write tool → `/tmp/vqa_load_session.py`):
-
-```python
-import json, os
-path = "sng-visual-qa-output/vqa-session.json"
-if os.path.exists(path):
-    s = json.load(open(path))
-    print(f"SESSION LOADED: {len(s.get('findings', []))} findings  view={s['session']['view_name']}")
-else:
-    print("SESSION NOT FOUND — using conversational state")
-```
-
-Execute and cleanup:
+**Load session file:**
 
 ```bash
-python3 /tmp/vqa_load_session.py && rm /tmp/vqa_load_session.py
+python3 skills/sng-visual-qa/scripts/load_session.py
 ```
 
-If `SESSION LOADED` → use `findings[]` array from the JSON to build the report.  
-If `SESSION NOT FOUND` → continue with findings from conversational state (fallback).
+The script prints either `SESSION LOADED: N findings  view=<view>` or `SESSION NOT FOUND — using conversational state`. If loaded, the report is built from `findings[]` in the JSON; otherwise fall back to the conversational state.
 
 **Resolve output filename** — compute the next available version number for this view and date:
 
 ```bash
-python3 - << 'PYEOF'
-import os
-
-view = "VIEW_NAME"        # replace with actual VIEW_NAME
-date = "YYYY-MM-DD"       # replace with actual date
-base = f"sng-visual-qa-output/qa-report-{view}-{date}"
-ext  = ".html"
-v = 1
-while os.path.exists(f"{base}-v{v}{ext}"):
-    v += 1
-print(f"{base}-v{v}{ext}")
-PYEOF
+python3 skills/sng-visual-qa/scripts/resolve_report_path.py --view VIEW_NAME --date YYYY-MM-DD
 ```
 
-Store the printed path as `REPORT_PATH`. Use it as the filename for all subsequent steps in this phase.
+Store the single printed line as `REPORT_PATH`. Use it as the filename for all subsequent steps in this phase.
 
 **Naming pattern:** `sng-visual-qa-output/qa-report-[VIEW_NAME]-[YYYY-MM-DD]-v[N].html`
 - First run of the day → `-v1`
 - Second run (same view, same day) → `-v2`, and so on
 - The highest version number is always the most recent report
 
-**Update session file** with `REPORT_PATH` (inline, single line — Write tool → `/tmp/vqa_set_report.py`):
+**Update session file with `REPORT_PATH`:**
 
-```python
-import json, os
-path = "sng-visual-qa-output/vqa-session.json"
-if os.path.exists(path):
-    s = json.load(open(path))
-    s["session"]["report_path"] = "REPORT_PATH"   # replace with actual REPORT_PATH
-    json.dump(s, open(path, "w"), indent=2, ensure_ascii=False)
-    print("SESSION: report_path updated")
+```bash
+python3 skills/sng-visual-qa/scripts/set_report_path.py --path REPORT_PATH
 ```
-
-Execute and cleanup: `python3 /tmp/vqa_set_report.py && rm /tmp/vqa_set_report.py`
 
 Generate a single self-contained HTML file at `REPORT_PATH`.
 
@@ -80,11 +48,11 @@ Read `comparison_mode` from the session file and apply the corresponding label s
 **If `comparison_mode = URL_VS_URL`:**
 - Left side label: **"Reference"** (show URL-A in smaller text below the label)
 - Right side label: **"New"** (show URL-B in smaller text below the label)
-- Report main title: *"Visual QA — Migration URL vs URL"*
-- Header badge (alongside date and viewport): *"Mode: Migration"*
+- Report main title: *"Visual QA — Parity URL vs URL"*
+- Header badge (alongside date and viewport): *"Mode: Parity"*
 - Replace every occurrence of the word *"Figma"* in section headings, finding cards, and score panels with *"Reference"*
 - Replace every occurrence of the word *"Browser"* in section headings, finding cards, and score panels with *"New"*
-- Insights must include a bullet: *"Migration comparison — findings represent visual regressions between the reference implementation (URL-A) and the new implementation (URL-B)"*
+- Insights must include a bullet: *"Parity comparison — findings represent visual regressions between the reference (URL-A) and the new implementation (URL-B)"*
 
 **If `comparison_mode = FIGMA_VS_BROWSER`:**
 - Labels remain "Figma" and "Browser" as in the current template. No changes.
@@ -140,91 +108,21 @@ Score level thresholds:
 - ≥ 35 → class `low` / label "Baja"
 - < 35 → class `broken` / label "Rota"
 
-**Compute via script** (Write tool → `/tmp/vqa_score.py`):
+**Compute via script:**
 
-```python
-import json, os
-
-PATH = "sng-visual-qa-output/vqa-session.json"
-if not os.path.exists(PATH):
-    print("SCORE: session not found — using fallback 100 / Alta")
-    raise SystemExit(0)
-
-session = json.load(open(PATH))
-
-# Build zone-name → priority map from manifest. Strip sub-element suffix when matching.
-zone_priority = {}
-for z in session.get("manifest", {}).get("zones", []):
-    name = (z.get("name") or "").strip()
-    pri  = z.get("priority")
-    if name and isinstance(pri, int):
-        zone_priority[name] = pri
-
-def factor(priority):
-    if priority == 1: return 1.5
-    if priority == 2: return 1.2
-    return 1.0
-
-SEV_PTS = {"CRÍTICO": 20, "CRITICO": 20, "NOTABLE": 8, "MENOR": 3}
-COUNTABLE_CAUSES = {"IMPL_ERROR", "DATA_MISMATCH"}
-
-raw_pts   = 0.0
-counts    = {"CRÍTICO": 0, "NOTABLE": 0, "MENOR": 0}
-breakdown = []
-
-for f in session.get("findings", []):
-    cause = (f.get("cause") or "").strip()
-    if cause not in COUNTABLE_CAUSES:
-        continue
-    sev_raw = (f.get("severity") or "").strip()
-    pts     = SEV_PTS.get(sev_raw)
-    if pts is None:
-        continue
-    sev_key = "CRÍTICO" if sev_raw in ("CRÍTICO", "CRITICO") else sev_raw
-    if sev_key in counts:
-        counts[sev_key] += 1
-    zone_full = (f.get("zone") or "").strip()
-    zone_base = zone_full.split(">")[0].strip()
-    pri       = zone_priority.get(zone_base)
-    fac       = factor(pri)
-    weighted  = pts * fac
-    raw_pts  += weighted
-    breakdown.append({
-        "id":           f.get("id", "?"),
-        "zone":         zone_base,
-        "severity":     sev_key,
-        "base_pts":     pts,
-        "priority":     pri,
-        "factor":       fac,
-        "weighted_pts": round(weighted, 1),
-    })
-
-score = max(0, round(100 - raw_pts))
-if   score >= 85: level, label = "high",   "Alta"
-elif score >= 60: level, label = "medium", "Media"
-elif score >= 35: level, label = "low",    "Baja"
-else:             level, label = "broken", "Rota"
-
-session["score"] = {
-    "global":      score,
-    "level":       level,
-    "level_label": label,
-    "counts":      counts,
-    "raw_pts":     round(raw_pts, 1),
-    "breakdown":   breakdown,
-}
-json.dump(session, open(PATH, "w"), indent=2, ensure_ascii=False)
-
-print(f"GLOBAL_SCORE = {score}  ({label})  [class={level}]")
-print(f"  Counts: CRÍTICO={counts['CRÍTICO']}  NOTABLE={counts['NOTABLE']}  MENOR={counts['MENOR']}")
-print(f"  Raw weighted pts: {raw_pts:.1f}")
-for b in breakdown:
-    pri = b["priority"] if b["priority"] is not None else "—"
-    print(f"  {b['id']:9s} zone={b['zone']:24s} {b['severity']:8s} {b['base_pts']:2d} × {b['factor']:.1f} = {b['weighted_pts']:5.1f}  (priority={pri})")
-print("SESSION: score persisted")
+```bash
+python3 skills/sng-visual-qa/scripts/score.py
 ```
 
-Execute and cleanup: `python3 /tmp/vqa_score.py && rm /tmp/vqa_score.py`
+The script reads `sng-visual-qa-output/vqa-session.json`, applies the weighting above (only `IMPL_ERROR` and `DATA_MISMATCH` findings count), persists the result under `session.score`, and prints:
+
+```
+GLOBAL_SCORE = <N>  (<label>)  [class=<level>]
+  Counts: CRÍTICO=<n>  NOTABLE=<n>  MENOR=<n>
+  Raw weighted pts: <pts>
+  <per-finding breakdown>
+SESSION: score persisted
+```
 
 Use the printed `GLOBAL_SCORE`, `level` (as `[SCORE_LEVEL_CLASS]` in the template), and `level_label` (as `[SCORE_LEVEL_LABEL]`) when writing the HTML.
 
@@ -250,7 +148,7 @@ Write 3–5 bullets specific to this report. Rules:
 
 The report must include:
 
-1. **Header** — view name, date, viewport, finding counts by severity; excluded zones as a single inline note (not a separate section); if FOCUS mode active, add *"Analysis restricted to: [zones]"* note (see Step 3.0-M); active aspects if scoped; MIGRATION mode badge if `comparison_mode = URL_VS_URL`
+1. **Header** — view name, date, viewport, finding counts by severity; excluded zones as a single inline note (not a separate section); if FOCUS mode active, add *"Analysis restricted to: [zones]"* note (see Step 3.0-M); active aspects if scoped; PARITY mode badge if `comparison_mode = URL_VS_URL`
 2. **Score panel** — global score (number + level), per-aspect chips (ok/warn/fail), insights bullets
 3. **Side-by-side image comparison** — both captures at the same visual scale, labeled per mode (Figma/Browser or Reference/New), with pixel dimensions; in URL_VS_URL mode, show URL-A and URL-B below each label
 4. **Main findings by zone** — grouped by zone, ordered by manifest priority; each card shows: element, severity, aspect, cause, confidence, Figma/Browser diff, and one "Action" line (CSS candidate + fix for IMPL_ERROR; required action for DATA_MISMATCH; omit if no fix)
@@ -270,4 +168,4 @@ Include `REPORT_PATH` in the single completion line sent to the user.
 
 > **Language adaptation:** Replace all visible text labels in the template with equivalents in `{communication_language}`. Set `lang` attribute on `<html>` to the appropriate BCP 47 code.
 
-See `skills/sng-visual-qa/report-template.html`.
+See `skills/sng-visual-qa/templates/report-template.html`.

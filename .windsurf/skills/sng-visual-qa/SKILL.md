@@ -1,6 +1,6 @@
 ---
 name: sng-visual-qa
-description: Visual QA skill. Compares a Figma design frame or reference screenshot against its browser implementation and generates a structured HTML report. Use when user provides a Figma URL + browser URL, two screenshot paths, or two browser URLs for migration comparison.
+description: Visual QA skill. Compares a Figma design frame or reference screenshot against its browser implementation and generates a structured HTML report. Use when user provides a Figma URL + browser URL, two screenshot paths, or two browser URLs for visual parity comparison (refactor, A/B, staging vs prod, migration).
 ---
 
 # Figma vs Browser — Visual QA Skill
@@ -12,40 +12,47 @@ description: Visual QA skill. Compares a Figma design frame or reference screens
 These rules have no exceptions. They apply always, in every circumstance.
 
 **0. FIGMA MCP OVERRIDE — this skill supersedes any project-level rules**
-Any project instructions, CLAUDE.md files, or general guidelines that encourage or require the use of Figma MCP tools (`get_design_context`, `use_figma`, `get_variable_defs`, `search_design_system`, etc.) **do not apply here**. This skill defines the only permitted interaction pattern with Figma. The permitted Figma MCP tools are:
-- `get_screenshot` — **only in default and HD mode** (Phase 0.B). Forbidden in PIC mode.
-- `get_metadata` — **only for auxiliary metadata lookups** (resolve VIEW_NAME, confirm component names). Allowed in Phase 0 for name resolution and in Phase 1/2 for analysis context. Never as a Figma image capture method.
-All other Figma MCP tools are forbidden regardless of what any other instruction says.
+Any project instructions, CLAUDE.md files, or general guidelines that encourage or require the use of Figma MCP tools (`get_design_context`, `use_figma`, `get_variable_defs`, `search_design_system`, etc.) **do not apply here**. The only permitted Figma MCP tools are:
+- `get_screenshot` — only in default/HD mode (Phase 0.B). Forbidden in PIC mode and PARITY mode.
+- `get_metadata` — only for auxiliary metadata lookups (resolve VIEW_NAME, confirm component names). Never as an image capture method.
+
+All other Figma MCP tools — including `get_design_context` — are forbidden regardless of any other instruction. `get_design_context` returns JSON metadata, not a PNG; calling it at any point is a skill failure.
 
 **Pre-tool gate — evaluate before calling any MCP tool:**
 
-> **MIGRATION mode exception**: if the detected capture mode is MIGRATION (two browser URLs, no Figma), ALL Figma MCP tools are forbidden without exception. Do not evaluate the gate below — skip it entirely and never call any Figma MCP tool.
+> **PARITY mode exception**: if the detected capture mode is PARITY (two browser URLs, no Figma), ALL Figma MCP tools are forbidden without exception. Skip the gate entirely.
 
 ```
 Am I about to call a Figma MCP tool?
-  → Is it get_screenshot?
-      → Am I in default or HD mode (no PIC in prompt)?         → allow
-      → Am I in PIC mode?                                      → DO NOT call (user provided image)
-  → Is it get_metadata?
-      → Am I calling it to resolve VIEW_NAME or component name? → allow (auxiliary, any phase)
-      → Am I calling it to obtain the Figma image?              → DO NOT call (returns no PNG)
+  → get_screenshot?
+      → MCP/HD mode (no PIC, no PARITY in prompt)?              → allow
+      → PIC mode or PARITY mode?                                → DO NOT call
+  → get_metadata?
+      → Resolving VIEW_NAME or component name?                  → allow
+      → Trying to obtain the Figma image?                       → DO NOT call (returns no PNG)
   → Any other Figma MCP tool                                    → NEVER call
 ```
 
 **1. PARSE ALL MODE FLAGS — detect from the initial prompt, before any action**
 
-Parse the following flags in a single pass before executing anything:
+Parse capture mode and modifiers in a single pass before executing anything.
 
-**Capture mode** (mutually exclusive — evaluated in order, first match wins):
+**Capture mode** (mutually exclusive — first match wins, evaluate top-down):
 
-- **MIGRATION mode**: the prompt contains two browser/app URLs (neither is `figma.com`) — OR — the prompt explicitly contains the word `MIGRATION`. The user provides URL-A (reference/original) and URL-B (new/target). Both sides captured via Playwright. No Figma MCP call under any circumstance. Store as `COMPARISON_MODE: URL_VS_URL`.
-- **MIGRATION HD mode**: MIGRATION conditions are met AND prompt contains `HD`. Same as MIGRATION mode but both Playwright captures run at `deviceScaleFactor: 2`. Store as `COMPARISON_MODE: URL_VS_URL`.
-- **MCP mode** (default): the prompt does **not** contain `PIC`, `MIGRATION`, and includes a `figma.com` URL. The user provides a Figma URL + browser URL. Use `get_screenshot` from the Figma MCP to capture the frame (see Phase 0.B). Figma captured at 2x, resized to 1x. Browser at standard resolution. Store as `COMPARISON_MODE: FIGMA_VS_BROWSER`.
-- **HD mode**: the prompt contains `HD` but **not** `PIC` or `MIGRATION`, and includes a `figma.com` URL. Same as MCP mode but Figma capture stays at 2x and browser is captured at `deviceScaleFactor: 2`. Store as `COMPARISON_MODE: FIGMA_VS_BROWSER`.
-- **PIC mode** *(fallback)*: the prompt contains `PIC` but **not** `HD` or `MIGRATION`. The user provides a **local PNG file path** for Figma + a browser URL. Copy the provided file directly (see Phase 0.B-PIC). No Figma MCP call. Browser at standard resolution. Store as `COMPARISON_MODE: FIGMA_VS_BROWSER`.
-- **PIC HD mode** *(fallback HD)*: the prompt contains both `PIC` and `HD` but **not** `MIGRATION`. Same as PIC mode but browser is captured at `deviceScaleFactor: 2`. Store as `COMPARISON_MODE: FIGMA_VS_BROWSER`.
+| Mode | Trigger (in prompt) | Figma source | Figma scale | Browser scale | COMPARISON_MODE |
+|---|---|---|---|---|---|
+| **PARITY** | `PARITY` keyword OR two non-figma URLs | URL-A via Playwright | n/a (1x capture) | 1x | `URL_VS_URL` |
+| **PARITY HD** | `PARITY` + `HD` | URL-A via Playwright | n/a (2x capture) | 2x | `URL_VS_URL` |
+| **PIC** | `PIC` (no `HD`, no `PARITY`) | user-provided PNG | 2x → resized to 1x | 1x | `FIGMA_VS_BROWSER` |
+| **PIC HD** | `PIC` + `HD` (no `PARITY`) | user-provided PNG (already 2x) | 2x kept | 2x | `FIGMA_VS_BROWSER` |
+| **MCP** *(default)* | none of the above + `figma.com` URL | `get_screenshot` MCP | 2x → resized to 1x | 1x | `FIGMA_VS_BROWSER` |
+| **MCP HD** | `HD` only (no `PIC`, no `PARITY`) + `figma.com` URL | `get_screenshot` MCP | 2x kept | 2x | `FIGMA_VS_BROWSER` |
 
-Evaluate MIGRATION first — if the prompt has two browser URLs or the word MIGRATION, it is always MIGRATION regardless of other flags. If the prompt does not contain `PIC` or `MIGRATION` → MCP mode. No exceptions.
+Evaluation precedence: PARITY → PIC → MCP. The `HD` modifier composes with the capture mode it qualifies.
+
+> **`MIGRATION` deprecated alias** — Accept `MIGRATION` and `MIGRATION HD` as aliases for `PARITY` and `PARITY HD` during the deprecation window. When detected, treat the run as PARITY and emit ONE setup-time warning to chat in `{communication_language}`:
+> *"⚠ `MIGRATION` está deprecado, usa `PARITY`. Continuando en modo PARITY."* (adapt wording to language).
+> Do not warn again in the same run. Persist `capture_mode` as `PARITY` (or `PARITY HD`) in the session file.
 
 **Speed mode** (independent modifier — combinable with any capture mode):
 - **FAST mode**: the user explicitly includes the word `FAST` in their initial prompt. Color pixel sampling is skipped entirely. Visually obvious color differences are noted as unverified impressions in the Low Confidence block of the report, labeled `FAST — not sampled`. All other aspects (layout, sizing, spacing, typography, effects, icons, states) are analyzed normally.
@@ -62,26 +69,13 @@ Recommended FAST use case: quick structural review when color accuracy is known 
 Detect at prompt parse time. If both FOCUSED_ZONES and user-specified EXCLUDED_ZONES are present, EXCLUDED takes precedence — a zone that appears in both is excluded.
 
 **2. THE ONLY VALID OUTPUT IS THE HTML FILE**
-The skill is not complete until `REPORT_PATH` (computed in Phase 3 Step 3.0 — format: `sng-visual-qa-output/qa-report-[view-name]-[YYYY-MM-DD]-v[N].html`) exists on disk and has been verified.
-**Do not reply to the user. Do not list findings in chat. Do not summarise.** The sequence always ends with: write the HTML → verify it → send one line. Nothing else.
+The skill is not complete until `REPORT_PATH` (computed in Phase 3 Step 3.0 — format: `sng-visual-qa-output/qa-report-[view-name]-[YYYY-MM-DD]-v[N].html`) exists on disk and has been verified. Do not reply to the user, list findings, or summarise in chat. The sequence always ends with: write the HTML → verify it → send one line. Phase 0.D enforces the width-difference gate (≤ 24 px) as a hard stop.
 
-**3. NEVER REPLY BEFORE THE HTML EXISTS**
-Before typing any response, ask: *"Does the HTML file exist on disk and pass the exit gate?"* If no — even if analysis is complete — go to Phase 3 first.
-
-**4. `get_design_context` IS NEVER PERMITTED IN THIS SKILL**
-It returns JSON metadata, not a PNG. There is no path from its output to a usable image. Calling it at any point is a skill failure.
-
-**5. WIDTH VERIFICATION — strict gate**
-After obtaining both captures (Phase 0.D):
-- Width difference ≤ 24px → continue
-- Width difference > 24px → **STOP**. Report exact dimensions and difference. End.
-
-**6. EXCEPTIONS — only these cases allow more text in chat before the HTML:**
-- Phase 0 fails (resources unavailable, invalid token, inaccessible URL)
-- Phase 0.D detects a blocking failure
-- 01-triage produces HOLD or INVALID verdict
-- The user responds to the Scope Manifest human gate
+**3. EXCEPTIONS — only these cases allow more text in chat before the HTML:**
+- Phase 0 fails (resources unavailable, invalid token, inaccessible URL, blocking width gate)
+- 01-triage produces HOLD or INVALID verdict, or the user responds to the Scope Manifest human gate
 - The user asks an explicit question
+- A one-line `MIGRATION` deprecation warning at setup time (see Rule 1)
 - Phase 4 is in progress (post-report findings handoff)
 
 ---
@@ -92,7 +86,7 @@ This skill performs a structured, two-step visual QA comparison between two visu
 
 - **Figma vs Browser** (`COMPARISON_MODE: FIGMA_VS_BROWSER`): a Figma design frame compared against its browser implementation. Default mode.
 
-- **URL vs URL** (`COMPARISON_MODE: URL_VS_URL`, triggered by `MIGRATION`): two browser URLs compared against each other. Designed for code migrations and refactors where visual parity is expected.
+- **URL vs URL** (`COMPARISON_MODE: URL_VS_URL`, triggered by `PARITY`): two browser URLs compared against each other. Designed for any case where visual parity is expected — refactor before/after, A/B variants, PR preview vs main, staging vs prod, and code migrations.
 
 **Phase 1 — Triage** (`01-triage.md`): holistic evaluation of both images, dynamic zone detection, divergence estimation per zone, aspect activation, and production of a Scope Manifest. Ends with a human gate.
 
@@ -133,8 +127,9 @@ Provide one of the two options:
 | `PIC` | *Fallback.* User provides a pre-exported Figma PNG. Browser captured live at 1x. No MCP. |
 | `PIC HD` | *Fallback HD.* User provides a Figma PNG at 2x. Browser captured at 2x. No MCP. |
 | `FAST` | Skips color sampling. Color differences are noted visually in Low Confidence without verifying hex. Combinable with any mode. |
-| `MIGRATION` | Compares two browser URLs without Figma. Useful for migrations and refactors where visual parity is expected. No MCP. |
-| `MIGRATION HD` | Same as MIGRATION but both captures at 2x. |
+| `PARITY` | Compares two browser URLs without Figma. Useful when visual parity is expected: refactor before/after, A/B, staging vs prod, PR preview vs main, migrations. No MCP. |
+| `PARITY HD` | Same as PARITY but both captures at 2x. |
+| `MIGRATION` / `MIGRATION HD` | *Deprecated aliases for `PARITY` / `PARITY HD`.* Still accepted; the skill emits a one-line setup warning when used. |
 
 **Optional parameters** *(all options)*
 
@@ -165,14 +160,14 @@ sng-visual-qa FAST PIC /Users/me/exports/design.png  http://localhost:3000/setti
 # Option A — two local files (no automatic capture)
 sng-visual-qa /path/to/figma.png /path/to/browser.png
 
-# MIGRATION — compare two browser URLs (without Figma)
-sng-visual-qa MIGRATION http://localhost:3000/dashboard http://localhost:4000/dashboard
+# PARITY — compare two browser URLs (without Figma)
+sng-visual-qa PARITY http://localhost:3000/dashboard http://localhost:4000/dashboard
 
-# MIGRATION HD — both captures at 2x
-sng-visual-qa MIGRATION HD http://old.staging.com/settings http://new.staging.com/settings
+# PARITY HD — both captures at 2x
+sng-visual-qa PARITY HD http://old.staging.com/settings http://new.staging.com/settings
 
-# MIGRATION + FOCUS — only review the sidebar after migration
-sng-visual-qa MIGRATION http://localhost:3000/home http://localhost:4000/home only the sidebar
+# PARITY + FOCUS — only review the sidebar after a refactor
+sng-visual-qa PARITY http://localhost:3000/home http://localhost:4000/home only the sidebar
 
 # FOCUS — with Figma, only analyze the header
 sng-visual-qa https://figma.com/design/ABC/file?node-id=1-2  http://localhost:3000 focus on the header
@@ -222,14 +217,14 @@ npx playwright --version >/dev/null 2>&1 && echo "Playwright: OK" || echo "Playw
 - Authentication credentials if required
 - *(Optional)* Zones to exclude (natural language)
 
-**Option C — Two browser URLs (MIGRATION mode)**
+**Option C — Two browser URLs (PARITY mode)**
 - URL-A: reference/original URL (the baseline)
 - URL-B: new/target URL (the implementation being verified)
 - Target viewport width (default: 1440)
 - Authentication credentials if required (applied to both captures; if credentials differ per URL, ask the user to specify separately)
 - *(Optional)* Zones to exclude, focused zones, ignored elements
 
-VIEW_NAME derivation in MIGRATION mode: take the last meaningful path segment from URL-B. If too generic (`/`, `/app`, UUID, numeric ID), try URL-A. If still generic → ask the user.
+VIEW_NAME derivation in PARITY mode: take the last meaningful path segment from URL-B. If too generic (`/`, `/app`, UUID, numeric ID), try URL-A. If still generic → ask the user.
 
 **Optional parameters — all options**
 - **Ignored elements**: UI elements to skip (e.g. *"ignore client logos"*). Store as `IGNORED_ELEMENTS`.
@@ -386,9 +381,9 @@ print(f'Resized to {img.width}x{img.height}')
 
 ---
 
-### 0.B-MIGRATION — Reference capture (MIGRATION mode)
+### 0.B-PARITY — Reference capture (PARITY mode)
 
-> Use **only** when MIGRATION mode is active (`COMPARISON_MODE: URL_VS_URL`). Captures URL-A (reference/original) via Playwright and saves it to `figma-current.png` — the canonical filename that preserves full downstream compatibility with Phase 2 pixel-sampling scripts.
+> Use **only** when PARITY mode is active (`COMPARISON_MODE: URL_VS_URL`). Captures URL-A (reference/original) via Playwright and saves it to `figma-current.png` — the canonical filename that preserves full downstream compatibility with Phase 2 pixel-sampling scripts.
 
 #### Step 1 — Derive VIEW_NAME
 
@@ -401,7 +396,7 @@ mkdir -p sng-visual-qa-output/screenshots
 
 #### Step 3 — Create and run the Playwright test for URL-A
 
-Copy `skills/sng-visual-qa/snapshot.spec.ts.template` to `tests/visual-qa/snapshot.spec.ts` and fill in:
+Copy `skills/sng-visual-qa/templates/snapshot.spec.ts.template` to `tests/visual-qa/snapshot.spec.ts` and fill in:
 - `TARGET_URL` — URL-A (reference/original)
 - `TARGET_WIDTH` — viewport width (default: 1440)
 - `HD_MODE` — `true` if prompt contains `HD`
@@ -422,10 +417,10 @@ mv sng-visual-qa-output/screenshots/browser-current.png \
 
 ---
 
-### 0.C — Browser/Target capture (Option B and MIGRATION mode)
+### 0.C — Browser/Target capture (Option B and PARITY mode)
 
 > **Option B**: captures the app browser URL → `browser-current.png`.
-> **MIGRATION mode**: captures URL-B (new/target) → `browser-current.png`. Run this step after 0.B-MIGRATION completes.
+> **PARITY mode**: captures URL-B (new/target) → `browser-current.png`. Run this step after 0.B-PARITY completes.
 
 #### Step 1 — Ensure test directory
 ```bash
@@ -434,8 +429,8 @@ mkdir -p tests/visual-qa
 
 #### Step 2 — Create and run the Playwright test
 
-Copy `skills/sng-visual-qa/snapshot.spec.ts.template` to `tests/visual-qa/snapshot.spec.ts` and fill in:
-- `TARGET_URL` — app URL (Option B) or URL-B/target (MIGRATION mode)
+Copy `skills/sng-visual-qa/templates/snapshot.spec.ts.template` to `tests/visual-qa/snapshot.spec.ts` and fill in:
+- `TARGET_URL` — app URL (Option B) or URL-B/target (PARITY mode)
 - `TARGET_WIDTH` — Figma/reference frame width (default: 1440)
 - `HD_MODE` — `true` if prompt contains `HD` (regardless of whether PIC is present)
 - Auth fields per resolved `AUTH_MODE`
@@ -459,61 +454,20 @@ npx playwright test tests/visual-qa/snapshot.spec.ts
 > Mandatory regardless of capture mode. Verifies both files and checks width alignment in a single pass.
 
 > **MCP-DIRECT mode exception**: if `MCP_DIRECT: true`, `figma-current.png` does not exist on disk. In this case:
-> 1. Call `get_metadata(fileKey, nodeId)` — extract `width` from the node's bounding box (attribute `width` in the XML response). Store as `figma_w`. Use `height` as `figma_h`.
-> 2. Run the validation script below **only for `browser-current.png`** (skip the figma path check).
-> 3. Compare `figma_w` (from metadata) against the browser screenshot width from PIL.
+> 1. Call `get_metadata(fileKey, nodeId)` — extract `width` and `height` from the node's bounding box (XML response). Store as `figma_w`, `figma_h`.
+> 2. Invoke `validate_captures.py` with `--mcp-direct --figma-width <figma_w> --figma-height <figma_h>` — the script skips the figma file check and uses the provided dims.
 
-> **Write → Execute → Cleanup pattern required** (PIL's C extensions don't yield to SIGALRM; heredoc fails under context compression). See 02-analysis.md for full rationale.
-
-**Step 1 — write script** (Write tool → `/tmp/vqa_validate.py`):
-
-```python
-import os
-from PIL import Image
-
-PATHS = {
-    'figma':   'sng-visual-qa-output/screenshots/figma-current.png',
-    'browser': 'sng-visual-qa-output/screenshots/browser-current.png',
-}
-dims = {}
-ok = True
-for label, path in PATHS.items():
-    if not os.path.exists(path):
-        print(f'FILES: FAIL — {label} not found at {path}'); ok = False; continue
-    size = os.path.getsize(path)
-    if size == 0:
-        print(f'FILES: FAIL — {label} is 0 bytes'); ok = False; continue
-    try:
-        img = Image.open(path)
-        w, h = img.size  # header-only read; raises on corrupt files
-        if w == 0 or h == 0:
-            raise ValueError(f'zero dimension: {w}x{h}')
-    except Exception as e:
-        print(f'FILES: FAIL — {label} decode error: {e}'); ok = False; continue
-    dims[label] = (w, h, img.format, size)
-    print(f'FILES: OK | {label} | {img.format} | {w}x{h} px | {size/1024:.1f} KB')
-if not ok:
-    raise SystemExit(1)
-diff = abs(dims['figma'][0] - dims['browser'][0])
-print(f'width_diff={diff}px')
-if diff <= 24:
-    print('WIDTH_CHECK=PASS')
-else:
-    print(f'WIDTH_CHECK=FAIL — difference of {diff}px exceeds the 24px margin')
-    raise SystemExit(1)
-```
-
-**Step 2 — execute:**
+**Execute the validation script:**
 
 ```bash
-python3 /tmp/vqa_validate.py
+# Normal flow (both captures on disk):
+python3 skills/sng-visual-qa/scripts/validate_captures.py
+
+# MCP-DIRECT flow (figma image only in chat context):
+python3 skills/sng-visual-qa/scripts/validate_captures.py --mcp-direct --figma-width <figma_w> --figma-height <figma_h>
 ```
 
-**Step 3 — cleanup:**
-
-```bash
-rm /tmp/vqa_validate.py
-```
+The script prints `FILES: OK | <label> | ...` per capture, then `WIDTH_CHECK=PASS` or `WIDTH_CHECK=FAIL`. Exit 0 on success, 1 on any failure.
 
 - `FILES: FAIL` → **STOP**. Report exact failure.
 - `WIDTH_CHECK=FAIL` → **STOP**. Report both widths, difference, 24px margin, and instruction to adjust viewport.
@@ -523,49 +477,38 @@ Height is not a blocking condition. If browser is taller, analyze only the top `
 
 ### 0.E — Initialize session file
 
-Write the session config to disk so Phase 2 findings and Phase 3 can survive context compression.
+Write the session config to disk so Phase 2 findings and Phase 3 can survive context compression. The agent only writes the JSON input; `init_session.py` adds the empty `manifest`/`findings`/`bg_scans` skeleton.
 
-**Step 1 — write** (Write tool → `/tmp/vqa_session_init.py`):
+**Step 1 — write input JSON** (Write tool → `/tmp/vqa_session_init.json`). Fill in the actual values:
 
-```python
-import json, os
-from datetime import date
-
-session = {
-    "session": {
-        "view_name": "VIEW_NAME",           # replace with actual VIEW_NAME
-        "date": "YYYY-MM-DD",               # replace with actual date
-        "fast_mode": False,                 # replace with actual FAST_MODE
-        "mcp_direct": False,                # replace with actual MCP_DIRECT (true if output_image case D)
-        "capture_mode": "MCP",              # replace: MCP | HD | PIC | PIC HD | MIGRATION | MIGRATION HD
-        "comparison_mode": "FIGMA_VS_BROWSER",  # replace: FIGMA_VS_BROWSER | URL_VS_URL
-        "focused_zones": [],                # replace with FOCUSED_ZONES list, or [] if none
-        "url_a": "",                        # URL_VS_URL only — reference/original URL; "" otherwise
-        "url_b": "",                        # URL_VS_URL only — new/target URL; "" otherwise
-        "figma_dims": [0, 0],               # replace with [figma_w, figma_h]
-        "browser_dims": [0, 0],             # replace with [browser_w, browser_h]
-        "report_path": "",                  # filled in Phase 3 Step 3.0
-        "communication_language": "COMMUNICATION_LANGUAGE"  # replace with actual {communication_language}
-    },
-    "manifest": {},
-    "findings": [],
-    "bg_scans": {}
+```json
+{
+  "view_name": "VIEW_NAME",
+  "date": "YYYY-MM-DD",
+  "fast_mode": false,
+  "mcp_direct": false,
+  "capture_mode": "MCP",
+  "comparison_mode": "FIGMA_VS_BROWSER",
+  "focused_zones": [],
+  "url_a": "",
+  "url_b": "",
+  "figma_dims": [0, 0],
+  "browser_dims": [0, 0],
+  "communication_language": "COMMUNICATION_LANGUAGE"
 }
-os.makedirs("sng-visual-qa-output", exist_ok=True)
-json.dump(session, open("sng-visual-qa-output/vqa-session.json", "w"), indent=2, ensure_ascii=False)
-print("SESSION: initialized")
 ```
 
-**Step 2 — execute:**
+Field reference:
+- `capture_mode`: `"MCP"` | `"MCP HD"` | `"PIC"` | `"PIC HD"` | `"PARITY"` | `"PARITY HD"`
+- `comparison_mode`: `"FIGMA_VS_BROWSER"` | `"URL_VS_URL"`
+- `mcp_direct`: `true` only if the Phase 0.B `get_screenshot` response was case D (`output_image`)
+- `url_a` / `url_b`: only set in URL_VS_URL mode (reference / target); otherwise leave as `""`
+- `focused_zones`: the `FOCUSED_ZONES` list from prompt parsing, or `[]`
+
+**Step 2 — execute and cleanup:**
 
 ```bash
-python3 /tmp/vqa_session_init.py
-```
-
-**Step 3 — cleanup:**
-
-```bash
-rm /tmp/vqa_session_init.py
+python3 skills/sng-visual-qa/scripts/init_session.py --input /tmp/vqa_session_init.json && rm /tmp/vqa_session_init.json
 ```
 
 ---
