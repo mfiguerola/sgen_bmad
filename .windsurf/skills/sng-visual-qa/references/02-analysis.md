@@ -47,164 +47,24 @@ Extract:
 
 **Step 1 — collect input**: for every active zone, define `f_box` and `b_box` (the perceived bounding rectangle of the zone in the Figma capture and the browser capture respectively) as `[x1, y1, x2, y2]` integer pixel coordinates.
 
-**Step 2 — write the batch script** (Write tool → `/tmp/vqa_bg_batch.py`). Fill in INPUT before writing:
+**Step 2 — write input JSON** (Write tool → `/tmp/vqa_bg_input.json`). Fill the zones list with the bounding boxes you just collected:
 
-```python
-import json, os, sys, threading
-from PIL import Image
-
-# ── Fill INPUT before writing — one entry per active zone ────────────
-INPUT = {
-    "zones": [
-        # {"name": "page-header",  "f_box": [0, 0, 1440, 80],     "b_box": [0, 0, 1440, 80]},
-        # {"name": "content-area", "f_box": [240, 80, 1440, 800], "b_box": [240, 80, 1440, 800]},
-    ],
+```json
+{
+  "zones": [
+    {"name": "page-header",  "f_box": [0, 0, 1440, 80],     "b_box": [0, 0, 1440, 80]},
+    {"name": "content-area", "f_box": [240, 80, 1440, 800], "b_box": [240, 80, 1440, 800]}
+  ]
 }
-# ─────────────────────────────────────────────────────────────────────
-
-TIMEOUT_SEC  = 60.0
-FIGMA_PATH   = "sng-visual-qa-output/screenshots/figma-current.png"
-BROWSER_PATH = "sng-visual-qa-output/screenshots/browser-current.png"
-SESSION_PATH = "sng-visual-qa-output/vqa-session.json"
-
-def _kill():
-    print("\n=== BG BATCH: TIMEOUT ===", flush=True)
-    print(f"Aborted after {TIMEOUT_SEC}s. Partial results may be unreliable.", flush=True)
-    os._exit(2)
-
-_killer = threading.Timer(TIMEOUT_SEC, _kill)
-_killer.daemon = True
-_killer.start()
-
-def sample_bg_points(img, x1, y1, x2, y2, margin=8):
-    w, h = img.size
-    x1, y1 = max(0, int(x1)), max(0, int(y1))
-    x2, y2 = min(w - 1, int(x2)), min(h - 1, int(y2))
-    if x2 <= x1 or y2 <= y1:
-        return []
-    pts = [
-        (min(x1 + margin, w - 1), min(y1 + margin, h - 1)),  # top-left
-        (max(x2 - margin, 0),     min(y1 + margin, h - 1)),  # top-right
-        (min(x1 + margin, w - 1), max(y2 - margin, 0)),       # bottom-left
-        (max(x2 - margin, 0),     max(y2 - margin, 0)),       # bottom-right
-        ((x1 + x2) // 2,          (y1 + y2) // 2),            # center
-    ]
-    px = img.load()
-    return [(x, y, px[x, y]) for x, y in pts if 0 <= x < w and 0 <= y < h]
-
-try:
-    figma   = Image.open(FIGMA_PATH).convert("RGB")
-    browser = Image.open(BROWSER_PATH).convert("RGB")
-except Exception as e:
-    print(f"=== BG BATCH: IMAGE LOAD FAILED — {type(e).__name__}: {e} ===", flush=True)
-    _killer.cancel()
-    sys.exit(1)
-
-results = {}
-
-for zone in INPUT.get("zones", []):
-    name = (zone.get("name") or "?").strip() or "?"
-    try:
-        f_box = zone.get("f_box") or []
-        b_box = zone.get("b_box") or []
-        if len(f_box) != 4 or len(b_box) != 4:
-            raise ValueError("f_box and b_box must be [x1, y1, x2, y2]")
-        f_pts = sample_bg_points(figma,   *f_box)
-        b_pts = sample_bg_points(browser, *b_box)
-        if not f_pts or not b_pts:
-            results[name] = {
-                "background_sampled": "NO",
-                "result":              "FAILED",
-                "median_diff":         0,
-                "outlier_count":       0,
-                "figma":               "",
-                "browser":             "",
-                "error":               "empty sample set (box outside image bounds or degenerate)",
-            }
-            continue
-        pairs = []
-        diffs = []
-        for (xf, yf, (rf, gf, bf)), (xb, yb, (rb, gb, bb)) in zip(f_pts, b_pts):
-            d = max(abs(rf - rb), abs(gf - gb), abs(bf - bb))
-            diffs.append(d)
-            pairs.append({
-                "diff":    d,
-                "figma":   f"#{rf:02x}{gf:02x}{bf:02x}",
-                "browser": f"#{rb:02x}{gb:02x}{bb:02x}",
-            })
-        diffs_sorted = sorted(diffs)
-        median   = diffs_sorted[len(diffs_sorted) // 2] if diffs_sorted else 0
-        outliers = sum(1 for d in diffs if d > 12)
-        if   median > 8:    verdict = "REVIEW"
-        elif outliers >= 2: verdict = "UNCERTAIN"
-        else:               verdict = "MATCH"
-        rep = max(pairs, key=lambda p: p["diff"]) if verdict != "MATCH" else pairs[0]
-        results[name] = {
-            "background_sampled": "YES",
-            "result":              verdict,
-            "median_diff":         median,
-            "outlier_count":       outliers,
-            "figma":               rep["figma"],
-            "browser":             rep["browser"],
-        }
-    except Exception as e:
-        results[name] = {
-            "background_sampled": "NO",
-            "result":              "FAILED",
-            "median_diff":         0,
-            "outlier_count":       0,
-            "figma":               "",
-            "browser":             "",
-            "error":               f"{type(e).__name__}: {e}",
-        }
-
-# ── Output (human-readable) ──────────────────────────────────────────
-print("=== BG BATCH RESULTS ===")
-if not results:
-    print("  (no zones in INPUT — nothing to scan)")
-for name, r in results.items():
-    if r["result"] == "FAILED":
-        print(f"  {name:32s} → FAILED      {r.get('error', '')}")
-    else:
-        line = f"  {name:32s} → {r['result']:9s} median={r['median_diff']:3d}"
-        if r["result"] != "MATCH":
-            line += f"  outliers={r['outlier_count']}"
-        line += f"  figma={r['figma']}  browser={r['browser']}"
-        print(line)
-print("=== END BG BATCH ===")
-
-# ── Persist to session (single write for all zones) ──────────────────
-try:
-    if os.path.exists(SESSION_PATH):
-        s = json.load(open(SESSION_PATH))
-        s.setdefault("bg_scans", {})
-        for name, r in results.items():
-            s["bg_scans"][name] = {
-                "background_sampled": r["background_sampled"],
-                "result":              r["result"],
-                "median_diff":         r["median_diff"],
-                "figma":               r["figma"],
-                "browser":             r["browser"],
-            }
-        json.dump(s, open(SESSION_PATH, "w"), indent=2, ensure_ascii=False)
-        print(f"SESSION: {len(results)} bg_scan(s) persisted")
-    else:
-        print("SESSION: file not found — bg_scans NOT persisted")
-except Exception as e:
-    print(f"SESSION: persist failed — {type(e).__name__}: {e}")
-
-_killer.cancel()
 ```
 
-**Step 3 — execute:**
+**Step 3 — execute and cleanup:**
+
 ```bash
-python3 /tmp/vqa_bg_batch.py
+python3 skills/sng-visual-qa/scripts/bg_batch.py --input /tmp/vqa_bg_input.json && rm /tmp/vqa_bg_input.json
 ```
 
-**Step 4 — cleanup:**
-```bash
-rm -f /tmp/vqa_bg_batch.py
-```
+The script reads the canonical screenshots (`screenshots/figma-current.png`, `screenshots/browser-current.png`), runs the scan, persists `bg_scans` to the session in a single write, and prints one human-readable line per zone.
 
 **Reading the output:**
 
@@ -494,97 +354,24 @@ Runs once per A2.2.5 invocation, after all non-color aspects in A2.2 are analyze
 
 **Step 1 — collect input**: for each zone with ≥ 1 entry in the `color_suspicions` list, define `f_box` and `b_box` (the perceived bounding rectangle of the zone's content area, generous padding). Skip zones with zero suspicions.
 
-**Step 2 — write the batch script** (Write tool → `/tmp/vqa_discovery_batch.py`). Fill INPUT before writing:
+**Step 2 — write input JSON** (Write tool → `/tmp/vqa_discovery_input.json`):
 
-```python
-# PIL-only — do NOT import numpy (not guaranteed to be installed)
-import os, sys, threading
-from PIL import Image
-
-# ── Fill INPUT before writing — one entry per zone with suspicions ───
-INPUT = {
-    "zones": [
-        # {"name": "page-header",  "f_box": [0, 0, 1440, 80],     "b_box": [0, 0, 1440, 80]},
-        # {"name": "content-area", "f_box": [240, 80, 1440, 800], "b_box": [240, 80, 1440, 800]},
-    ],
+```json
+{
+  "zones": [
+    {"name": "page-header",  "f_box": [0, 0, 1440, 80],     "b_box": [0, 0, 1440, 80]},
+    {"name": "content-area", "f_box": [240, 80, 1440, 800], "b_box": [240, 80, 1440, 800]}
+  ]
 }
-# ─────────────────────────────────────────────────────────────────────
-
-TIMEOUT_SEC     = 60.0
-FIGMA_PATH      = "sng-visual-qa-output/screenshots/figma-current.png"
-BROWSER_PATH    = "sng-visual-qa-output/screenshots/browser-current.png"
-WHITE_THRESHOLD = 235
-SCAN_STEP       = 8
-MAX_POINTS      = 20
-
-def _kill():
-    print("\n=== DISCOVERY BATCH: TIMEOUT ===", flush=True)
-    print(f"Aborted after {TIMEOUT_SEC}s. Reduce zone count or shrink boxes if this recurs.", flush=True)
-    os._exit(2)
-
-_killer = threading.Timer(TIMEOUT_SEC, _kill)
-_killer.daemon = True
-_killer.start()
-
-def scan_regions(img, x1, y1, x2, y2, step=SCAN_STEP):
-    w, h = img.size
-    x1, y1 = max(0, int(x1)), max(0, int(y1))
-    x2, y2 = min(w - 1, int(x2)), min(h - 1, int(y2))
-    if x2 <= x1 or y2 <= y1:
-        return []
-    px = img.load()
-    points = []
-    for y in range(y1, y2, step):
-        for x in range(x1, x2, step):
-            r, g, b = px[x, y]
-            if not (r > WHITE_THRESHOLD and g > WHITE_THRESHOLD and b > WHITE_THRESHOLD):
-                points.append((x, y, f"#{r:02x}{g:02x}{b:02x}"))
-    return points
-
-try:
-    figma   = Image.open(FIGMA_PATH).convert("RGB")
-    browser = Image.open(BROWSER_PATH).convert("RGB")
-except Exception as e:
-    print(f"=== DISCOVERY BATCH: IMAGE LOAD FAILED — {type(e).__name__}: {e} ===", flush=True)
-    _killer.cancel()
-    sys.exit(1)
-
-print("=== DISCOVERY BATCH RESULTS ===")
-zones = INPUT.get("zones", [])
-if not zones:
-    print("  (no zones in INPUT — nothing to scan)")
-for zone in zones:
-    name = (zone.get("name") or "?").strip() or "?"
-    print(f"\n--- {name} ---")
-    try:
-        f_box = zone.get("f_box") or []
-        b_box = zone.get("b_box") or []
-        if len(f_box) != 4 or len(b_box) != 4:
-            raise ValueError("f_box and b_box must be [x1, y1, x2, y2]")
-        f_pts = scan_regions(figma,   *f_box)
-        b_pts = scan_regions(browser, *b_box)
-        print(f"figma   non-white points: {len(f_pts)}")
-        for x, y, hex_val in f_pts[:MAX_POINTS]:
-            print(f"  figma   ({x:4d},{y:4d}) → {hex_val}")
-        print(f"browser non-white points: {len(b_pts)}")
-        for x, y, hex_val in b_pts[:MAX_POINTS]:
-            print(f"  browser ({x:4d},{y:4d}) → {hex_val}")
-    except Exception as e:
-        print(f"FAILED — {type(e).__name__}: {e}")
-print("\n=== END DISCOVERY BATCH ===")
-
-_killer.cancel()
 ```
 
-**Step 3 — execute:**
+**Step 3 — execute and cleanup:**
+
 ```bash
-python3 /tmp/vqa_discovery_batch.py
+python3 skills/sng-visual-qa/scripts/discovery_batch.py --input /tmp/vqa_discovery_input.json && rm /tmp/vqa_discovery_input.json
 ```
 
-**Step 4 — cleanup:**
-```bash
-rm -f /tmp/vqa_discovery_batch.py
-```
+The script scans both canonical captures on a coarse grid and prints, per zone, the first 20 non-white anchor points per side.
 
 **Reading discovery output:** Each printed `(x, y)` point is a confirmed non-white pixel within the corresponding zone. Use these as anchors for the region batch — centre each `check` rectangle on a nearby confirmed point. If a zone reports `0` non-white points in either side, the suspicion was probably on near-white content; either widen the box, or skip that suspicion (a near-white element on a near-white background sits below the discovery threshold by design — A2.1.5 already handled the surface case).
 
@@ -596,114 +383,29 @@ Runs exactly once per A2.2.5 invocation, after the discovery batch. Covers every
 
 **Step 1 — collect input**: walk the `color_suspicions` list grouped by zone. For each suspicion, build one `check` entry with a `label`, `f_rect` (Figma), and `b_rect` (browser). Anchor each rect's centre on a non-white point printed by the discovery batch for that zone.
 
-**Step 2 — write the batch script** (Write tool → `/tmp/vqa_region_batch.py`). Fill INPUT before writing:
+**Step 2 — write input JSON** (Write tool → `/tmp/vqa_region_input.json`):
 
-```python
-# PIL-only — do NOT import numpy (not guaranteed to be installed)
-import os, sys, threading
-from collections import Counter
-from PIL import Image
-
-# ── Fill INPUT before writing ────────────────────────────────────────
-INPUT = {
-    "zones": [
-        # {
-        #   "name": "page-header",
-        #   "checks": [
-        #     {"label": "primary-cta-bg", "f_rect": [120, 30, 140, 50], "b_rect": [122, 31, 142, 51]},
-        #     {"label": "icon-attach",    "f_rect": [200, 32, 220, 52], "b_rect": [202, 33, 222, 53]},
-        #   ],
-        # },
-    ],
+```json
+{
+  "zones": [
+    {
+      "name": "page-header",
+      "checks": [
+        {"label": "primary-cta-bg", "f_rect": [120, 30, 140, 50], "b_rect": [122, 31, 142, 51]},
+        {"label": "icon-attach",    "f_rect": [200, 32, 220, 52], "b_rect": [202, 33, 222, 53]}
+      ]
+    }
+  ]
 }
-# ─────────────────────────────────────────────────────────────────────
-
-TIMEOUT_SEC     = 60.0
-FIGMA_PATH      = "sng-visual-qa-output/screenshots/figma-current.png"
-BROWSER_PATH    = "sng-visual-qa-output/screenshots/browser-current.png"
-WHITE_THRESHOLD = 235
-SAMPLE_STEP     = 3
-
-def _kill():
-    print("\n=== REGION BATCH: TIMEOUT ===", flush=True)
-    print(f"Aborted after {TIMEOUT_SEC}s. Reduce check count or shrink rects if this recurs.", flush=True)
-    os._exit(2)
-
-_killer = threading.Timer(TIMEOUT_SEC, _kill)
-_killer.daemon = True
-_killer.start()
-
-def dominant_color(img, x1, y1, x2, y2, step=SAMPLE_STEP):
-    w, h = img.size
-    x1, y1 = max(0, int(x1)), max(0, int(y1))
-    x2, y2 = min(w - 1, int(x2)), min(h - 1, int(y2))
-    if x2 <= x1 or y2 <= y1:
-        return None
-    px = img.load()
-    samples = []
-    for y in range(y1, y2, step):
-        for x in range(x1, x2, step):
-            r, g, b = px[x, y]
-            if not (r > WHITE_THRESHOLD and g > WHITE_THRESHOLD and b > WHITE_THRESHOLD):
-                samples.append((r, g, b))
-    if not samples:
-        return None
-    (r, g, b), _ = Counter(samples).most_common(1)[0]
-    return r, g, b
-
-try:
-    figma   = Image.open(FIGMA_PATH).convert("RGB")
-    browser = Image.open(BROWSER_PATH).convert("RGB")
-except Exception as e:
-    print(f"=== REGION BATCH: IMAGE LOAD FAILED — {type(e).__name__}: {e} ===", flush=True)
-    _killer.cancel()
-    sys.exit(1)
-
-print("=== REGION BATCH RESULTS ===")
-zones = INPUT.get("zones", [])
-if not zones:
-    print("  (no zones in INPUT — nothing to sample)")
-for zone in zones:
-    zname = (zone.get("name") or "?").strip() or "?"
-    print(f"\n--- {zname} ---")
-    checks = zone.get("checks") or []
-    if not checks:
-        print("  (no checks for this zone)")
-        continue
-    for chk in checks:
-        label = (chk.get("label") or "?").strip() or "?"
-        try:
-            f_rect = chk.get("f_rect") or []
-            b_rect = chk.get("b_rect") or []
-            if len(f_rect) != 4 or len(b_rect) != 4:
-                raise ValueError("f_rect and b_rect must be [x1, y1, x2, y2]")
-            cf = dominant_color(figma,   *f_rect)
-            cb = dominant_color(browser, *b_rect)
-            if cf is None or cb is None:
-                who = "figma" if cf is None else "browser"
-                print(f"  {label:28s} → UNCERTAIN — {who} rect all-white, empty, or degenerate; adjust bounds")
-                continue
-            rf, gf, bf = cf
-            rb, gb, bb = cb
-            diff = max(abs(rf - rb), abs(gf - gb), abs(bf - bb))
-            verdict = "ARTIFACT" if diff <= 5 else "REVIEW"
-            print(f"  {label:28s} → figma=#{rf:02x}{gf:02x}{bf:02x} browser=#{rb:02x}{gb:02x}{bb:02x} max_diff={diff:3d} → {verdict}")
-        except Exception as e:
-            print(f"  {label:28s} → FAILED — {type(e).__name__}: {e}")
-print("\n=== END REGION BATCH ===")
-
-_killer.cancel()
 ```
 
-**Step 3 — execute:**
+**Step 3 — execute and cleanup:**
+
 ```bash
-python3 /tmp/vqa_region_batch.py
+python3 skills/sng-visual-qa/scripts/region_batch.py --input /tmp/vqa_region_input.json && rm /tmp/vqa_region_input.json
 ```
 
-**Step 4 — cleanup:**
-```bash
-rm -f /tmp/vqa_region_batch.py
-```
+The script samples the dominant non-white color inside each `f_rect`/`b_rect` pair and prints one verdict line per check (ARTIFACT / REVIEW / UNCERTAIN / FAILED).
 
 ### Reading the output
 
@@ -780,33 +482,36 @@ Suggested fix: [one actionable sentence — component, property, or token to cha
 - Same break in small peripheral zone (breadcrumb, status-bar) → NOTABLE
 - Spacing deviation in full-width zone → NOTABLE; in narrow auxiliary zone → MENOR
 
-**After finalizing each finding — persist to session file** (Write tool → `/tmp/vqa_finding.py`):
+**After finalizing each finding — persist to session file**.
 
-```python
-import json, os
-path = "sng-visual-qa-output/vqa-session.json"
-session = json.load(open(path)) if os.path.exists(path) else {"findings": []}
-session.setdefault("findings", []).append({
-    "id": "VQA-NNN",           # replace with actual ID
-    "zone": "",                # zone-name > sub-element
-    "element": "",             # specific element description
-    "severity": "",            # CRÍTICO | NOTABLE | MENOR
-    "aspect": "",              # layout | sizing | spacing | typography | color | effects | icons | states
-    "cause": "",               # IMPL_ERROR | BROWSER_LIMIT | DATA_MISMATCH | DESIGN_AMBIGUITY | UNKNOWN
-    "confidence": "",          # ALTA | MEDIA | BAJA
-    "figma": "",               # what Figma shows
-    "browser": "",             # what browser renders
-    "delta": "",               # estimated magnitude
-    "color_sample": "",        # "Figma: #rrggbb → Browser: #rrggbb" or ""
-    "css_candidate": "",       # most likely CSS property
-    "impact": "",              # one sentence
-    "suggested_fix": ""        # one actionable sentence
-})
-json.dump(session, open(path, "w"), indent=2, ensure_ascii=False)
-print(f"SESSION: finding appended ({len(session['findings'])} total)")
+**Step 1 — write finding JSON** (Write tool → `/tmp/vqa_finding.json`). Fill every field:
+
+```json
+{
+  "id": "VQA-NNN",
+  "zone": "zone-name > sub-element",
+  "element": "specific element description",
+  "severity": "CRÍTICO | NOTABLE | MENOR",
+  "aspect": "layout | sizing | spacing | typography | color | effects | icons | states",
+  "cause": "IMPL_ERROR | BROWSER_LIMIT | DATA_MISMATCH | DESIGN_AMBIGUITY | UNKNOWN",
+  "confidence": "ALTA | MEDIA | BAJA",
+  "figma": "what Figma shows",
+  "browser": "what browser renders",
+  "delta": "estimated magnitude",
+  "color_sample": "Figma: #rrggbb → Browser: #rrggbb",
+  "css_candidate": "most likely CSS property",
+  "impact": "one sentence",
+  "suggested_fix": "one actionable sentence"
+}
 ```
 
-Execute and cleanup: `python3 /tmp/vqa_finding.py && rm /tmp/vqa_finding.py`
+`color_sample` is `""` for non-color findings.
+
+**Step 2 — execute and cleanup:**
+
+```bash
+python3 skills/sng-visual-qa/scripts/append_finding.py --input /tmp/vqa_finding.json && rm /tmp/vqa_finding.json
+```
 
 ---
 
@@ -891,11 +596,11 @@ CSS_VERIFY [zone-name] [finding-id]: element=[selector]  computed=[value]  resul
 
 When A2.1, A2.1.5 (BG batch), A2.2 (zone-by-zone non-color analysis), A2.2.5 (color sampling batch — if invoked), and optional A2.3 (CSS spot-verify) have all been processed, proceed immediately to **Phase 3** as defined in SKILL.md.
 
-**Roundtrip budget — Phase 2 batched form**:
-- A2.1.5 BG batch: 1 Write + 1 Bash (exec) + 1 Bash (cleanup) = 3 calls
-- A2.2.5 discovery batch: 3 calls (only if `color_suspicions` non-empty)
-- A2.2.5 region batch: 3 calls (only if discovery succeeded)
-- Optional A2.2.5 region re-run: 3 calls (UNCERTAIN-only, max once)
-- Per-finding session persists: 1 call each via `/tmp/vqa_finding.py`
+**Roundtrip budget — Phase 2 (disk-script form)**:
+- A2.1.5 BG batch: 1 Write (input JSON) + 1 Bash (`bg_batch.py --input ... && rm ...`) = 2 calls
+- A2.2.5 discovery batch: 2 calls (only if `color_suspicions` non-empty)
+- A2.2.5 region batch: 2 calls (only if discovery succeeded)
+- Optional A2.2.5 region re-run: 2 calls (UNCERTAIN-only, max once)
+- Per-finding session persists: 2 calls each (`append_finding.py`)
 
-A 10-zone Phase 2 with 3 zones requiring color sampling consumes ~9 PIL roundtrips total (3 batches × 3 calls), down from ~30+ in the per-zone form. Findings persistence is independent and unchanged.
+The scripts themselves live on disk under `skills/sng-visual-qa/scripts/`; only the JSON input changes per session. Compared to the previous inline form (3 calls each — Write script + exec + cleanup), this saves ~33% on each PIL roundtrip and the same per finding append, while eliminating the corruption window between writing the script and executing it.

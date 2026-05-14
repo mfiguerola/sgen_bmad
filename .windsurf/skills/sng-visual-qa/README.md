@@ -6,7 +6,7 @@
 
 It can work in two main modes:
 - **Figma vs Browser**: Figma node vs real view in browser.
-- **URL vs URL**: old implementation vs new (without Figma), ideal for migrations/refactors.
+- **URL vs URL** (`PARITY`): two browser URLs without Figma, for any case where visual parity is expected — refactor before/after, A/B, staging vs prod, PR preview vs main, migrations.
 
 The phased analysis is internally organized into 5 phases to overcome the typical "vague" evaluations of LLMs and produce findings with technical context (zone, severity, cause, and suggested action):
 1. **Capture/validation** — same view/component, size and scale
@@ -25,19 +25,19 @@ The phased analysis is internally organized into 5 phases to overcome the typica
 The skill workflow follows this process:
 
 ### Phase 0: Capture and Validation
-- Detect capture mode (MCP, HD, PIC, MIGRATION, etc.)
+- Detect capture mode (MCP, HD, PIC, PARITY, etc.)
 - Capture reference images (Figma or URL-A) and target (Browser or URL-B)
 - Validate existing files and width alignment (maximum 24px difference)
 - Initialize session file for persistence
 
-### Phase 1: Triage (01-triage.md)
+### Phase 1: Triage (references/01-triage.md)
 - Holistic evaluation of both images
 - Dynamic zone detection
 - Divergence estimation per zone
 - Activation of aspects to analyze
 - Production of Scope Manifest with human gate
 
-### Phase 2: Analysis (02-analysis.md)
+### Phase 2: Analysis (references/02-analysis.md)
 - Directed analysis of zones and aspects specified in the confirmed Scope Manifest
 - Each finding includes: cause (from CAUSE-TAXONOMY.md), confidence level, estimated delta, CSS candidate
 - Noise filtering using NOISE-FILTERS.md
@@ -49,7 +49,7 @@ The skill workflow follows this process:
 - Classification of findings by severity and cause
 - Insights and actionable recommendations
 
-### Phase 4: Handoff (03-handoff.md)
+### Phase 4: Handoff (references/03-handoff.md)
 - For findings with HIGH or MEDIUM confidence, generates development story seed files
 - Compatible with bmad-create-story for direct handoff to development
 
@@ -81,15 +81,17 @@ The skill workflow follows this process:
 - No Figma MCP
 - Use with caution: involves higher token consumption
 
-**MIGRATION mode**
+**PARITY mode**
 - Compares two browser URLs without Figma
-- Useful for migrations and refactors where visual parity is expected
+- Useful when visual parity is expected: refactor before/after, A/B, staging vs prod, PR preview vs main, migrations
 - URL-A (reference/original) and URL-B (new/target)
 - Both captures via Playwright
 - No Figma MCP
 
-**MIGRATION HD mode**
-- Same as MIGRATION but both captures at 2x
+**PARITY HD mode**
+- Same as PARITY but both captures at 2x
+
+> `MIGRATION` and `MIGRATION HD` are still accepted as deprecated aliases of `PARITY` / `PARITY HD`. The skill emits a one-line setup warning when used.
 
 ### Additional Modifiers
 
@@ -183,8 +185,8 @@ sng-visual-qa https://figma.com/design/ABC/file?node-id=1-2 http://localhost:300
 # 5) Review omitting zones
 sng-visual-qa https://figma.com/design/ABC/file?node-id=1-2 http://localhost:3000 omite header y navegación principal
 
-# 6) Migration — compare two browser URLs
-sng-visual-qa MIGRATION http://localhost:3000/dashboard http://localhost:4000/dashboard
+# 6) Parity — compare two browser URLs (refactor, A/B, staging vs prod, migration)
+sng-visual-qa PARITY http://localhost:3000/dashboard http://localhost:4000/dashboard
 
 # 7) FAST mode — fast structural review without color sampling
 sng-visual-qa FAST https://figma.com/design/ABC/file?node-id=1-2 http://localhost:3000/settings

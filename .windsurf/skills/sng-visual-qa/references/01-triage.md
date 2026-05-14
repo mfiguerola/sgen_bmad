@@ -7,7 +7,7 @@ Phase 0 is complete. Both images are verified on disk. Your sole objective in th
 **Do not produce findings. Do not inspect CSS properties. Do not write analysis to the chat.**
 Your only output is the Scope Manifest and the human gate that follows it.
 
-> **MIGRATION mode terminology**: if `comparison_mode = URL_VS_URL`, replace "Figma" with "Referencia" and "browser" with "Nuevo" in all manifest fields, gate messages, and user-facing outputs produced in this phase. The analysis logic is identical — only the labels differ. The left image (`figma-current.png`) is the reference/original; the right image (`browser-current.png`) is the new/target implementation.
+> **PARITY mode terminology**: if `comparison_mode = URL_VS_URL`, replace "Figma" with "Referencia" and "browser" with "Nuevo" in all manifest fields, gate messages, and user-facing outputs produced in this phase. The analysis logic is identical — only the labels differ. The left image (`figma-current.png`) is the reference/original; the right image (`browser-current.png`) is the new/target implementation.
 
 ---
 
@@ -34,7 +34,7 @@ Answer internally:
 2. Is there an obvious structural break (collapsed layout, major zone missing, completely wrong component)?
 3. What is the overall fidelity level? High / Medium / Low / Broken
 
-**If the views do NOT correspond** → set `GO/HOLD/INVALID: INVALID — [what left image shows] vs [what right image shows]` and produce the manifest immediately. Do not execute T2–T6. (In MIGRATION mode: "left image" = Referencia, "right image" = Nuevo.)
+**If the views do NOT correspond** → set `GO/HOLD/INVALID: INVALID — [what left image shows] vs [what right image shows]` and produce the manifest immediately. Do not execute T2–T6. (In PARITY mode: "left image" = Referencia, "right image" = Nuevo.)
 
 ---
 
@@ -187,7 +187,7 @@ SPECIAL FLAGS
 TRIAGE NOTES
   [2–3 sentences: holistic impression, most critical divergence, overall fidelity level]
   [If FOCUS mode: note which zones are in scope and which were excluded by focus]
-  [If URL_VS_URL: note that this is a migration comparison — differences represent regressions]
+  [If URL_VS_URL: note that this is a parity comparison — differences represent regressions]
 
 GO / HOLD / INVALID: [verdict]
 
@@ -207,26 +207,34 @@ GATE: AUTO-PROCEED | CONFIRM-REQUIRED — [reason]
 | `validity: CAUTION` (any other reason) | `CONFIRM-REQUIRED — [caution reason]` |
 | All of the above are clear | `AUTO-PROCEED` |
 
-**After resolving GATE — persist manifest to session file** (Write tool → `/tmp/vqa_save_manifest.py`):
+**After resolving GATE — persist manifest to session file**.
 
-```python
-import json, os
+**Step 1 — write input JSON** (Write tool → `/tmp/vqa_manifest.json`). Fill in the actual values:
 
-path = "sng-visual-qa-output/vqa-session.json"
-session = json.load(open(path)) if os.path.exists(path) else {}
-session["manifest"] = {
-    "zones": [],            # list each zone: {"name": "...", "divergence": "...", "priority": N, "bg": "...", "excluded_reason": "..."}
-    "active_aspects": [],   # list activated aspects: "layout", "typography", etc.
-    "special_flags": {},    # dict of flag name → true/false
-    "gate": "AUTO-PROCEED", # replace with actual GATE value
-    "validity": "PROCEED",  # replace with actual validity
-    "focused_zones": []     # replace with FOCUSED_ZONES list from session, or []
+```json
+{
+  "zones": [
+    {"name": "page-header",  "divergence": "HIGH", "priority": 1, "bg": "white-apparent", "excluded_reason": ""},
+    {"name": "content-area", "divergence": "LOW",  "priority": 2, "bg": "off-white/gray-tinted", "excluded_reason": ""}
+  ],
+  "active_aspects": ["layout", "typography"],
+  "special_flags": {"squircle_corners": false, "data_content_differs": false},
+  "gate": "AUTO-PROCEED",
+  "validity": "PROCEED",
+  "focused_zones": []
 }
-json.dump(session, open(path, "w"), indent=2, ensure_ascii=False)
-print("SESSION: manifest saved")
 ```
 
-Execute and cleanup: `python3 /tmp/vqa_save_manifest.py && rm /tmp/vqa_save_manifest.py`
+Field reference:
+- `zones`: every detected zone (including EXCLUDED and NONE). For EXCLUDED, set `excluded_reason`; for NONE, set `divergence: "NONE"`.
+- `active_aspects`: only aspects marked ✓ or ⚠ in T5 (omit ✗).
+- `gate` / `validity` / `focused_zones`: the resolved values from T7.
+
+**Step 2 — execute and cleanup:**
+
+```bash
+python3 skills/sng-visual-qa/scripts/save_manifest.py --input /tmp/vqa_manifest.json && rm /tmp/vqa_manifest.json
+```
 
 ---
 
