@@ -1,101 +1,116 @@
 ---
 name: sgen-orchestrator-f5-iteration
-description: 'Internal phase skill — F5 Iteration. Invoked by sgen-orchestrator when the user explicitly enters F5 for course correction, retrospective, or PRD adjustments. Contains routing for iteration skills, impact classification, re-entry rules, and Gate 5 verification protocol. Do not invoke directly — entry point is sgen-orchestrator.'
+description: 'Trigger: user explicitly enters F5; apply scope-based context economy, impact routing, retrospective output, Gate 5, and re-entry rules without adding new iteration flows.'
 license: Apache-2.0
 metadata:
     author: S|Gen Team
     version: "0.2.0"
 ---
 
-# SGEN Orchestrator — F5 Iteration Phase
+## Activation Contract
 
-Phase-specific protocols for **F5 — Iteration**. Loaded into context only when the active phase is F5. Personas: **John** (PM) leads by default; **Winston** (architect) leads if the change has architectural impact.
+Run this skill only for **F5 — Iteration**. Keep persona ownership unchanged: **John** leads by default and **Winston** leads when the change has architectural impact.
 
-The core orchestrator is responsible for SESSION START, dispatch, transversal contracts. This skill assumes the core is loaded.
+The core orchestrator owns session start, dispatch, and transversal contracts. This skill preserves the **F5 pre-flight exception**: F5 has no pre-flight check and is entered only when `{usuario}` explicitly asks for iteration.
 
-**F5 entry exception**: F5 has NO pre-flight check. It is always triggered explicitly by `{usuario}` to iterate on an already-complete project. Core's GATE PRE-FLIGHT recognises the F5 exception row and dispatches here without verification.
+| Item | Contract |
+|---|---|
+| Trigger | `{usuario}` explicitly enters F5 for course correction, retrospective, or PRD adjustment |
+| Pre-flight exception | Do not require pre-flight verification before dispatch |
+| Persona | Use **John** by default; use **Winston** when impact is architectural |
+| Context economy | Read only artifacts directly affected by the change scope |
+| Re-entry dependency | Let impact classification determine whether the project returns to F3 or F4 |
 
-## When to Use
+## Hard Rules
 
-Invoke this skill when the user explicitly enters **F5 — Iteration** for course correction, retrospective, or PRD adjustments.
+- Preserve the F5 entry exception. Do not invent a pre-flight gate for F5.
+- Classify impact with `{usuario}` before invoking any F5 skill.
+- Save the impact classification immediately; it determines re-entry.
+- Enforce scope-based context economy: do not pre-load all artifacts "just in case".
+- Save retrospective output if `bmad-retrospective` runs.
+- Require explicit `{usuario}` confirmation for re-entry after Gate 5.
 
----
+## Decision Gates
 
-## CONTEXT ECONOMY
-
-Allowed reads in F5:
-- Only the artifacts directly affected by the scope of the change.
-
-If the change is story-level (small bug, minor scope tweak): load the affected story, the relevant epic, and the relevant section of architecture. Nothing else.
-
-If the change is architectural (new module, technology shift): load the PRD, full architecture, full epics. Skip code unless verifying feasibility.
-
-Do NOT pre-load every artifact "just in case". Scope determines reads.
-
----
-
-## ROUTING — Skills available in F5
-
-| Skill | Recommended model | When to use |
+| Gate | Requirement | Pass action |
 |---|---|---|
-| `bmad-correct-course` (architectural impact) | Smartest — Opus Thinking / Gemini Ultra | Change crosses module boundaries or alters architecture |
-| `bmad-correct-course` (minor impact) | High reasoning — GPT High / O-Series | Change is contained within a story or epic |
-| `bmad-retrospective` | High reasoning — GPT High / O-Series | Post-sprint or post-release reflection |
-| `bmad-edit-prd` | High reasoning — GPT High / O-Series | Update PRD with confirmed scope changes |
+| F5 entry | Explicit user request; no pre-flight check | Continue with impact classification |
+| Impact classification | `{usuario}` confirms `arquitectónico` or `story-level` | Save classification and route accordingly |
+| Gate 5 | Affected artifacts updated, retrospective saved if applicable, no unresolved blockers in Engram, classification already saved | Save gate record and re-enter the correct prior phase |
 
-Persona ownership:
-- **Winston** leads `bmad-correct-course` when the change has architectural impact.
-- **John** leads `bmad-edit-prd`, `bmad-retrospective`, and `bmad-correct-course` (minor impact).
+When Gate 5 passes, apply the core Gate Record Pattern with:
 
----
+| Field | Value |
+|---|---|
+| `gate_title` | `"Gate 5 aprobado: {proyecto}"` |
+| `gate_topic_key` | `"bmad/phase-5/gate-passed"` |
+| `gate_details` | `"Iteración completada. Artefactos afectados actualizados. Sin blockers abiertos en Engram. Clasificación de impacto confirmada por {usuario}: [arquitectónico / story-level]."` |
 
-## IMPACT CLASSIFICATION
+## Execution Steps
 
-Before invoking any F5 skill, classify the change with `{usuario}`:
+1. Confirm `{usuario}` explicitly entered F5 and preserve the no-pre-flight exception.
+2. Ask `{usuario}` to classify impact with this exact decision:
 
-> "Esta iteración, ¿impacta a la arquitectura (nuevo módulo, cambio de tech, decisión cross-componente) o es story-level (ajuste contenido en una story o epic)?"
+   > "Esta iteración, ¿impacta a la arquitectura (nuevo módulo, cambio de tech, decisión cross-componente) o es story-level (ajuste contenido en una story o epic)?"
 
-Save the classification immediately using the [impact-classification template](../sgen-orchestrator/references/bmad-engram-templates.md#impact-classification).
+3. Save the classification immediately with the impact-classification template.
+4. Apply context economy by scope:
 
-The classification determines the **re-entry path** after F5 closes.
+   | Scope | Required reads |
+   |---|---|
+   | Story-level | Read the affected story, the relevant epic, and the relevant architecture section only |
+   | Architectural | Read the PRD, full architecture, and full epics; skip code unless verifying feasibility |
 
----
+5. Route the work with this table:
 
-## RETROSPECTIVE OUTPUT
+   | Skill | Recommended model | When to use | Persona |
+   |---|---|---|---|
+   | `bmad-correct-course` | Smartest — Opus Thinking / Gemini Ultra | Change crosses module boundaries or alters architecture | Winston |
+   | `bmad-correct-course` | High reasoning — GPT High / O-Series | Change is contained within a story or epic | John |
+   | `bmad-retrospective` | High reasoning — GPT High / O-Series | Post-sprint or post-release reflection | John |
+   | `bmad-edit-prd` | High reasoning — GPT High / O-Series | Update PRD with confirmed scope changes | John |
 
-If `bmad-retrospective` runs, save lessons learned using the [retrospective template](../sgen-orchestrator/references/bmad-engram-templates.md#retrospective).
+6. If `bmad-retrospective` runs, save lessons learned with the retrospective template.
+7. Before Gate 5, verify there are no unresolved blockers by searching Engram for open decisions related to the change.
+8. After Gate 5 passes and `{usuario}` explicitly confirms re-entry, route back by impact:
 
----
+   | Impact | Re-entry rule |
+   |---|---|
+   | Architectural | Re-enter F3; `bmad-check-implementation-readiness` must pass again before any F4 story |
+   | Story-level | Re-enter F4 directly; no Gate 3 re-check |
 
-## Gate 5
+9. Present the core PHASE CHANGE message for the destination phase.
 
-Verification criteria:
-- ✅ All artifacts affected by the change are updated (PRD, architecture, UX, epics as needed)
-- ✅ Changes saved to Engram with topic_key `bmad/phase-5/retrospective` (if retrospective ran)
-- ✅ No unresolved blockers — verify by searching Engram for any open decisions related to this change
-- ✅ Impact classification confirmed by `{usuario}` (already saved at F5 entry)
+## Output Contract
 
-**On Gate 5 passing**, apply the Gate Record Pattern (defined in core) with:
-- `gate_title`: `"Gate 5 aprobado: {proyecto}"`
-- `gate_topic_key`: `"bmad/phase-5/gate-passed"`
-- `gate_details`: `"Iteración completada. Artefactos afectados actualizados. Sin blockers abiertos en Engram. Clasificación de impacto confirmada por {usuario}: [arquitectónico / story-level]."`
+Return a result compatible with the core orchestrator contract:
 
----
+- `status`: `completed` | `blocked` | `partial`
+- `executive_summary`: 2–4 sentences
+- `artifacts`: produced or updated artifacts with file paths or Engram topic keys
+- `next_recommended`: next phase or exact next action
+- `risks`: blockers, open questions, or warnings; empty if none
+- `skill_resolution`: `injected` | `fallback-registry` | `fallback-path` | `none`
 
-## RE-ENTRY RULES (require explicit `{usuario}` confirmation)
+Also return or persist these F5-specific outcomes:
 
-After Gate 5, the project re-enters a previous phase based on impact:
+| Situation | Required output |
+|---|---|
+| Impact classification | Engram save using the impact-classification template |
+| Course correction | Updated affected artifacts only |
+| Retrospective | Engram save using topic_key `bmad/phase-5/retrospective` |
+| Gate 5 pass | Core gate record |
+| Re-entry | Core PHASE CHANGE message to F3 or F4 after explicit `{usuario}` confirmation |
 
-- **Architectural impact** → re-enter F3. `bmad-check-implementation-readiness` MUST pass (Gate 3) before starting any F4 story. The PHASE CHANGE message advances to F3.
-- **Story-level impact** → re-enter F4 directly. No Gate 3 re-check required. The PHASE CHANGE message advances to F4.
+Reject these anti-patterns before continuing:
 
-Present the appropriate PHASE CHANGE message (defined in core) for the destination phase.
+- Skip impact classification.
+- Pre-load all project artifacts.
+- Re-enter F4 directly after an architectural-impact change.
+- Treat F5 as informal file editing without Gate 5 and explicit `{usuario}` approval.
 
----
+## References
 
-## Anti-Patterns
-
-- Skipping the impact classification — it determines re-entry path; without it the next session starts blind.
-- Pre-loading all project artifacts "just in case" — F5 is scope-driven, not full-context.
-- Re-entering F4 directly when the change has architectural impact — must pass Gate 3 again.
-- Treating F5 as "just edit some files" — every F5 cycle has its own Gate 5 with explicit `{usuario}` approval.
+- `../sgen-orchestrator/references/bmad-engram-templates.md#impact-classification`
+- `../sgen-orchestrator/references/bmad-engram-templates.md#retrospective`
+- `../sgen-orchestrator/references/phase-change-template.md`
