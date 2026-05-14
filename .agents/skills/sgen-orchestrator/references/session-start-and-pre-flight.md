@@ -7,7 +7,7 @@
 Execute in order. Run steps 1 and 3 as standalone bash commands — do NOT chain them with `&&` or `;`. If step 1 fails (git not configured), step 3 must still run independently.
 
 1. Bash: `git config user.name` → `{usuario}`. One execution only. If empty or fails, ask before continuing.
-2. No bash needed: this SKILL.md lives at `.windsurf/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
+2. No bash needed: this SKILL.md lives at `.agents/skills/sgen-orchestrator/SKILL.md`. Remove that suffix from its absolute path → `{project_root}`. Last segment = `{proyecto}`.
 3. Bash: `node {project_root}/tools/sgen-state.js`. JSON stdout = `{script_ack}` only — it is an execution acknowledgement, NOT the full state payload. Expected shape: `{ ok: true, cache_path: ".../.sgen/cache/sgen-state.json" }`. This is the **only valid script path**. Never invent or execute `.sgen/scripts/sgen-state.js` or any other variant. **Always run this step** — do NOT skip it because `.sgen/cache/sgen-state.json` already exists. The cache is for mid-session recovery only, never a substitute for running the script at session start. One execution only — do not run again after this step.
 4. Read `{script_ack}.cache_path` immediately and bind the parsed file contents as `{disk_state}`. From this point on, `{disk_state}` comes from `.sgen/cache/sgen-state.json`, NOT from stdout. Do not interpret routing from the script's stdout.
 

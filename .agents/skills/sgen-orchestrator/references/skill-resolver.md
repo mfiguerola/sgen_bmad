@@ -4,7 +4,7 @@
 
 ## SKILL RESOLVER
 
-> **skill-registry directive**: The Skill Resolver Protocol for this project is at `.windsurf/skills/skill-registry/skill-resolver.md`. Load and follow that file. Do NOT reference `_shared/skill-resolver.md`.
+> **skill-registry directive**: The Skill Resolver Protocol for this project is at `.agents/skills/skill-registry/skill-resolver.md`. Load and follow that file. Do NOT reference `_shared/skill-resolver.md`.
 
 Compact rules are loaded ONCE per session at SESSION START (step 5). Do not re-read the registry before each phase — use the cached copy. Only re-read if a `skill_resolution: fallback-*` or `none` result is received (see Skill Resolution Feedback below).
 

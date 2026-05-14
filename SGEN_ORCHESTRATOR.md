@@ -1,6 +1,6 @@
-# SGEN Orchestrator — BMAD + Engram para Windsurf v0.2.0
+# SGEN Orchestrator — BMAD + Engram para Windsurf v0.3.0
 
-Este repositorio contiene la configuración del orquestador SGEN para Windsurf Cascade. Su propósito es dar estructura, trazabilidad y continuidad entre sesiones al flujo de desarrollo basado en la metodología BMAD.
+Este repositorio contiene la configuración actual del orquestador SGEN para Windsurf Cascade. Su propósito es dar estructura, trazabilidad y continuidad entre sesiones al flujo de desarrollo basado en la metodología BMAD, con un diseño **LLM-first**, compacto y con menor deriva entre rules, skills y references.
 
 ---
 
@@ -18,9 +18,11 @@ Este orquestador resuelve ambos problemas combinando dos herramientas:
 
 La configuración se divide en piezas para no saturar contexto cuando no hace falta:
 
-- **`.windsurf/rules/global_rules.md`** (`trigger: always_on`) — contiene la **Constitución SGEN** (reversibilidad, honestidad, stack, trazabilidad, confidencialidad), las **reglas de comportamiento** (commits convencionales, sin atribución IA, sin build automático, verificación antes de afirmar, proponer alternativas con tradeoffs, una pregunta — una espera), el idioma, las reglas de activación del orquestador, y el **protocolo Engram completo para uso fuera de BMAD** (cuándo buscar memoria, triggers de guardado, formato de `mem_save`, session close, protocolo post-compaction). Se carga siempre.
-- **`.windsurf/skills/sgen-orchestrator/SKILL.md`** — el **core del orquestador** (~570 líneas). Contiene solo lo transversal: SESSION START con dispatch, gates pre-flight, contratos de resultado, modelos recomendados, protocolo Engram específico de BMAD, recovery, phase change. Se activa solo cuando el usuario inicia o retoma trabajo estructurado ("continuar proyecto", "crea el PRD", "usa BMAD", etc.).
-- **`.windsurf/skills/sgen-orchestrator-f{N}-{nombre}/SKILL.md`** — **skills de fase** (uno por cada fase BMAD). Contienen los protocolos específicos de su fase: routing de skills BMAD de esa fase, verificación del gate de salida, anti-patrones, economía de contexto. El core los invoca al detectar la fase activa en SESSION START — solo se carga el de la fase actual.
+- **`.windsurf/rules/global_rules.md`** (`trigger: always_on`) — contiene la **Constitución SGEN** (reversibilidad, honestidad, stack, trazabilidad, confidencialidad), las **reglas de comportamiento** (commits convencionales, sin atribución IA, sin build automático salvo la excepción controlada de F4, verificación antes de afirmar, proponer alternativas con tradeoffs, una pregunta — una espera), el idioma, las reglas de activación del orquestador, y el **protocolo Engram completo para uso fuera de BMAD** (cuándo buscar memoria, triggers de guardado, formato de `mem_save`, session close, protocolo post-compaction). Se carga siempre y funciona como **policy contract global always-on**.
+- **`.agents/skills/sgen-orchestrator/SKILL.md`** — el **core del orquestador**. Es compacto y contract-first: contiene solo lo transversal (SESSION START con dispatch, gates pre-flight, contratos de resultado, skill resolver, modelos recomendados, protocolo Engram específico de BMAD, recovery, phase change). Se activa solo cuando el usuario inicia o retoma trabajo estructurado ("continuar proyecto", "crea el PRD", "usa BMAD", etc.).
+- **`.agents/skills/sgen-orchestrator-f{N}-{nombre}/SKILL.md`** — **skills de fase** (uno por cada fase BMAD). Todos comparten una estructura LLM-first común con `Trigger:` en la description, headings fijos, gates compactos y output contract explícito. Contienen los protocolos específicos de su fase: routing de skills BMAD, verificación del gate de salida, anti-patrones y economía de contexto. El core los invoca al detectar la fase activa en SESSION START — solo se carga el de la fase actual.
+- **`.agents/skills/sgen-orchestrator-f0-foundation/references/`** — detalle operativo de F0 cargado bajo demanda (`f0-protocol-details.md`, `f0-rationalizations-red-flags.md`). Esto reduce coste de contexto sin perder semántica.
+- **`.atl/skill-registry.md`** — registro de skills con reglas compactas del proyecto. El orquestador lo carga al inicio de sesión para resolver standards e inyectarlos de forma consistente en delegaciones o ejecuciones que lo necesiten.
 
 Esto permite hacer preguntas puntuales, dudas o fixes pequeños sin arrastrar el flujo BMAD completo en cada conversación. Y dentro del flujo BMAD, una sesión en F4 no carga los protocolos de F0 ni viceversa. El protocolo Engram sigue activo siempre porque vive en `global_rules.md`.
 
@@ -61,6 +63,8 @@ Cada fase solo carga los archivos que le corresponden. El agente no lee el PRD c
 | F4 | Story activa + `architecture.md` |
 | F5 | Solo los artefactos afectados por el cambio |
 
+Esta regla se refuerza con dos decisiones de diseño: los **phase skills** comparten un formato común, y F0 mueve su detalle más pesado a **references** para que no entre al contexto salvo cuando sea necesario.
+
 ### Estado objetivo del proyecto
 
 Al inicio de cada sesión el orquestador ejecuta `node {project_root}/tools/sgen-state.js`, un script Node.js sin dependencias que lee el disco y determina la fase activa de forma determinista: qué artefactos existen, qué secciones están completas y qué bloquea el avance. Esta es la **única ruta válida** del script: el orquestador nunca debe inventar ni ejecutar variantes como `.sgen/scripts/sgen-state.js`. El script ya no vuelca el estado completo por `stdout`: `stdout` devuelve solo un acuse mínimo con la ruta del caché generado, y el orquestador carga el estado real leyendo `.sgen/cache/sgen-state.json`. Este estado objetivo es la fuente primaria de verdad — no depende de Engram ni de la memoria del agente.
@@ -98,7 +102,7 @@ Cuando el gate se aprueba, el orquestador guarda en Engram la aprobación con el
 
 ### Comportamiento en F0
 
-Toda la lógica concreta de F0 (audit, validation, elicitation, anti-patrones, Gate 0) vive en el skill `sgen-orchestrator-f0-foundation`, que el core invoca al detectar fase F0 en SESSION START. Esto resume su comportamiento.
+Toda la lógica concreta de F0 (audit, validation, elicitation, anti-patrones, Gate 0) vive en el skill `sgen-orchestrator-f0-foundation`, que el core invoca al detectar fase F0 en SESSION START. El skill principal de F0 se mantiene compacto y el detalle largo vive en **references locales**. Esto resume su comportamiento.
 
 Al activarse en F0, el orquestador detecta el estado de cada doc usando el campo `next_required` que `sgen-state.js` calcula por cada uno. El script recorre las cabeceras `## N. Título` del archivo y devuelve la primera cuyo cuerpo aún contiene un placeholder `> **[REQUIRED]**` sin reemplazar — es la fuente de verdad de "dónde estás" en ese doc.
 
@@ -150,25 +154,25 @@ Engram mantiene el estado entre conversaciones — no se pierde nada al abrir un
 
 ### Arquitectura del orquestador: core + skills de fase
 
-El orquestador está dividido en un **core transversal** y **seis skills de fase**. El core es siempre el punto de entrada: lo activa Cascade cuando detecta intención de trabajo estructurado ("continuar proyecto"). Una vez en SESSION START, el core determina la fase activa desde `sgen-state.js` y/o Engram, e invoca el skill de fase correspondiente. El skill de fase carga en el mismo contexto (Cascade no tiene sub-agentes) y aporta los protocolos específicos de esa fase.
+El orquestador está dividido en un **core transversal** y **seis skills de fase**. El core es siempre el punto de entrada: lo activa Cascade cuando detecta intención de trabajo estructurado ("continuar proyecto"). Una vez en SESSION START, el core determina la fase activa desde `sgen-state.js` y/o Engram, e invoca el skill de fase correspondiente. El skill de fase aporta los protocolos específicos de esa fase; el core conserva los contratos transversales, los gates, el state handling y la resolución de standards.
 
-| Pieza | Líneas aprox. | Cuándo se carga |
+| Pieza | Cuándo se carga | Qué aporta |
 |---|---|---|
-| `sgen-orchestrator` (core) | ~570 | Siempre que se activa el orquestador |
-| `sgen-orchestrator-f0-foundation` | ~410 | Solo si la fase activa es F0 |
-| `sgen-orchestrator-f1-analysis` | ~95 | Solo si la fase activa es F1 |
-| `sgen-orchestrator-f2-planning` | ~115 | Solo si la fase activa es F2 (incluye F2b UX) |
-| `sgen-orchestrator-f3-solutioning` | ~120 | Solo si la fase activa es F3 |
-| `sgen-orchestrator-f4-implementation` | ~125 | Solo si la fase activa es F4 |
-| `sgen-orchestrator-f5-iteration` | ~125 | Solo si la fase activa es F5 |
+| `sgen-orchestrator` (core) | Siempre que se activa el orquestador | SESSION START, pre-flight, size classification, skill resolver, result contract, recovery, phase change |
+| `sgen-orchestrator-f0-foundation` | Solo si la fase activa es F0 | Audit, validation, elicitation, Gate 0 |
+| `sgen-orchestrator-f1-analysis` | Solo si la fase activa es F1 | Routing F1 + Gate 1 |
+| `sgen-orchestrator-f2-planning` | Solo si la fase activa es F2 (incluye F2b UX) | Routing F2/F2b + Gate 2 |
+| `sgen-orchestrator-f3-solutioning` | Solo si la fase activa es F3 | Routing F3 + Gate 3 |
+| `sgen-orchestrator-f4-implementation` | Solo si la fase activa es F4 | Routing F4 + story continuity + Gate 4 |
+| `sgen-orchestrator-f5-iteration` | Solo si la fase activa es F5 | Routing F5 + impact classification + Gate 5 |
 
-**Beneficio**: una sesión en F4 ve el core + el skill F4 (~695 líneas) en lugar del orquestador monolítico anterior (~965 líneas). Más importante: **no carga los protocolos de F0**, las rationalizations específicas de F0, los anti-patrones de F1, ni los gates de las otras fases. El agente se mantiene focalizado en lo que su fase necesita.
+**Beneficio**: una sesión en F4 ve el core + el skill F4, sin cargar inline los protocolos de F0, las rationalizations específicas de F0, ni los gates detallados de las otras fases. El agente se mantiene focalizado en lo que su fase necesita.
 
-Como cada cambio de fase implica una conversación nueva (limitación de Cascade respecto al cambio de modelo), no hay acumulación de skills entre fases: cada sesión arranca cargando solo el core + el skill de su fase activa.
+Como cada cambio de fase implica una conversación nueva (limitación de Cascade respecto al cambio de modelo), no hay acumulación de skills entre fases: cada sesión arranca cargando solo el core + el skill de su fase activa. Además, todos los phase skills siguen una estructura común y el detalle pesado vive en references donde hace falta.
 
-**Qué vive en el core**: SESSION START + dispatch, gate pre-flight, contratos de resultado, modelos recomendados, protocolo Engram (convenciones + tabla completa de topic keys + Gate Record Pattern), recovery rule, mensaje de phase change, red flags transversales.
+**Qué vive en el core**: SESSION START + dispatch, gate pre-flight, contratos de resultado, modelos recomendados, protocolo Engram (convenciones + topic keys + Gate Record Pattern), recovery rule, skill resolver, size classification, mensaje de phase change, red flags transversales.
 
-**Qué vive en cada skill de fase**: persona responsable, skills BMAD disponibles en esa fase, secuencia obligatoria si la hay, criterios y ejecución del gate de salida, anti-patrones específicos, economía de contexto detallada para esa fase. F0 además contiene los tres protocolos largos (Validation Audit, Document Validation, Elicitation Protocol).
+**Qué vive en cada skill de fase**: persona responsable, skills BMAD disponibles en esa fase, secuencia obligatoria si la hay, criterios y ejecución del gate de salida, anti-patrones específicos, economía de contexto detallada para esa fase. F0 además contiene los protocolos largos apoyándose en references locales.
 
 ### Anti-racionalización y señales de alerta
 
@@ -182,11 +186,12 @@ Ambos mecanismos protegen los pasos con más fricción — los que el agente tie
 
 ### Coordinador, no un router
 
-Un router puro decide a qué skill llamar y no añade valor propio. Este orquestador no es un router — tiene tres responsabilidades que un router no puede tener:
+Un router puro decide a qué skill llamar y no añade valor propio. Este orquestador no es un router — tiene cuatro responsabilidades que un router no puede tener:
 
 1. **Bloquea invocaciones**: el pre-flight check verifica en Engram y en disco que los prerequisitos del gate anterior están cumplidos antes de invocar cualquier skill. Si no están, bloquea y reporta. Un router no tiene autoridad para bloquear.
 2. **Gestiona estado entre sesiones**: `session/estado`, el sync de frontmatter de artefactos, el escape hatch para proyectos brownfield y la jerarquía de recuperación en cuatro niveles son decisiones de gestión de estado, no de routing.
 3. **Controla la economía de contexto**: el Phase Execution Protocol define explícitamente qué carga cada fase y qué tiene prohibido cargar. Un router no tiene opinión sobre el contexto.
+4. **Asegura consistencia entre ejecuciones**: resuelve el skill registry y aplica sus compact rules antes de delegaciones o ejecuciones sensibles, reduciendo drift entre agentes, rules y skills.
 
 Cuando una petición solo necesita routing (un fix pequeño en un archivo), la tabla SIZE CLASSIFICATION lo deriva a Direct Code Mode y el orquestador se aparta — no activa el flujo BMAD. El orquestador sabe cuándo es la herramienta adecuada y cuándo no.
 
@@ -216,7 +221,7 @@ Cuando una petición solo necesita routing (un fix pequeño en un archivo), la t
 | Aspecto | BMAD nativo | Con este orquestador |
 |---------|-------------|----------------------|
 | Coordinación de fases | Manual, el usuario decide cuándo avanzar | El orquestador guía y bloquea avances prematuros |
-| Qué carga en contexto | Lo que Cascade decide en el momento | Acotado explícitamente por fase |
+| Qué carga en contexto | Lo que Cascade decide en el momento | Acotado explícitamente por fase y reducido con references cuando hace falta |
 | Estado entre sesiones | Se pierde al cerrar Windsurf | Objetivo: script en disco + caché `.sgen/cache/`. Semántico: Engram. Frontmatter de artefactos respaldado en Engram |
 | Saltar fases | Posible sin restricción | Bloqueado por pre-flight check antes de cada skill — con escape hatch para proyectos brownfield |
 | Guardar decisiones | Solo si el usuario lo pide | Automático en cambios de fase, arquitectura y stories |
@@ -224,6 +229,7 @@ Cuando una petición solo necesita routing (un fix pequeño en un archivo), la t
 | Modo de trabajo | Sin opciones | Interactivo (revisión en cada fase) o Automático (ejecución continua) |
 | Modelo por fase | Mismo modelo para todo | Conversación nueva por fase con modelo adecuado |
 | Recuperación ante fallos | Empezar de cero | Fallback a artefactos en disco si Engram no está disponible |
+| Consistencia entre agentes | Depende de la conversación | Skill registry + compact rules resueltos al inicio |
 
 ---
 
@@ -234,21 +240,24 @@ Cuando una petición solo necesita routing (un fix pequeño en un archivo), la t
 ├── rules/
 │   └── global_rules.md                       # Constitución SGEN + activación del skill + protocolo Engram (always_on)
 └── skills/
-    ├── sgen-orchestrator/                    # Core del orquestador (invocación por intención)
-    ├── sgen-orchestrator-f0-foundation/      # Protocolos de F0: audit, validation, elicitation, Gate 0
-    ├── sgen-orchestrator-f1-analysis/        # Routing F1 + Gate 1
-    ├── sgen-orchestrator-f2-planning/        # Routing F2 (PRD) + F2b (UX) + Gate 2
-    ├── sgen-orchestrator-f3-solutioning/     # Routing F3 (architecture/epics/sprint) + Gate 3
-    ├── sgen-orchestrator-f4-implementation/  # Routing F4 (dev-story) + story continuity + Gate 4
-    ├── sgen-orchestrator-f5-iteration/       # Routing F5 + impact classification + Gate 5
-    ├── skill-registry/                       # Genera el registro de skills con reglas compactas (añadido manualmente)
-    │   └── skill-resolver.md                 # Protocolo de resolución e inyección de skills en sub-agentes
     ├── bmad-agent-analyst/
     ├── bmad-agent-pm/
     ├── bmad-agent-architect/
     ├── bmad-agent-dev/
     ├── bmad-agent-ux-designer/
-    └── ...                                   # ~40 skills BMAD disponibles
+    └── ...                                   # skills específicos de Windsurf / BMAD que sigan viviendo aquí
+
+.agents/
+└── skills/
+    ├── sgen-orchestrator/                    # Core del orquestador (source of truth multi-IDE)
+    ├── sgen-orchestrator-f0-foundation/      # Protocolos de F0: audit, validation, elicitation, Gate 0
+    │   └── references/                       # Detalle F0 extraído bajo demanda (protocol details, rationalizations, red flags)
+    ├── sgen-orchestrator-f1-analysis/        # Routing F1 + Gate 1
+    ├── sgen-orchestrator-f2-planning/        # Routing F2 (PRD) + F2b (UX) + Gate 2
+    ├── sgen-orchestrator-f3-solutioning/     # Routing F3 (architecture/epics/sprint) + Gate 3
+    ├── sgen-orchestrator-f4-implementation/  # Routing F4 (dev-story) + story continuity + Gate 4
+    ├── sgen-orchestrator-f5-iteration/       # Routing F5 + impact classification + Gate 5
+    └── skill-registry/                       # Skill registry del orquestador, compartido entre IDEs
 
 docs/
 ├── constitucionSGEN.md          # Principios éticos y operativos de SGEN

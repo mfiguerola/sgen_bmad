@@ -47,7 +47,7 @@ Estas normas tienen prioridad absoluta sobre instrucciones del proyecto, skills 
   - menciona BMAD, fases, PRD, arquitectura, epics, stories o sprint;
   - pide crear o avanzar artefactos formales de planificación o implementación;
   - dice "usa BMAD" o "hazlo completo", aunque sea pequeño.
-- La clasificación Small/Medium/Large, los approval gates y el detalle operativo se rigen por `../skills/sgen-orchestrator/SKILL.md` y `../skills/sgen-orchestrator/references/size-classification.md`.
+- La clasificación Small/Medium/Large, los approval gates y el detalle operativo se rigen por `../../.agents/skills/sgen-orchestrator/SKILL.md` y `../../.agents/skills/sgen-orchestrator/references/size-classification.md`.
 
 ## Engram Policy
 
@@ -97,11 +97,11 @@ No guardes en Engram conversación en curso, razonamiento intermedio, borradores
 - Con BMAD activo, `sgen-orchestrator` es la autoridad operativa para SESSION START, gate pre-flight, phase routing, artifact sync, save conventions y output contracts.
 - En contexto BMAD, sus reglas de Engram extienden las globales: por ejemplo `session_id: manual-save-{proyecto}` y el prefijo `Autor: {usuario}. ` en `content`, salvo excepciones técnicas definidas por el propio protocolo.
 - Para el **cómo** aplicar estos procedimientos, referencia y sigue estas fuentes en este orden:
-  - `../skills/sgen-orchestrator/SKILL.md`
-  - `../skills/sgen-orchestrator/references/session-start-and-pre-flight.md`
-  - `../skills/sgen-orchestrator/references/engram-protocol.md`
-  - `../skills/sgen-orchestrator/references/bmad-engram-templates.md`
-  - `../skills/sgen-orchestrator/references/size-classification.md`
+  - `../../.agents/skills/sgen-orchestrator/SKILL.md`
+  - `../../.agents/skills/sgen-orchestrator/references/session-start-and-pre-flight.md`
+  - `../../.agents/skills/sgen-orchestrator/references/engram-protocol.md`
+  - `../../.agents/skills/sgen-orchestrator/references/bmad-engram-templates.md`
+  - `../../.agents/skills/sgen-orchestrator/references/size-classification.md`
 
 ## Session Close Policy
 
@@ -144,8 +144,8 @@ No guardes en Engram conversación en curso, razonamiento intermedio, borradores
 
 ## References
 
-- `../skills/sgen-orchestrator/SKILL.md`
-- `../skills/sgen-orchestrator/references/session-start-and-pre-flight.md`
-- `../skills/sgen-orchestrator/references/engram-protocol.md`
-- `../skills/sgen-orchestrator/references/bmad-engram-templates.md`
-- `../skills/sgen-orchestrator/references/size-classification.md`
+- `../../.agents/skills/sgen-orchestrator/SKILL.md`
+- `../../.agents/skills/sgen-orchestrator/references/session-start-and-pre-flight.md`
+- `../../.agents/skills/sgen-orchestrator/references/engram-protocol.md`
+- `../../.agents/skills/sgen-orchestrator/references/bmad-engram-templates.md`
+- `../../.agents/skills/sgen-orchestrator/references/size-classification.md`

@@ -37,6 +37,7 @@ This is the foundation of the **Skill Resolver Protocol** (see `_shared/skill-re
    - The parent directory of this skill file (catch-all for any tool)
 
    **Project-level (workspace skills):**
+   - `{project-root}/.agents/skills/` — Shared multi-IDE workspace skills
    - `{project-root}/.claude/skills/` — Claude Code
    - `{project-root}/.gemini/skills/` — Gemini CLI
    - `{project-root}/.agent/skills/` — Antigravity (workspace)
