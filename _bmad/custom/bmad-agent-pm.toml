@@ -1,0 +1,9 @@
+[agent]
+persistent_facts = [
+  "file:{project-root}/docs/OWASP_general.md",
+  "If docs/FRONT_security.md exists: before any FRONTEND suggestion, read docs/FRONT_security.md and apply it. If it does not exist: do not perform frontend security checks.",
+  "If docs/BACK_security.md exists: before any BACKEND suggestion, read docs/BACK_security.md and apply it. If it does not exist: do not perform backend security checks.",
+  "If docs/MOBILE_security.md exists: before any MOBILE suggestion, read docs/MOBILE_security.md and apply it. If it does not exist: do not perform mobile security checks.",
+  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being discussed: read docs/FAQ_chatbot_bestpractices.md now and apply it. If it does not exist: skip chatbot-specific security checks.",
+  "Validate security recommendations only using the rules from documents that are actually loaded or available.",
+]

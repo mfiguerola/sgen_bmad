@@ -1,19 +1,19 @@
 installation:
-  version: 6.2.1
-  installDate: 2026-02-16T07:37:37.768Z
-  lastUpdated: 2026-03-25T11:11:44.156Z
+  version: 6.6.0
+  installDate: 2026-05-14T07:22:44.785Z
+  lastUpdated: 2026-05-14T07:22:44.785Z
 modules:
   - name: core
-    version: 6.2.1
-    installDate: 2026-02-16T07:37:37.768Z
-    lastUpdated: 2026-03-25T11:11:44.156Z
+    version: 6.6.0
+    installDate: 2026-05-14T07:22:44.728Z
+    lastUpdated: 2026-05-14T07:22:44.784Z
     source: built-in
     npmPackage: null
     repoUrl: null
   - name: bmm
-    version: 6.2.1
-    installDate: 2026-02-16T07:37:37.739Z
-    lastUpdated: 2026-03-25T11:11:44.156Z
+    version: 6.6.0
+    installDate: 2026-05-14T07:22:44.670Z
+    lastUpdated: 2026-05-14T07:22:44.785Z
     source: built-in
     npmPackage: null
     repoUrl: null
