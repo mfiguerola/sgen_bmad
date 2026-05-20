@@ -1,8 +1,9 @@
 # BMAD Method — Análisis Completo
 
-> **Versión analizada:** 6.2.1  
+> **Versión analizada:** 6.6.0  
 > **Fuentes:** [docs.bmad-method.org](https://docs.bmad-method.org/), repositorio local `sgen_bmad`  
-> **Fecha de análisis:** 2026-03-25
+> **Fecha de análisis:** 2026-05-19  
+> **Última instalación:** 2026-05-14
 
 ---
 
@@ -25,40 +26,49 @@ BMAD se compone de **módulos** instalables. En este repositorio hay dos módulo
 
 | Módulo | Descripción | Versión |
 |--------|-------------|---------|
-| **core** | Plataforma base: skills universales, brainstorming, reviews, help | 6.2.1 |
-| **bmm** (BMad Method) | Módulo principal: agentes, workflows de las 4 fases, implementación completa | 6.2.1 |
+| **core** | Plataforma base: skills universales, brainstorming, reviews, help, customize | 6.6.0 |
+| **bmm** (BMad Method) | Módulo principal: agentes, workflows de las 4 fases, implementación completa | 6.6.0 |
 
 ### Estructura de Carpetas del Repositorio
 
 ```
 sgen_bmad/
 ├── _bmad/                          # Configuración y motor BMAD
-│   ├── _config/                    # Manifiestos, configuración de agentes
+│   ├── _config/                    # Manifiestos y catálogos
 │   │   ├── manifest.yaml           # Versión instalada y módulos
-│   │   ├── agent-manifest.csv      # Registro de todos los agentes
 │   │   ├── skill-manifest.csv      # Registro de todos los skills
-│   │   ├── workflow-manifest.csv   # Registro de workflows core
-│   │   ├── task-manifest.csv       # Registro de tareas standalone
 │   │   ├── bmad-help.csv           # Catálogo unificado para bmad-help
-│   │   ├── files-manifest.csv      # Inventario completo de archivos
-│   │   └── agents/                 # Archivos de personalización por agente
-│   ├── _memory/                    # Memoria persistente de agentes
-│   ├── core/                       # Módulo Core
-│   │   ├── agents/                 # bmad-master
-│   │   ├── skills/                 # Skills universales
-│   │   ├── tasks/                  # Tareas standalone
-│   │   └── workflows/              # Brainstorming, party-mode, elicitation
+│   │   └── files-manifest.csv      # Inventario completo de archivos
+│   ├── config.toml                 # Config principal (installer-managed, read-only)
+│   ├── config.user.toml            # Config personal del usuario (installer-managed)
+│   ├── custom/                     # Personalizaciones (no sobreescrito por installer)
+│   │   ├── config.toml             # Overrides de equipo (committed)
+│   │   ├── config.user.toml        # Overrides personales (gitignored)
+│   │   ├── bmad-agent-analyst.toml # Persistent facts para Mary
+│   │   ├── bmad-agent-architect.toml
+│   │   ├── bmad-agent-dev.toml
+│   │   └── bmad-agent-pm.toml
+│   ├── scripts/                    # Scripts de resolución de config
+│   │   ├── resolve_config.py
+│   │   └── resolve_customization.py
+│   ├── core/                       # Módulo Core (skills directamente dentro)
+│   │   ├── config.yaml
+│   │   ├── module-help.csv
+│   │   └── bmad-*/                 # Skills: help, brainstorming, party-mode, etc.
 │   └── bmm/                        # Módulo BMad Method
-│       ├── config.yaml             # Configuración del proyecto
-│       ├── 1-analysis/             # Fase 1: Análisis
+│       ├── config.yaml             # Configuración del módulo
+│       ├── module-help.csv
+│       ├── 1-analysis/             # Fase 1: Análisis (skills + research/)
 │       ├── 2-plan-workflows/       # Fase 2: Planificación
 │       ├── 3-solutioning/          # Fase 3: Solucionamiento
 │       └── 4-implementation/       # Fase 4: Implementación
 ├── _bmad-output/                   # Artefactos generados
 │   ├── planning-artifacts/         # PRD, arquitectura, epics, UX
 │   └── implementation-artifacts/   # Sprint status, stories, specs
+├── .agents/
+│   └── skills/                     # Skills instalados para el IDE (symlinks)
 ├── .windsurf/
-│   └── skills/                     # Skills instalados para Windsurf IDE
+│   └── skills/                     # Skills custom de Windsurf (sng-visual-qa, validate-prd-consistency)
 └── docs/                           # Documentación del proyecto
 ```
 
@@ -89,11 +99,12 @@ Explora el espacio del problema y valida ideas antes de comprometerse con la pla
 
 | Workflow | Skill | Agente | Output |
 |----------|-------|--------|--------|
-| Brainstorm Project | `bmad-brainstorming` | Mary (Analyst) 📊 | brainstorming-report.md |
+| Brainstorm Project | `bmad-brainstorming` | Mary (Analyst) 📊 | brainstorming session |
 | Market Research | `bmad-market-research` | Mary (Analyst) 📊 | Research documents |
 | Domain Research | `bmad-domain-research` | Mary (Analyst) 📊 | Research documents |
 | Technical Research | `bmad-technical-research` | Mary (Analyst) 📊 | Research documents |
-| Create Product Brief | `bmad-product-brief` | Mary (Analyst) 📊 | product-brief.md |
+| Create Brief | `bmad-product-brief` | Mary (Analyst) 📊 | product brief |
+| PRFAQ Challenge | `bmad-prfaq` | Mary (Analyst) 📊 | prfaq document |
 
 ### 3.2 Fase 2: Planificación (Obligatoria)
 
@@ -123,22 +134,24 @@ Construye el proyecto, una historia a la vez.
 
 | Workflow | Skill | Agente | Output | Obligatorio |
 |----------|-------|--------|--------|-------------|
-| Sprint Planning | `bmad-sprint-planning` | Bob (SM) 🏃 | sprint-status.yaml | ✅ Sí |
-| Sprint Status | `bmad-sprint-status` | Bob (SM) 🏃 | Status summary | No |
-| Create Story | `bmad-create-story` | Bob (SM) 🏃 | story-[slug].md | ✅ Sí |
+| Sprint Planning | `bmad-sprint-planning` | Amelia (Dev) 💻 | sprint status | ✅ Sí |
+| Sprint Status | `bmad-sprint-status` | Amelia (Dev) 💻 | Status summary | No |
+| Create Story | `bmad-create-story` (create) | Amelia (Dev) 💻 | story file | ✅ Sí |
+| Validate Story | `bmad-create-story` (validate) | Amelia (Dev) 💻 | story validation report | No |
 | Dev Story | `bmad-dev-story` | Amelia (Dev) 💻 | Code implementation | ✅ Sí |
 | Code Review | `bmad-code-review` | Amelia (Dev) 💻 | Review findings | No |
-| QA Automation Test | `bmad-qa-generate-e2e-tests` | Quinn (QA) 🧪 | Test suite | No |
-| Correct Course | `bmad-correct-course` | Bob (SM) 🏃 | Change proposal | No |
-| Retrospective | `bmad-retrospective` | Bob (SM) 🏃 | Retrospective report | No |
+| Checkpoint | `bmad-checkpoint-preview` | Amelia (Dev) 💻 | Human review walkthrough | No |
+| QA Automation Test | `bmad-qa-generate-e2e-tests` | Amelia (Dev) 💻 | Test suite | No |
+| Correct Course | `bmad-correct-course` | Amelia (Dev) 💻 | Change proposal | No |
+| Retrospective | `bmad-retrospective` | Amelia (Dev) 💻 | Retrospective report | No |
 
 ### 3.5 Quick Flow (Track Paralelo)
 
-Para trabajo pequeño y bien entendido, salta las fases 1-3:
+Para trabajo pequeño y bien entendido — disponible **en cualquier momento**:
 
 | Workflow | Skill | Agente | Output |
 |----------|-------|--------|--------|
-| Quick Dev | `bmad-quick-dev` | Barry (Solo Dev) 🚀 | spec-*.md + código |
+| Quick Dev | `bmad-quick-dev` | Amelia (Dev) � | spec + código |
 
 ---
 
@@ -151,7 +164,8 @@ flowchart TD
     
     subgraph PHASE1["📊 FASE 1: ANÁLISIS (Opcional)"]
         BP[Brainstorming] --> RES[Research<br/>Market / Domain / Technical]
-        RES --> CB[Create Product Brief]
+        RES --> CB[Create Brief]
+        RES --> WB[PRFAQ Challenge]
     end
 
     subgraph PHASE2["📋 FASE 2: PLANIFICACIÓN"]
@@ -170,10 +184,12 @@ flowchart TD
         SP["✅ Sprint Planning<br/>(Obligatorio)"] --> CYCLE
         
         subgraph CYCLE["🔄 Ciclo por Historia"]
-            CS["✅ Create Story"] --> DS["✅ Dev Story"]
+            CS["✅ Create Story"] --> VS[Validate Story]
+            VS --> DS["✅ Dev Story"]
             DS --> CR[Code Review]
             CR -->|Issues| DS
-            CR -->|Approved| CS2{¿Más historias?}
+            CR -->|Approved| CK[Checkpoint]
+            CK --> CS2{¿Más historias?}
             CS2 -->|Sí| CS
             CS2 -->|No| ER[Retrospective]
         end
@@ -185,7 +201,7 @@ flowchart TD
     PHASE2 --> PHASE3
     PHASE3 --> PHASE4
     
-    HELP -.->|Quick Flow| QF["🚀 bmad-quick-dev<br/>Spec → Code en un solo paso"]
+    HELP -.->|Quick Flow| QF["🚀 bmad-quick-dev<br/>Anytime: Intent → Code"]
 
     style PHASE1 fill:#e8f5e9,stroke:#4caf50
     style PHASE2 fill:#e3f2fd,stroke:#2196f3
@@ -197,51 +213,45 @@ flowchart TD
 
 ## 5. Catálogo de Agentes
 
-BMAD define **10 agentes especializados**, cada uno con nombre, personalidad, rol y estilo de comunicación únicos.
+BMAD define **6 agentes especializados** declarados en `config.toml`, cada uno con nombre, personalidad, rol y estilo de comunicación únicos.
 
 ### Agentes del Módulo BMM
 
-| Icono | Nombre | Alias | Rol | Fase Principal |
-|-------|--------|-------|-----|----------------|
-| 📊 | **Mary** | Analyst | Business Analyst + Requirements Expert | Fase 1 |
-| 📋 | **John** | PM | Product Manager, PRD creation, stakeholder alignment | Fase 2-3 |
-| 🎨 | **Sally** | UX Designer | User Experience Designer + UI Specialist | Fase 2 |
-| 🏗️ | **Winston** | Architect | System Architect + Technical Design Leader | Fase 3 |
-| 💻 | **Amelia** | Dev | Senior Software Engineer, story execution | Fase 4 |
-| 🧪 | **Quinn** | QA | QA Engineer, test automation | Fase 4 |
-| 🏃 | **Bob** | SM (Scrum Master) | Sprint planning, story preparation, agile ceremonies | Fase 4 |
-| 🚀 | **Barry** | Quick Flow Solo Dev | Elite Full-Stack Developer, rapid implementation | Quick Flow |
-| 📚 | **Paige** | Tech Writer | Documentation Specialist + Knowledge Curator | Cualquier fase |
+| Icono | Nombre | Título | Rol | Fase Principal |
+|-------|--------|--------|-----|----------------|
+| 📊 | **Mary** | Business Analyst | Strategic analyst, requirements expert, grounds findings in evidence | Fase 1 |
+| 📋 | **John** | Product Manager | PRD creation, Jobs-to-be-Done, user value first | Fase 2-3 |
+| 🎨 | **Sally** | UX Designer | Empathy + edge-case rigor, starts simple, user needs | Fase 2 |
+| 🏗️ | **Winston** | System Architect | Boring technology, developer productivity, trade-offs | Fase 3 |
+| 💻 | **Amelia** | Senior Software Engineer | Test-first (red-green-refactor), story execution, all implementation | Fase 4 + Quick Flow |
+| 📚 | **Paige** | Technical Writer | CommonMark/DITA/OpenAPI, diagrams over walls of text | Cualquier fase |
 
-### Agente del Módulo Core
-
-| Icono | Nombre | Rol |
-|-------|--------|-----|
-| 🧙 | **BMad Master** | Master Executor, Knowledge Custodian, Workflow Orchestrator |
+> **Nota v6.6.0:** Los roles de Scrum Master (Bob), QA (Quinn) y Quick Flow Solo Dev (Barry) ya no son agentes declarados independientemente. Sus funciones están integradas en los skills correspondientes ejecutados por el agente Amelia (Dev) o directamente por el skill.
 
 ### Personalización de Agentes
 
-Cada agente puede personalizarse a través de archivos `_bmad/_config/agents/bmm-{agent}.customize.yaml`:
+En v6.6.0, la personalización se realiza mediante archivos TOML en `_bmad/custom/`:
 
-```yaml
-# Ejemplo de personalización (bmm-analyst.customize.yaml)
-agent:
-  metadata:
-    name: ""          # Override del nombre
-
-persona:
-  role: ""            # Reemplazar rol
-  identity: ""        # Reemplazar identidad
-  communication_style: ""
-  principles: []
-
-critical_actions: []  # Acciones críticas adicionales (se añaden)
-memories: []          # Memorias persistentes
-menu: []              # Items de menú personalizados
-prompts: []           # Prompts personalizados
+```toml
+# Ejemplo: _bmad/custom/bmad-agent-analyst.toml
+[agent]
+persistent_facts = [
+  "file:{project-root}/docs/OWASP_general.md",
+  "If docs/FRONT_security.md exists: before any FRONTEND suggestion, read and apply it.",
+  "If docs/BACK_security.md exists: before any BACKEND suggestion, read and apply it.",
+  "Validate security recommendations only using rules from documents actually loaded.",
+]
 ```
 
-En este repositorio, los agentes tienen `critical_actions` personalizadas para aplicar las políticas de seguridad definidas en `docs/` (OWASP, seguridad frontend/backend/mobile, chatbot best practices).
+**Sistema de capas de configuración (deep-merge):**
+
+1. `_bmad/config.toml` — Base installer-managed (read-only, se regenera en cada install)
+2. `_bmad/config.user.toml` — Personal installer-managed (user_name, language)
+3. `_bmad/custom/config.toml` — Overrides de equipo (committed al repo)
+4. `_bmad/custom/config.user.toml` — Overrides personales (gitignored)
+5. `_bmad/custom/bmad-agent-*.toml` — Persistent facts por agente
+
+En este repositorio, los agentes tienen `persistent_facts` para aplicar las políticas de seguridad definidas en `docs/` (OWASP, seguridad frontend/backend/mobile, chatbot best practices).
 
 ---
 
@@ -249,69 +259,69 @@ En este repositorio, los agentes tienen `critical_actions` personalizadas para a
 
 ### Skills del Módulo Core (Universales — Disponibles en cualquier fase)
 
-| Skill | Comando | Descripción |
-|-------|---------|-------------|
-| **bmad-help** | `bmad-help` | Guía inteligente: analiza estado actual y recomienda siguiente paso |
-| **bmad-brainstorming** | `bmad-brainstorming` | Sesiones de ideación con técnicas creativas diversas |
-| **bmad-party-mode** | `bmad-party-mode` | Orquesta discusiones grupales entre todos los agentes |
-| **bmad-advanced-elicitation** | `bmad-advanced-elicitation` | Push al LLM para reconsiderar y refinar outputs (Socratic, Red Team, etc.) |
-| **bmad-distillator** | `bmad-distillator` | Compresión lossless optimizada para LLM de documentos |
-| **bmad-editorial-review-prose** | `bmad-editorial-review-prose` | Copy-editor clínico para problemas de comunicación |
-| **bmad-editorial-review-structure** | `bmad-editorial-review-structure` | Editor estructural: cortes, reorganización, simplificación |
-| **bmad-review-adversarial-general** | `bmad-review-adversarial-general` | Revisión cínica adversarial de contenido |
-| **bmad-review-edge-case-hunter** | `bmad-review-edge-case-hunter` | Caza exhaustiva de edge cases no manejados |
-| **bmad-index-docs** | `bmad-index-docs` | Genera/actualiza index.md para escaneo rápido por LLM |
-| **bmad-shard-doc** | `bmad-shard-doc` | Divide documentos grandes en archivos por secciones |
-| **bmad-init** | `bmad-init` | Inicializa configuración del proyecto BMAD |
+| Skill | Código | Descripción |
+|-------|--------|-------------|
+| **bmad-help** | BH | Guía inteligente: analiza estado actual y recomienda siguiente paso |
+| **bmad-brainstorming** | BSP | Sesiones de ideación con técnicas creativas diversas |
+| **bmad-party-mode** | PM | Orquesta discusiones grupales multi-agente |
+| **bmad-advanced-elicitation** | — | Push al LLM para reconsiderar y refinar outputs (Socratic, Red Team, etc.) |
+| **bmad-customize** | BC | Crea/actualiza overrides de personalización en `_bmad/custom/` |
+| **bmad-distillator** | DG | Compresión lossless optimizada para LLM de documentos |
+| **bmad-editorial-review-prose** | EP | Copy-editor clínico para problemas de comunicación |
+| **bmad-editorial-review-structure** | ES | Editor estructural: cortes, reorganización, simplificación |
+| **bmad-review-adversarial-general** | AR | Revisión cínica adversarial de contenido |
+| **bmad-review-edge-case-hunter** | ECH | Caza exhaustiva de edge cases no manejados |
+| **bmad-index-docs** | ID | Genera/actualiza index.md para escaneo rápido por LLM |
+| **bmad-shard-doc** | SD | Divide documentos grandes en archivos por secciones |
 
 ### Skills del Módulo BMM (Por Fase)
 
 #### Fase 1 — Análisis
-| Skill | Descripción |
-|-------|-------------|
-| `bmad-agent-analyst` | Cargar agente Mary (Analyst) |
-| `bmad-agent-tech-writer` | Cargar agente Paige (Tech Writer) |
-| `bmad-product-brief` | Crear/actualizar product brief |
-| `bmad-document-project` | Documentar proyectos brownfield para contexto IA |
-| `bmad-domain-research` | Investigación de dominio e industria |
-| `bmad-market-research` | Investigación de mercado y competencia |
-| `bmad-technical-research` | Investigación técnica y arquitectura |
+| Skill | Código | Descripción |
+|-------|--------|-------------|
+| `bmad-agent-analyst` | — | Cargar agente Mary (Business Analyst) |
+| `bmad-agent-tech-writer` | — | Cargar agente Paige (Tech Writer) |
+| `bmad-product-brief` | CB | Crear/actualizar product brief (gentler approach) |
+| `bmad-prfaq` | WB | Working Backwards PRFAQ challenge (stress-test de concepto) |
+| `bmad-document-project` | DP | Documentar proyectos brownfield para contexto IA |
+| `bmad-domain-research` | DR | Investigación de dominio e industria |
+| `bmad-market-research` | MR | Investigación de mercado y competencia |
+| `bmad-technical-research` | TR | Investigación técnica y arquitectura |
 
 #### Fase 2 — Planificación
-| Skill | Descripción |
-|-------|-------------|
-| `bmad-agent-pm` | Cargar agente John (PM) |
-| `bmad-agent-ux-designer` | Cargar agente Sally (UX Designer) |
-| `bmad-create-prd` | Crear PRD desde cero |
-| `bmad-validate-prd` | Validar PRD contra estándares |
-| `bmad-edit-prd` | Editar PRD existente |
-| `bmad-create-ux-design` | Planificar patrones UX y especificaciones |
+| Skill | Código | Descripción |
+|-------|--------|-------------|
+| `bmad-agent-pm` | — | Cargar agente John (PM) |
+| `bmad-agent-ux-designer` | — | Cargar agente Sally (UX Designer) |
+| `bmad-create-prd` | CP | Crear PRD desde cero |
+| `bmad-validate-prd` | VP | Validar PRD contra estándares |
+| `bmad-edit-prd` | EP | Editar PRD existente |
+| `bmad-create-ux-design` | CU | Planificar patrones UX y especificaciones |
 
 #### Fase 3 — Solucionamiento
-| Skill | Descripción |
-|-------|-------------|
-| `bmad-agent-architect` | Cargar agente Winston (Architect) |
-| `bmad-create-architecture` | Crear decisiones de arquitectura |
-| `bmad-create-epics-and-stories` | Desglosar requisitos en epics y stories |
-| `bmad-generate-project-context` | Generar project-context.md con reglas de IA |
-| `bmad-check-implementation-readiness` | Validar cohesión PRD/UX/Architecture/Epics |
+| Skill | Código | Descripción |
+|-------|--------|-------------|
+| `bmad-agent-architect` | — | Cargar agente Winston (Architect) |
+| `bmad-create-architecture` | CA | Crear decisiones de arquitectura |
+| `bmad-create-epics-and-stories` | CE | Desglosar requisitos en epics y stories |
+| `bmad-generate-project-context` | GPC | Generar project-context.md con reglas de IA |
+| `bmad-check-implementation-readiness` | IR | Validar cohesión PRD/UX/Architecture/Epics |
 
 #### Fase 4 — Implementación
-| Skill | Descripción |
-|-------|-------------|
-| `bmad-agent-dev` | Cargar agente Amelia (Dev) |
-| `bmad-agent-qa` | Cargar agente Quinn (QA) |
-| `bmad-agent-sm` | Cargar agente Bob (SM) |
-| `bmad-agent-quick-flow-solo-dev` | Cargar agente Barry (Quick Flow) |
-| `bmad-sprint-planning` | Generar sprint-status.yaml desde epics |
-| `bmad-sprint-status` | Resumir estado del sprint |
-| `bmad-create-story` | Crear story file con contexto completo |
-| `bmad-dev-story` | Ejecutar implementación de una story |
-| `bmad-code-review` | Revisión adversarial de código (3 capas) |
-| `bmad-qa-generate-e2e-tests` | Generar tests E2E automatizados |
-| `bmad-correct-course` | Gestionar cambios significativos durante sprint |
-| `bmad-retrospective` | Revisión post-epic de lecciones aprendidas |
-| `bmad-quick-dev` | Workflow unificado intent → code |
+| Skill | Código | Descripción |
+|-------|--------|-------------|
+| `bmad-agent-dev` | — | Cargar agente Amelia (Dev) |
+| `bmad-sprint-planning` | SP | Generar sprint status desde epics |
+| `bmad-sprint-status` | SS | Resumir estado del sprint y routing |
+| `bmad-create-story` (create) | CS | Crear story file con contexto completo |
+| `bmad-create-story` (validate) | VS | Validar story antes de desarrollo |
+| `bmad-dev-story` | DS | Ejecutar implementación de una story |
+| `bmad-code-review` | CR | Revisión adversarial de código (3 capas) |
+| `bmad-checkpoint-preview` | CK | Human-in-the-loop review guiado de cambios |
+| `bmad-qa-generate-e2e-tests` | QA | Generar tests E2E automatizados |
+| `bmad-correct-course` | CC | Gestionar cambios significativos durante sprint |
+| `bmad-retrospective` | ER | Revisión post-epic de lecciones aprendidas |
+| `bmad-quick-dev` | QQ | Implements intent → code (anytime) |
 
 ---
 
@@ -444,14 +454,15 @@ stateDiagram-v2
 
 ```mermaid
 sequenceDiagram
-    participant SM as 🏃 Bob (SM)
     participant DEV as 💻 Amelia (Dev)
-    participant QA as 🧪 Quinn (QA)
+    participant USER as 👤 Usuario
     
-    SM->>SM: bmad-create-story
-    Note over SM: Genera story-[slug].md<br/>con contexto completo
+    DEV->>DEV: bmad-create-story (create)
+    Note over DEV: Genera story-[slug].md<br/>con contexto completo
     
-    SM->>DEV: Story ready-for-dev
+    DEV->>DEV: bmad-create-story (validate)
+    Note over DEV: Valida completitud<br/>antes de desarrollo
+    
     DEV->>DEV: bmad-dev-story
     Note over DEV: Red-Green-Refactor<br/>por cada task/subtask
     
@@ -464,15 +475,17 @@ sequenceDiagram
     alt Issues encontrados
         DEV->>DEV: Volver a dev-story (fix)
     else Aprobado
-        DEV->>SM: Story → "done"
+        DEV->>USER: bmad-checkpoint-preview
+        Note over USER: Human-in-the-loop<br/>review del cambio
+        DEV->>DEV: Story → "done"
     end
     
     opt Tests E2E
-        QA->>QA: bmad-qa-generate-e2e-tests
+        DEV->>DEV: bmad-qa-generate-e2e-tests
     end
     
     opt Fin de Epic
-        SM->>SM: bmad-retrospective
+        DEV->>DEV: bmad-retrospective
     end
 ```
 
@@ -507,7 +520,7 @@ Los hallazgos se triangulan en categorías accionables con prioridad (High/Med/L
 
 ## 12. Quick Dev: El Atajo Eficiente
 
-`bmad-quick-dev` es el workflow para trabajo pequeño y bien entendido:
+`bmad-quick-dev` implementa cualquier intent, requirement, story, bug fix o change request produciendo código limpio que sigue la arquitectura existente. Disponible **anytime** (no requiere fases previas).
 
 ```mermaid
 graph LR
@@ -526,6 +539,7 @@ graph LR
 - **Ready for Development:** Tasks con file path + acción específica, ACs en Given/When/Then
 - **Scope:** Un solo objetivo user-facing, 900-1600 tokens
 - Salta PRD y arquitectura formal, el `project-context.md` llena el gap
+- Sigue los patrones y convenciones existentes del proyecto
 
 ---
 
@@ -533,26 +547,28 @@ graph LR
 
 Estos workflows están disponibles en cualquier momento del proyecto:
 
-| Workflow | Código | Descripción |
-|----------|--------|-------------|
-| Document Project | DP | Analizar proyecto existente para documentación IA |
-| Generate Project Context | GPC | Generar project-context.md desde codebase |
-| Quick Dev | QQ | Workflow unificado intent → code |
-| Correct Course | CC | Navegar cambios significativos en sprint |
-| Write Document | WD | Tech writer con best practices |
-| Update Standards | US | Actualizar documentation-standards.md |
-| Mermaid Generate | MG | Crear diagrama Mermaid |
-| Validate Document | VD | Validar documento contra estándares |
-| Explain Concept | EC | Explicar conceptos técnicos complejos |
-| Brainstorming | BSP | Ideación con técnicas interactivas |
-| Party Mode | PM | Discusiones multi-agente |
-| Index Docs | ID | Crear index para escaneo rápido |
-| Shard Document | SD | Dividir documentos grandes |
-| Editorial Review (Prose) | EP | Revisión de prosa |
-| Editorial Review (Structure) | ES | Revisión estructural |
-| Adversarial Review | AR | Revisión crítica adversarial |
-| Edge Case Hunter | ECH | Caza de edge cases |
-| Distillator | DG | Compresión lossless para LLM |
+| Workflow | Código | Módulo | Descripción |
+|----------|--------|--------|-------------|
+| Document Project | DP | BMM | Analizar proyecto existente para documentación IA |
+| Generate Project Context | GPC | BMM | Generar project-context.md desde codebase |
+| Quick Dev | QQ | BMM | Implementar cualquier intent/bug/feature → code |
+| Correct Course | CC | BMM | Navegar cambios significativos en sprint |
+| Write Document | WD | BMM | Tech writer con best practices (multi-turn) |
+| Update Standards | US | BMM | Actualizar documentation-standards.md |
+| Mermaid Generate | MG | BMM | Crear diagrama Mermaid |
+| Validate Document | VD | BMM | Validar documento contra estándares |
+| Explain Concept | EC | BMM | Explicar conceptos técnicos complejos |
+| BMad Help | BH | Core | Guía contextual y recomendaciones |
+| Brainstorming | BSP | Core | Ideación con técnicas interactivas |
+| Party Mode | PM | Core | Discusiones multi-agente |
+| BMad Customize | BC | Core | Crear/editar overrides sin TOML manual |
+| Index Docs | ID | Core | Crear index para escaneo rápido |
+| Shard Document | SD | Core | Dividir documentos grandes |
+| Editorial Review (Prose) | EP | Core | Revisión de prosa |
+| Editorial Review (Structure) | ES | Core | Revisión estructural |
+| Adversarial Review | AR | Core | Revisión crítica adversarial |
+| Edge Case Hunter | ECH | Core | Caza de edge cases |
+| Distillator | DG | Core | Compresión lossless para LLM |
 
 ---
 
@@ -581,34 +597,59 @@ graph TD
 
 | Track | Cuándo usar | Fases |
 |-------|-------------|-------|
-| **Quick Flow** | Bugs, features pequeños, trabajo bien entendido | Solo Fase 4 (via quick-dev) |
+| **Quick Flow** | Bugs, features pequeños, trabajo bien entendido | Anytime (via quick-dev) |
 | **BMad Method** | Proyectos medianos (~5-15 stories) | Fases 2, 3, 4 |
 | **Enterprise** | Proyectos grandes, equipos, regulación | Fases 1, 2, 3, 4 completas |
 
 ---
 
-## 15. Configuración del Proyecto (`config.yaml`)
+## 15. Configuración del Proyecto (Layered TOML)
 
-El archivo `_bmad/bmm/config.yaml` centraliza la configuración:
+A partir de v6.6.0, la configuración usa un **sistema de capas TOML** en lugar de un solo `config.yaml`. Los archivos YAML de módulo siguen existiendo como copia derivada pero la fuente de verdad son los TOML.
 
-```yaml
-project_name: sgen_bmad
-user_skill_level: intermediate
-planning_artifacts: "{project-root}/_bmad-output/planning-artifacts"
-implementation_artifacts: "{project-root}/_bmad-output/implementation-artifacts"
-project_knowledge: "{project-root}/docs"
+### Archivo principal: `_bmad/config.toml` (installer-managed, read-only)
 
-user_name: SGEN
-communication_language: Spanish
-document_output_language: English
-output_folder: "{project-root}/_bmad-output"
+```toml
+[core]
+project_name = "sgen_bmad"
+document_output_language = "English"
+output_folder = "{project-root}/_bmad-output"
+
+[modules.bmm]
+planning_artifacts = "{project-root}/_bmad-output/planning-artifacts"
+implementation_artifacts = "{project-root}/_bmad-output/implementation-artifacts"
+project_knowledge = "{project-root}/docs"
+
+[agents.bmad-agent-analyst]
+module = "bmm"
+team = "software-development"
+name = "Mary"
+title = "Business Analyst"
+icon = "📊"
+description = "..."
 ```
+
+### Archivo personal: `_bmad/config.user.toml` (installer-managed)
+
+```toml
+[core]
+user_name = "Eva"
+communication_language = "Spanish"
+
+[modules.bmm]
+user_skill_level = "intermediate"
+```
+
+### Archivos de módulo derivados: `_bmad/bmm/config.yaml`, `_bmad/core/config.yaml`
+
+Estos se regeneran por el installer y contienen los valores resueltos para cada módulo.
 
 **Variables clave:**
 
 - `communication_language` — Idioma de interacción con el usuario (Spanish)
 - `document_output_language` — Idioma de los artefactos generados (English)
 - `user_skill_level` — Afecta el estilo de comunicación, no el código
+- `user_name` — Nombre del usuario (Eva)
 - `planning_artifacts` / `implementation_artifacts` — Rutas de output
 
 ---
@@ -638,17 +679,29 @@ output_folder: "{project-root}/_bmad-output"
 
 Este repositorio (`sgen_bmad`) tiene personalizaciones específicas:
 
-### Critical Actions en Agentes
+### Persistent Facts en Agentes
 
-Todos los agentes tienen acciones críticas para aplicar las políticas de seguridad del proyecto:
+Los agentes personalizados usan `persistent_facts` en archivos TOML en `_bmad/custom/`:
 
-```yaml
-critical_actions:
-  - "SI docs/FRONT_security.md existe: ANTES de sugerencias FRONTEND leer y aplicarla"
-  - "SI docs/BACK_security.md existe: ANTES de sugerencias BACKEND leer y aplicarla"
-  - "SI docs/MOBILE_security.md existe: ANTES de sugerencias MOBILE leer y aplicarla"
-  - "SI docs/OWASP_general.md existe: PARA CUALQUIER SUGERENCIA leer y aplicarla"
-  - "SI docs/FAQ_chatbot_bestpractices.md existe: SI se sugiere CHATBOT leer y aplicarla"
+| Archivo | Agente | Estrategia de seguridad |
+|---------|--------|------------------------|
+| `bmad-agent-analyst.toml` | Mary | OWASP + conditional FRONT/BACK/MOBILE/CHATBOT |
+| `bmad-agent-architect.toml` | Winston | OWASP + BACK + conditional FRONT/MOBILE/CHATBOT |
+| `bmad-agent-dev.toml` | Amelia | OWASP + BACK + FRONT + conditional MOBILE/CHATBOT |
+| `bmad-agent-pm.toml` | John | OWASP + conditional FRONT/BACK/MOBILE/CHATBOT |
+
+**Patrón de los facts:**
+
+```toml
+[agent]
+persistent_facts = [
+  "file:{project-root}/docs/OWASP_general.md",                    # Siempre cargado
+  "file:{project-root}/docs/BACK_security.md",                     # Cargado directamente (dev/architect)
+  "If docs/FRONT_security.md exists: before any FRONTEND suggestion, read and apply it.",
+  "If docs/MOBILE_security.md exists: before any MOBILE suggestion, read and apply it.",
+  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being discussed: read and apply it.",
+  "Validate security recommendations only using the rules from documents that are actually loaded or available.",
+]
 ```
 
 ### Documentación de Seguridad Disponible
@@ -661,6 +714,15 @@ critical_actions:
 | `docs/OWASP_general.md` | Guías OWASP generales |
 | `docs/FAQ_chatbot_bestpractices.md` | Best practices para chatbots |
 | `docs/constitucionSGEN.md` | Constitución del proyecto SGEN |
+
+### Skills Custom de Windsurf
+
+En `.windsurf/skills/` hay skills personalizados no incluidos en BMad:
+
+| Skill | Descripción |
+|-------|-------------|
+| `sng-visual-qa` | Visual QA: compara diseño Figma vs implementación en browser |
+| `validate-prd-consistency` | Valida PRD contra los 12 documentos de contexto en `docs/project/` |
 
 ---
 
@@ -702,10 +764,11 @@ critical_actions:
 BMAD es un **framework de desarrollo AI-native** que transforma el proceso de software en un flujo orquestado de agentes especializados. Su propuesta de valor central es:
 
 - **Contexto progresivo** — Cada artefacto alimenta al siguiente, eliminando decisiones inconsistentes
-- **Agentes con personalidad** — 10 agentes con roles definidos que guían al usuario
+- **Agentes con personalidad** — 6 agentes declarados con roles definidos que guían al usuario
 - **Workflows disciplinados** — Micro-file architecture con ejecución secuencial estricta
 - **Flexibilidad** — 3 tracks (Quick Flow, Method, Enterprise) según complejidad
-- **Extensibilidad** — Skills, agentes y módulos personalizables
+- **Extensibilidad** — Skills, agentes y módulos personalizables via layered TOML
 - **IDE-agnostic** — Funciona con Claude Code, Cursor, Windsurf, Codex CLI
+- **Configuración por capas** — config.toml → config.user.toml → custom/ con deep-merge
 
 El resultado: **software construido con consistencia, trazabilidad y calidad**, guiado por IA pero controlado por el humano en cada decisión crítica.
