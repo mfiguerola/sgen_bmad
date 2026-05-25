@@ -74,24 +74,50 @@ sgen_bmad/
 
 ---
 
-## 3. Las 4 Fases del BMad Method (BMM)
+## 3. Las Fases del BMad Method (BMM)
 
-BMAD sigue un flujo progresivo de 4 fases inspirado en metodologías ágiles. Cada fase produce documentos que informan a la siguiente, garantizando que los agentes siempre sepan **qué construir y por qué**.
+BMAD sigue un flujo progresivo inspirado en metodologías ágiles, al cual en SGEN hemos añadido una **Fase 0** inicial y obligatoria para asentar los fundamentos y reglas de negocio del proyecto. Cada fase produce documentos que informan a la siguiente, garantizando que los agentes siempre sepan **qué construir y por qué**.
 
 ```mermaid
 graph TD
-    A["🔍 Fase 1: Análisis<br/>(Opcional)"] --> B["📋 Fase 2: Planificación<br/>(Obligatoria)"]
+    F0["🧱 Fase 0: Project Foundation<br/>(SGEN Pre-BMad Setup)"] --> A["🔍 Fase 1: Análisis<br/>(Opcional)"]
+    F0 --> B["📋 Fase 2: Planificación<br/>(Obligatoria)"]
+    A --> B
     B --> C["🏗️ Fase 3: Solucionamiento<br/>(Obligatoria)"]
     C --> D["💻 Fase 4: Implementación<br/>(Obligatoria)"]
     
     QF["🚀 Quick Flow<br/>(Track paralelo)"] -.-> D
 
+    style F0 fill:#eceff1,stroke:#607d8b
     style A fill:#e8f5e9,stroke:#4caf50
     style B fill:#e3f2fd,stroke:#2196f3
     style C fill:#fff3e0,stroke:#ff9800
     style D fill:#fce4ec,stroke:#e91e63
     style QF fill:#f3e5f5,stroke:#9c27b0
 ```
+
+### 3.0 Fase 0: Project Foundation (SGEN Pre-BMad Setup)
+
+**Objetivo**: Definir las reglas, restricciones, estándares y contexto inicial del proyecto antes de arrancar los workflows de BMAD.
+
+📁 `docs/project/project-context-docs/`
+
+| Documento | Contenido |
+|-----------|-----------|
+| `1.vision.md` | Visión del proyecto, objetivos y métricas de éxito |
+| `2.business_rules.md` | Lógica de negocio y reglas de validación |
+| `3.users.md` | Personas de usuario, roles y permisos |
+| `4.technical_stack.md` | Decisiones tecnológicas y patrones de arquitectura |
+| `5.data_architecture.md` | Esquema de base de datos y flujos de datos |
+| `6.integration_contracts.md` | APIs externas e integraciones |
+| `7.ui_ux_standards.md` | Sistema de diseño y patrones de interfaz de usuario |
+| `8.deployment_operations.md` | DevOps, CI/CD e infraestructura |
+| `9.monitoring_observability.md` | Registro de logs, métricas y alertas |
+| `10.quality_assurance.md` | Estrategia de pruebas y proceso de aseguramiento de calidad |
+| `11.security.md` | Estándares de seguridad y cumplimiento normativo |
+| `12.scope.md` | Alcance del MVP y exclusiones |
+
+**Herramientas**: Creación manual de documentos o utilización de la skill `bmad-document-project` (para proyectos existentes o brownfield).
 
 ### 3.1 Fase 1: Análisis (Opcional)
 
@@ -137,9 +163,9 @@ Construye el proyecto, una historia a la vez.
 | Sprint Planning | `bmad-sprint-planning` | Amelia (Dev) 💻 | sprint status | ✅ Sí |
 | Sprint Status | `bmad-sprint-status` | Amelia (Dev) 💻 | Status summary | No |
 | Create Story | `bmad-create-story` (create) | Amelia (Dev) 💻 | story file | ✅ Sí |
-| Validate Story | `bmad-create-story` (validate) | Amelia (Dev) 💻 | story validation report | No |
+| Validate Story | `bmad-create-story` (validate) | Amelia (Dev) 💻 | story validation report | ✅ Sí  |
 | Dev Story | `bmad-dev-story` | Amelia (Dev) 💻 | Code implementation | ✅ Sí |
-| Code Review | `bmad-code-review` | Amelia (Dev) 💻 | Review findings | No |
+| Code Review | `bmad-code-review` | Amelia (Dev) 💻 | Review findings | ✅ Sí  |
 | Checkpoint | `bmad-checkpoint-preview` | Amelia (Dev) 💻 | Human review walkthrough | No |
 | QA Automation Test | `bmad-qa-generate-e2e-tests` | Amelia (Dev) 💻 | Test suite | No |
 | Correct Course | `bmad-correct-course` | Amelia (Dev) 💻 | Change proposal | No |
@@ -161,6 +187,10 @@ Para trabajo pequeño y bien entendido — disponible **en cualquier momento**:
 flowchart TD
     START([🚀 Inicio]) --> INSTALL["npx bmad-method install"]
     INSTALL --> HELP["bmad-help<br/>¿Qué hago primero?"]
+    
+    subgraph PHASE0["🧱 FASE 0: PROJECT FOUNDATION (SGEN Setup)"]
+        PCD["12 Project Context Docs<br/>(docs/project/)"]
+    end
     
     subgraph PHASE1["📊 FASE 1: ANÁLISIS (Opcional)"]
         BP[Brainstorming] --> RES[Research<br/>Market / Domain / Technical]
@@ -195,14 +225,16 @@ flowchart TD
         end
     end
 
-    HELP --> PHASE1
-    HELP --> PHASE2
+    HELP --> PHASE0
+    PHASE0 --> PHASE1
+    PHASE0 --> PHASE2
     PHASE1 --> PHASE2
     PHASE2 --> PHASE3
     PHASE3 --> PHASE4
     
     HELP -.->|Quick Flow| QF["🚀 bmad-quick-dev<br/>Anytime: Intent → Code"]
 
+    style PHASE0 fill:#eceff1,stroke:#607d8b
     style PHASE1 fill:#e8f5e9,stroke:#4caf50
     style PHASE2 fill:#e3f2fd,stroke:#2196f3
     style PHASE3 fill:#fff3e0,stroke:#ff9800
@@ -583,13 +615,15 @@ graph TD
     end
     
     subgraph BM["📋 BMad Method"]
-        BM1["PRD"] --> BM2["Architecture"]
+        BM0["Fase 0: Foundation"] --> BM1["PRD"]
+        BM1 --> BM2["Architecture"]
         BM2 --> BM3["Epics & Stories"]
         BM3 --> BM4["Sprint Cycle"]
     end
     
     subgraph ENT["🏢 Enterprise"]
-        ENT1["Full Analysis Phase"] --> ENT2["PRD + UX Design"]
+        ENT0["Fase 0: Foundation"] --> ENT1["Full Analysis Phase"]
+        ENT1 --> ENT2["PRD + UX Design"]
         ENT2 --> ENT3["Architecture + Readiness Check"]
         ENT3 --> ENT4["Sprint Cycle + QA + Retros"]
     end
@@ -598,8 +632,8 @@ graph TD
 | Track | Cuándo usar | Fases |
 |-------|-------------|-------|
 | **Quick Flow** | Bugs, features pequeños, trabajo bien entendido | Anytime (via quick-dev) |
-| **BMad Method** | Proyectos medianos (~5-15 stories) | Fases 2, 3, 4 |
-| **Enterprise** | Proyectos grandes, equipos, regulación | Fases 1, 2, 3, 4 completas |
+| **BMad Method** | Proyectos medianos (~5-15 stories) | Fases 0, 2, 3, 4 |
+| **Enterprise** | Proyectos grandes, equipos, regulación | Fases 0, 1, 2, 3, 4 completas |
 
 ---
 
