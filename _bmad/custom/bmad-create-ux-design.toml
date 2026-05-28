@@ -1,0 +1,5 @@
+[workflow]
+persistent_facts = [
+  "file:{project-root}/docs/accessibility_WCAG2.2.md",
+  "file:{project-root}/docs/FRONT_security.md"
+]
