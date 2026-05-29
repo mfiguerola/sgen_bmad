@@ -1,0 +1,60 @@
+# DO NOT EDIT -- overwritten on every update.
+#
+# Workflow customization surface for sng-spec-sync. Mirrors the
+# agent customization shape under the [workflow] namespace.
+#
+# --- Design invariants overrides CANNOT bypass ---
+# Mira is fundamentally interactive: human approval is a non-negotiable
+# invariant of this skill. Regardless of any override below:
+#
+#   1. The doc-map pre-flight gate always runs for DD/SS/SE/DN.
+#   2. Every approval HALT in DD/SS/SE remains in force.
+#   3. `on_complete` is a suggestion surfaced to the user — it is never
+#      auto-executed. There is no headless / auto-apply mode.
+#
+# If an override appears to violate these invariants, Mira treats the
+# violation as a no-op for that field and continues with default behavior.
+
+[workflow]
+
+# --- Configurable below. Overrides merge per BMad structural rules: ---
+#   scalars: override wins • arrays (persistent_facts, activation_steps_*): append
+#   arrays-of-tables with `code`/`id`: replace matching items, append new ones.
+
+# Steps to run before the standard activation (config load, greet).
+# Overrides append. Use for pre-flight loads, compliance checks, etc.
+
+activation_steps_prepend = []
+
+# Steps to run after greet but before the workflow begins.
+# Overrides append. Use for context-heavy setup that should happen
+# once the user has been acknowledged.
+
+activation_steps_append = []
+
+# Persistent facts the workflow keeps in mind for the whole run
+# (standards, compliance constraints, stylistic guardrails).
+# Distinct from the runtime memory sidecar — these are static context
+# loaded on activation. Overrides append.
+#
+# Each entry is either:
+#   - a literal sentence, e.g. "Every proposed patch must trace to a source artifact."
+#   - a file reference prefixed with `file:`, e.g. "file:{project-root}/docs/standards.md"
+#     (glob patterns are supported; the file's contents are loaded and treated as facts).
+
+persistent_facts = [
+  "file:{project-root}/**/project-context.md",
+]
+
+# Scalar: advisory suggestion surfaced when a capability completes.
+# Override wins. Leave empty for no custom post-completion suggestion.
+#
+# Semantics: this is a *suggestion* the agent presents to the user — it is
+# never auto-executed. Human approval is an invariant of Mira's design;
+# closing the feedback loop always goes through an explicit user action.
+#
+# Example values:
+#   on_complete = "suggest: Run sprint-planning to incorporate new ADRs into the next epic"
+#   on_complete = "suggest: Re-run code-review on stories that referenced superseded sections"
+
+on_complete = ""
