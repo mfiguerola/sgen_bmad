@@ -2,7 +2,7 @@
 # Configuración global para agentes de testing de accesibilidad
 testing_engine: "axe-core"                # Herramienta automatizada de base recomendada para el agente
 supported_environments: ["web", "mobile"] # Entornos de test evaluables
-auto_rules_only: false                    # Si es true, el agente ignorará la sección de tests manuales en su checklist de ejecución
+auto_rules_only: false                    # Si es true, el agente ignorará los bloques [Manual]. Si es false y el agente opera de forma 100% autónoma, debe exportar los puntos [Manual] como un reporte de tareas pendientes (Backlog) para el equipo humano sin bloquear el pipeline.
 ---
 
 # Guía Práctica de Pruebas de Accesibilidad (How to test)
@@ -24,7 +24,7 @@ La accesibilidad por teclado es el prerrequisito para interactuar con lectores d
     *   `Escape`: Ocultar modales, tooltips o elementos dinámicos flotantes.
 
 ### Métodos de Auditoría para el Agente
-*   **Regla 1.1: [Manual] Foco Visual.** El agente debe verificar visualmente que al interactuar con `Tab`, cada elemento enfocado resalte mediante un indicador de foco altamente visible (contraste mínimo de **3:1** contra el fondo).
+*   **Regla 1.1: [Manual] Foco Visual.** El agente debe verificar visualmente que al interactuar con `Tab`, cada elemento enfocado resalte mediante un indicador de foco altamente visible (contraste mínimo de **3:1** contra el fondo circundante).
 *   **Regla 1.2: [Auto] Cero Trampas de Foco.** El agente evaluador debe simular la navegación secuencial completa y validar que el foco nunca quede atrapado indefinidamente dentro de un contenedor.
     *   *Regla Axe-core:* `focus-order-semantics` / `tabindex`.
 *   **Regla 1.3: [Manual] Orden Lógico del Foco.** El recorrido secuencial debe respetar el orden lógico de lectura visual (de izquierda a derecha y de arriba a abajo en sistemas occidentales).
@@ -46,7 +46,7 @@ Asegurar la accesibilidad técnica y la trazabilidad de inputs, checkboxes, swit
     *   *Regla Axe-core:* `fieldset`.
 *   **Regla 2.3: [Auto] Indicador de Obligatoriedad.** Los inputs requeridos deben indicarse de forma explícita mediante los atributos nativos de marcado HTML (`required` o `aria-required="true"`).
     *   *Regla Axe-core:* `aria-required-attr`.
-*   **Regla 2.4: [Auto] [Dev] Notificación de Errores de Validation.** Al disparar una validación fallida, el campo debe actualizar su atributo `aria-invalid="true"` y referenciar el mensaje explicativo del error mediante el atributo `aria-describedby`.
+*   **Regla 2.4: [Auto] [Dev] Notificación de Errores de Validación.** Al disparar una validación fallida, el campo debe actualizar su atributo `aria-invalid="true"` y referenciar el mensaje explicativo del error mediante el atributo `aria-describedby`.
     *   *Regla Axe-core:* `aria-valid-attr-value`.
 
 ---

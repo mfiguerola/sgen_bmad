@@ -1,6 +1,6 @@
 ---
 # Configuración global de accesibilidad para agentes de IA
-target_conformity: AA       # Niveles disponibles: A, AA, AAA. Los agentes deben usar este parámetro para validar los entregables.
+target_conformity: AA       # Nivel base. Los agentes deben usar este parámetro para validar los entregables. Si una regla especifica nivel "AAA", el agente debe aplicarla solo si se activa un flag o tratarla como recomendación estricta.
 strict_mode: true           # Si es true, el agente debe fallar la validación si se detecta alguna violación de las reglas aplicables.
 ---
 
@@ -34,7 +34,7 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
           Settings updated successfully.
         </div>
         ```
-*   **Regla 1.3: [Dev] Marcado Estructurado y Válido (Criterio [4.1.1 - A (Obsoleto en WCAG 2.2)](https://www.w3.org/WAI/WCAG22/Understanding/parsing.html)).** Aunque eliminado formalmente de la WCAG 2.2 debido al soporte avanzado de los navegadores, el agente debe generar un marcado HTML correcto con etiquetas de apertura/cierre válidas y sin IDs duplicados.
+*   **Regla 1.3: [Dev] Marcado Estructurado y Válido (Restricción técnica obligatoria) (Criterio [4.1.1 - A (Obsoleto en WCAG 2.2)](https://www.w3.org/WAI/WCAG22/Understanding/parsing.html)).** Aunque eliminado formalmente de la WCAG 2.2 debido al soporte avanzado de los navegadores, el agente DEBE garantizar la validez del marcado HTML con etiquetas de apertura/cierre válidas y sin IDs duplicados.
 
 ---
 
@@ -65,14 +65,16 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
         }
         ```
 *   **Regla 2.5: [UX/UI] [Dev] Foco No Oculto (Criterios [2.4.11 - AA](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) y [2.4.12 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-enhanced.html)).** Al recibir el foco por teclado, el elemento interactivo **no debe quedar completamente tapado** por componentes flotantes o fijos creados por el autor (como banners adhesivos o modales) en Nivel AA. En Nivel AAA, **ninguna parte** del elemento enfocado puede verse obstruida por dichos componentes.
+  * *Heurística para el Agente:* Para asegurar esto de forma programática, el agente debe aplicar márgenes de desplazamiento en CSS en los contenedores interactivos para que, al tabular, el foco NUNCA quede escondido debajo de un elemento con posicionamiento fijo o persistente.
 
 ### Adaptabilidad y Visualización
 *   **Regla 2.6: [UX/UI] [Dev] Reflow / Responsive (Criterio [1.4.10 - AA](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)).** Todo el contenido debe renderizarse sin requerir scroll horizontal en resoluciones equivalentes a un ancho de **320 píxeles CSS**, ni scroll vertical en un alto equivalente a **256 píxeles CSS**. Esto permite hacer zoom del 400% en un navegador de escritorio (1280px).
 *   **Regla 2.7: [UX/UI] [Dev] Adaptación del Texto (Criterios [1.4.4 - AA](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) y [1.4.12 - AA](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)).** El texto debe poder escalarse hasta un **200%** sin romper el diseño. El sistema debe tolerar la personalización de estilos de usuario: interlineado a 1.5, espaciado de párrafos a 2 veces la fuente, espaciado de letras a 0.12 veces la fuente y espaciado de palabras a 0.16 veces la fuente sin que los textos se trunquen o solapen.
-    *   *Heurística para el Agente:* No usar anchos (`width`) ni altos (`height`) fijos en píxeles para contenedores que alberguen texto. Utilizar unidades relativas como `rem`, `em`, `min-content` o `max-content`.
+    *   *Heurística para el Agente:* Queda prohibido usar anchos (`width`) ni altos (`height`) fijos en píxeles (px) para contenedores que alberguen texto, así como usar valores absolutos. Utilizar unidades relativas como `rem`, `em`, `min-content` o `max-content`para permitir la expansión del texto.
 *   **Regla 2.8: [PO/PM] [UX/UI] Presentación Visual Avanzada (Criterio [1.4.8 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html)).** Se deben ofrecer mecanismos para seleccionar colores de fondo y texto personalizados, no usar texto justificado en ambos márgenes y no superar los 80 caracteres de ancho de línea.
 *   **Regla 2.9: [UX/UI] [Dev] Imágenes de Texto (Criterios [1.4.5 - AA](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html) y [1.4.9 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception.html)).** El texto de la interfaz debe ser real y no formar parte de una imagen (mapas de bits), excepto para logos corporativos o si la tipografía es estrictamente esencial.
-*   **Regla 2.10: [UX/UI] [Dev] Orientación de Pantalla (Criterio [1.3.4 - AA](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html)).** El contenido y funcionamiento de la aplicación deben adaptarse a las orientaciones horizontal y vertical de forma fluida, a menos que una orientación específica sea estrictamente esencial (ejemplo: un piano virtual).
+*   **Regla 2.10: [UX/UI] [Dev] Orientación de Pantalla (Criterio [1.3.4 - AA](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html)).** El contenido y funcionamiento de la aplicación deben adaptarse a las orientaciones horizontal y vertical de forma fluida, a menos que una orientación específica sea estrictamente esencial. 
+  * *Heurística para el agente:* La complejidad técnica de una interfaz NO justifica bloquear la orientación de la pantalla. Esta excepción SOLO es válida si el cambio de orientación rompe la naturaleza o propósito del componente (ejemplo: un piano virtual).
 
 ---
 
@@ -87,7 +89,8 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
           <h1>Dashboard Overview</h1>
         </main>
         ```
-*   **Regla 3.2: [PO/PM] Propósito de los Enlaces (Criterios [2.4.4 - A](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html) y [2.4.9 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html)).** El texto de un enlace debe dejar claro su destino o propósito. En Nivel A se permite que se entienda en base al contexto del párrafo/lista adyacente. En Nivel AAA, el texto del enlace **debe explicarse por sí mismo** de forma aislada (no usar textos como "Haga clic aquí" o "Más info").
+*   **Regla 3.2: [PO/PM] Propósito de los Enlaces (Criterios [2.4.4 - A](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html) y [2.4.9 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html)).** El texto de un enlace debe dejar claro su destino o propósito. En Nivel A se permite que se entienda en base al contexto del párrafo/lista adyacente. En Nivel AAA, el texto del enlace **debe explicarse por sí mismo** de forma aislada. 
+  * *Heurística para el agente:* Queda estrictamente prohibido generar enlaces con textos genéricos descontextualizados como "Haga clic aquí", "Más info" o "Leer más". El texto debe describir la acción o el destino concreto. 
 *   **Regla 3.3: [PO/PM] [UX/UI] Vías de Navegación y Ubicación (Criterios [2.4.5 - AA](https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html) y [2.4.8 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/location.html)).** Proveer al menos dos métodos para localizar cualquier página del sitio (ej. buscador interno, menú principal, mapa del sitio). Además, se debe indicar de forma clara la ubicación del usuario en el sitio actual (ej. mediante breadcrumbs o migas de pan).
 *   **Regla 3.4: [PO/PM] [UX/UI] Consistencia en Ayuda y Navegación (Criterios [3.2.3 - AA](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html) y [3.2.6 - A](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html)).** Los elementos de navegación y los mecanismos de ayuda repetidos (como soporte, contacto, FAQs) que aparezcan en múltiples páginas de un sitio web o aplicación deben presentarse en el **mismo orden relativo** en cada página.
 
@@ -137,7 +140,8 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
         <span id="phone-error-msg" class="error-text">Error: Use the format +34XXXXXXXXX.</span>
         ```
 *   **Regla 5.3: [PO/PM] Prevención de Errores Críticos (Criterios [3.3.4 - AA](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data-reversing.html) y [3.3.6 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-all.html)).** Para transacciones financieras, trámites legales o eliminación irreversible de datos, la acción debe poder deshacerse, confirmarse mediante un paso explícito de revisión previa o someterse a validación estricta antes de ejecutarse.
-*   **Regla 5.4: [PO/PM] [UX/UI] Instrucciones y Etiquetas (Criterio [3.3.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html)).** Proporcionar etiquetas descriptivas claras o textos de instrucción en pantalla asociados formalmente a los campos de entrada de datos. No se debe depender exclusivamente de textos tipo placeholder como única etiqueta.
+*   **Regla 5.4: [PO/PM] [UX/UI] Instrucciones y Etiquetas (Criterio [3.3.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html)).** Proporcionar etiquetas descriptivas claras o textos de instrucción en pantalla asociados formalmente a los campos de entrada de datos. 
+  *   *Heurística para el agente:* Queda estrictamente prohibido depender exclusivamente de textos tipo placeholder único mecanismo de etiquetado o sustituto de la etiqueta visible.
 *   **Regla 5.5: [PO/PM] [Dev] Entrada de Datos Redundante (Criterio [3.3.7 - AA](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html)).** En procesos que requieran múltiples pasos o inputs idénticos de datos ya proporcionados en el mismo flujo (ej. dirección de envío y facturación), el sistema debe autocompletar o permitir la selección de la información previamente introducida.
 *   **Regla 5.6: [PO/PM] [Dev] Autenticación Accesible (Criterios [3.3.8 - AA](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html) y [3.3.9 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced.html)).** El proceso de autenticación de usuarios **no debe basarse de forma exclusiva en pruebas cognitivas** (como resolver puzles, realizar cálculos, reescribir caracteres distorsionados o memorizar contraseñas complejas). Debe existir soporte nativo para gestores de contraseñas, permitir copiar y pegar datos o proveer mecanismos alternativos como inicio de sesión OAuth, PIN temporal o reconocimiento biométrico. En nivel AAA, no se permite requerir reconocimiento visual de objetos o imágenes de usuario de forma exclusiva.
 
@@ -149,11 +153,11 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
 *   **Regla 6.2: [UX/UI] [Dev] Elementos con Movimiento Automático (Criterio [2.2.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).** Todo elemento que parpadee, se desplace o se actualice automáticamente (como sliders, carruseles o banners animados) por más de **5 segundos** debe contar con controles accesibles de pausa, parada u ocultación.
 *   **Regla 6.3: [UX/UI] [Dev] Elementos al Pasar el Puntero o Enfocar (Criterio [1.4.13 - AA](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).** Si un componente visual (ej. tooltip o menú secundario) se activa mediante pasar el cursor (`hover`) o enfocar (`focus`):
     1.  El usuario debe poder descartar el contenido sin mover el cursor (ej. pulsando la tecla `ESC`).
-    2.  El puntero del ratón debe poder posicionarse sobre el nuevo contenido sin que este se cierre.
+    2.  El puntero del ratón debe poder posicionarse sobre el nuevo contenido sin que este se cierre de forma abrupta.
     3.  Debe permanecer visible de forma persistente hasta que el foco o cursor se retiren de forma explícita.
 *   **Regla 6.4: [UX/UI] [Dev] Frecuencia de Destellos (Criterios [2.3.1 - A](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) y [2.3.2 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes.html)).** Ningún elemento visual de la interfaz puede parpadear, brillar o destellar **más de 3 veces en un período de un segundo** para evitar crisis epilépticas inducidas.
 *   **Regla 6.5: [UX/UI] Animación Vestibular (Criterio [2.3.3 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)).** El usuario debe contar con un mecanismo para desactivar animaciones que simulen movimiento espacial o profundidad física (como efectos parallax o scroll complejo), a menos que sean estrictamente esenciales.
-    *   *Heurística para el Agente:* Respetar siempre la directiva CSS de reducción de movimiento del sistema operativo del usuario.
+    *   *Heurística para el Agente:* Respetar siempre la directiva CSS de reducción de movimiento del sistema operativo del usuario. El agente debe asegurar que el diseño reaccione dinámicamente anulando o suavizando transiciones y efectos visuales.
         ```css
         @media (prefers-reduced-motion: reduce) {
           * {
@@ -175,7 +179,8 @@ Este documento maestro define los criterios de conformidad de la WCAG 2.2 del W3
 *   **Regla 7.3: [Dev] Alternativas de Texto Equivalentes (Criterio [1.1.1 - A](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html)).** Todas las imágenes no decorativas deben disponer de una alternativa textual en el atributo `alt` que represente con exactitud su función o contenido. Las imágenes puramente decorativas deben forzar un atributo alt vacío (`alt=""`) o poseer el rol `role="presentation"` para que las tecnologías de asistencia las ignoren de manera limpia.
 *   **Regla 7.4: [PO/PM] Multimedia Sincronizada (Criterios [1.2.1](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html) a [1.2.9](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-live.html) - Niveles A a AAA).** Los archivos de audio o de video pregrabados o en directo deben incorporar, según corresponda a su nivel de conformidad: transcripciones escritas accesibles, subtítulos descriptivos completos para personas con discapacidad auditiva, audiodescripción adicional en los huecos de voz o interpretación de lengua de signos.
 *   **Regla 7.5: [PO/PM] [Dev] Control y Niveles de Audio (Criterios [1.4.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html) y [1.4.7 - AAA](https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio.html)).** Si se inicia la reproducción automática de audio que dure más de **3 segundos**, el usuario debe tener una opción directa de pausar o ajustar su volumen de forma independiente al volumen general del sistema operativo.
-*   **Regla 7.6: [Dev] Estructura de Información y Relaciones (Criterios [1.3.1 - A](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html) y [1.3.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html)).** La estructura lógica, las relaciones y agrupaciones visuales presentadas en la pantalla deben reproducirse fielmente de manera programática en el árbol de accesibilidad mediante el uso estricto de marcado semántico nativo (encabezados `<h1>-<h6>`, contenedores estructurales como `<main>`, `<nav>`, `<aside>`, `<header>`, y tablas de datos estructuradas con `<th>` y `<td>`). El orden de lectura del marcado debe respetar la secuencia de comprensión humana lógica y directa.
+*   **Regla 7.6: [Dev] Estructura de Información y Relaciones (Criterios [1.3.1 - A](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html) y [1.3.2 - A](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html)).** La estructura lógica, las relaciones y agrupaciones visuales presentadas en la pantalla deben reproducirse fielmente de manera programática en el árbol de accesibilidad mediante el uso estricto de marcado semántico nativo (encabezados `<h1>-<h6>`, contenedores estructurales como `<main>`, `<nav>`, `<aside>`, `<header>`, y tablas de datos estructuradas con `<th>` y `<td>`). 
+  * * *Heurística para el agente:* El orden de los elementos en el código HTML debe coincidir estrictamente con la secuencia de comprensión humana lógica y directa.
 
 ---
 
@@ -186,6 +191,7 @@ Este anexo unifica y complementa las normativas técnicas, de hardware y de usab
 ## 11. Implementación Semántica Nativa (iOS y Android)
 
 *   **Regla 11.1: [Dev] Propiedades Descriptivas Base.** Todo componente interactivo o informativo debe programarse con etiquetas descriptivas para las herramientas de apoyo (VoiceOver/TalkBack).
+  * *Heurística para el agente:* Al generar vistas móviles, se deben separar estrictamente las implementaciones según la plataforma.
     *   *Directrices de Implementación:*
         *   **En iOS (SwiftUI):** Configurar `accessibilityLabel(_:)` (descripción del elemento) y `accessibilityHint(_:)` (acción resultante).
         *   **En Android (Compose):** Dentro del modificador `semantics`, emplear `contentDescription` para alternativas textuales de imágenes/iconos, y `stateDescription` para notificar estados activos.
@@ -246,6 +252,7 @@ Este anexo unifica y complementa las normativas técnicas, de hardware y de usab
         *   **En Android (Compose):** Ajustar la navegación mediante propiedades semánticas avanzadas en el árbol del lector.
 *   **Regla 12.2: [PO/PM] [Dev] Evitar Recargas Automáticas Intrusivas.** No se deben programar actualizaciones automáticas de pantalla o reordenaciones del lienzo dinámicas sin interacción explícita del usuario, puesto que estas acciones desorientan al lector de pantalla y provocan la pérdida involuntaria del foco.
 *   **Regla 12.3: [PO/PM] [UX/UI] Límite de Pasos y Trazabilidad del Flujo.** Cualquier pantalla funcional de la aplicación debe ser accesible en un máximo de **3 pasos** desde la navegación principal. En flujos de proceso largos, el sistema debe indicar la progresión actual (ej. "Paso 2 de 5"), permitiendo la navegación bidireccional ágil (atrás y adelante) para corregir posibles datos erróneos.
+  *   *Heurística para el agente:* Para flujos de configuración complejos, se priorizará la división en pasos simples (asistentes o wizards) para reducir la carga cognitiva, asegurando que el agente maquete siempre los controles de navegación hacia atrás de forma accesible.
 
 ## 13. Interacción Táctil, Gestos y Micro-Interacciones
 
@@ -258,6 +265,7 @@ Este anexo unifica y complementa las normativas técnicas, de hardware y de usab
 ## 14. Diseño de Interfaz y Hardware (Tamaños y Consistencia)
 
 *   **Regla 14.1: [UX/UI] Tamaño Físico del Área Interactiva.** Los elementos táctiles de la interfaz deben configurarse para mantener un tamaño físico de área de interacción de entre **7 y 10 milímetros** por cada lado, preservando una separación mínima de **1 milímetro** entre elementos contiguos para mitigar errores de pulsación accidental (Equivalencia física de la **Regla 4.4** general).
+  * *Heurística para el agente:* Dado que el agente no puede medir en milímetros reales sobre el hardware, debe traducir esta regla a unidades de software obligatorias: los elementos interactivos deben medir un mínimo de 44x44 points en iOS (SwiftUI) y un mínimo de 48x48 dp en Android (Jetpack Compose), manteniendo una separación perimetral de al menos 8dp/points respecto a componentes contiguos.
 *   **Regla 14.2: [PO/PM] [UX/UI] Alternativa de Iconos a Texto Plano.** Para evitar barreras cognitivas derivadas del uso exclusivo de iconografía, la aplicación debe ofrecer una configuración que permita reemplazar la visualización de iconos por textos planos descriptivos legibles.
 *   **Regla 14.3: [UX/UI] [Dev] Respetar Preferencias del Sistema.** La aplicación debe heredar y reaccionar dinámicamente ante los estilos de accesibilidad globales configurados por el usuario en el sistema operativo, tales como tipografías dinámicas (*Dynamic Type* / fuentes de gran tamaño), modos de alto contraste y la paleta de colores oscuros (*Dark Mode*).
 *   **Regla 14.4: [UX/UI] Consistencia con las Guías de Diseño Nativas.** El diseño visual debe ceñirse a las directrices de interfaz humanas oficiales de cada plataforma (Apple Human Interface Guidelines para iOS, y Google Material Design para Android) para reducir el esfuerzo cognitivo y la curva de aprendizaje de navegación.
@@ -273,12 +281,13 @@ Este anexo unifica y complementa las normativas técnicas, de hardware y de usab
         *   **En iOS (SwiftUI):** Usar el modificador `.textContentType(_:)`.
         *   **En Android (Compose):** Emplear el atributo `autofillTypes` dentro del soporte de accesibilidad.
 *   **Regla 15.3: [Dev] Habilitación del Portapapeles.** El agente tiene estrictamente prohibido bloquear las acciones nativas de copiar, cortar y pegar texto en los campos de edición dentro de la aplicación móvil.
+*   *Heurística para el agente:* Respetar siempre el comportamiento nativo del sistema. El agente no debe aplicar modificadores ni generar código que anule o limite las acciones de copiar, cortar, pegar o la apertura de menús en los campos de texto.
 *   **Regla 15.4: [Dev] Retraso de Repetición del Teclado.** En flujos de entrada que procesen interacción directa con teclado de hardware o virtual, se debe poder configurar un tiempo de retraso para repeticiones de pulsación continuas de al menos **2 segundos**, y un margen de tolerancia para descartar pulsaciones repetidas por error de al menos **0.5 segundos**.
 *   **Regla 15.5: [PO/PM] Ampliación Excepcional de Tiempos.** Cuando el sistema establezca límites de tiempo transaccionales (ej. pasarelas de pago o autenticaciones), debe proveerse al usuario la posibilidad de extender manualmente dicho plazo hasta un máximo de **24 horas**, salvaguardando escenarios de seguridad bancaria o legal críticos (Extensión de la **Regla 6.1** general).
 
 ## 16. Sensores, Biometría y Alternativas de Salida
 
-*   **Regla 16.1: [PO/PM] [Dev] Canal Alternativo a la Respuesta Háptica.** No se deben comunicar eventos, errores o estados críticos exclusivamente mediante vibraciones o respuestas hápticas. Dispositivos sin motor de vibración integrado (como las tabletas) requieren de forma obligatoria que se asocie una alternativa de alerta sonora o visual legible.
+*   **Regla 16.1: [PO/PM] [Dev] Canal Alternativo a la Respuesta Háptica.** No se deben comunicar eventos, errores o estados críticos exclusivamente mediante vibraciones o respuestas hápticas. Dispositivos sin motor de vibración integrado (como las tabletas) requieren de forma obligatoria que se asocie una alternativa de alerta sonora o visual legible. Al programar confirmaciones de éxito o alertas de error críticas, el agente debe asegurar que la respuesta háptica vaya SIEMPRE acompañada de una actualización visual en la UI (como un cambio de estado en un componente) o mediante el sistema de notificaciones sonoras.
 *   **Regla 16.2: [PO/PM] [Dev] Alternativa a la Autenticación Biométrica.** Los sistemas de seguridad biométrica (FaceID, TouchID o reconocimiento de huella en Android) jamás deben configurarse como el único canal de acceso. El sistema debe exigir siempre una alternativa convencional basada en texto o patrones (PIN, contraseña o frase de paso).
 *   **Regla 16.3: [Dev] Retroalimentación de Teclas de Bloqueo.** Al activar o desactivar controles persistentes de estado físico del sistema (como "Bloq Mayús" en teclados asociados), la app debe emitir alertas auditivas o vibraciones de estado que informen al usuario sin necesidad de verificación visual.
 
