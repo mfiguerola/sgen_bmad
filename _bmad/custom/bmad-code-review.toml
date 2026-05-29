@@ -1,0 +1,9 @@
+[workflow]
+persistent_facts = [
+  "file:{project-root}/docs/accesibility_how_to_test.md",
+  "file:{project-root}/docs/BACK_security.md",
+  "file:{project-root}/docs/FRONT_security.md",
+  "file:{project-root}/docs/MOBILE_security.md",
+  "file:{project-root}/docs/OWASP_general.md",
+  "If docs/FAQ_chatbot_bestpractices.md exists: use docs/FAQ_chatbot_bestpractices.md to audit chatbot-specific code changes."
+]
