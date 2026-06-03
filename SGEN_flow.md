@@ -1,9 +1,9 @@
 # BMAD Method — Análisis Completo
 
-> **Versión analizada:** 6.6.0  
+> **Versión analizada:** 6.8.0  
 > **Fuentes:** [docs.bmad-method.org](https://docs.bmad-method.org/), repositorio local `sgen_bmad`  
-> **Fecha de análisis:** 2026-05-19  
-> **Última instalación:** 2026-05-14
+> **Fecha de análisis:** 2026-06-03  
+> **Última instalación:** 2026-06-03
 
 ---
 
@@ -26,8 +26,8 @@ BMAD se compone de **módulos** instalables. En este repositorio hay dos módulo
 
 | Módulo | Descripción | Versión |
 |--------|-------------|---------|
-| **core** | Plataforma base: skills universales, brainstorming, reviews, help, customize | 6.6.0 |
-| **bmm** (BMad Method) | Módulo principal: agentes, workflows de las 4 fases, implementación completa | 6.6.0 |
+| **core** | Plataforma base: skills universales, brainstorming, reviews, help, customize | 6.8.0 |
+| **bmm** (BMad Method) | Módulo principal: agentes, workflows de las 4 fases, implementación completa | 6.8.0 |
 
 ### Estructura de Carpetas del Repositorio
 
@@ -78,12 +78,16 @@ sgen_bmad/
 
 BMAD sigue un flujo progresivo inspirado en metodologías ágiles, al cual en SGEN hemos añadido una **Fase 0** inicial y obligatoria para asentar los fundamentos y reglas de negocio del proyecto. Cada fase produce documentos que informan a la siguiente, garantizando que los agentes siempre sepan **qué construir y por qué**.
 
+En la versión 6.8.0, se introduce la etapa de **Handoff Técnico (`bmad-spec`)** como un puente formal de unificación y traducción técnica entre la planificación (negocio) y las soluciones de ingeniería.
+
 ```mermaid
 graph TD
     F0["🧱 Fase 0: Project Foundation<br/>(SGEN Pre-BMad Setup)"] --> A["🔍 Fase 1: Análisis<br/>(Opcional)"]
     F0 --> B["📋 Fase 2: Planificación<br/>(Obligatoria)"]
     A --> B
-    B --> C["🏗️ Fase 3: Solucionamiento<br/>(Obligatoria)"]
+    B --> SP["🌉 Handoff Técnico: bmad-spec<br/>(Altamente Recomendado)"]
+    SP --> C["🏗️ Fase 3: Solucionamiento<br/>(Obligatoria)"]
+    B -->|Flujo Clásico| C
     C --> D["💻 Fase 4: Implementación<br/>(Obligatoria)"]
     
     QF["🚀 Quick Flow<br/>(Track paralelo)"] -.-> D
@@ -91,6 +95,7 @@ graph TD
     style F0 fill:#eceff1,stroke:#607d8b
     style A fill:#e8f5e9,stroke:#4caf50
     style B fill:#e3f2fd,stroke:#2196f3
+    style SP fill:#eceff1,stroke:#607d8b
     style C fill:#fff3e0,stroke:#ff9800
     style D fill:#fce4ec,stroke:#e91e63
     style QF fill:#f3e5f5,stroke:#9c27b0
@@ -138,14 +143,20 @@ Define **qué construir** y para quién.
 
 | Workflow | Skill | Agente | Output | Obligatorio |
 |----------|-------|--------|--------|-------------|
-| Create PRD | `bmad-create-prd` | John (PM) 📋 | PRD.md | ✅ Sí |
-| Validate PRD | `bmad-validate-prd` | John (PM) 📋 | Validation report | No |
-| Edit PRD | `bmad-edit-prd` | John (PM) 📋 | Updated PRD | No |
-| Create UX Design | `bmad-create-ux-design` | Sally (UX Designer) 🎨 | ux-spec.md | No |
+| Create/Edit/Validate PRD | `bmad-prd` | John (PM) 📋 | `prd.md` / `addendum.md` | ✅ Sí |
+| Create UX | `bmad-ux` | Sally (UX Designer) 🎨 | `DESIGN.md` / `EXPERIENCE.md` | No |
+
+### Transición: Handoff Técnico (Altamente Recomendado)
+
+Destila y unifica la visión de negocio (PRD) y la visual (UX) en un contrato técnico inalterable para las máquinas.
+
+| Workflow | Skill | Agente | Output | Obligatorio |
+|----------|-------|--------|--------|-------------|
+| Technical Distillation | `bmad-spec` | Amelia (Dev) 💻 / Winston (Architect) �️ | `SPEC.md` + Companions | No |
 
 ### 3.3 Fase 3: Solucionamiento (Obligatoria)
 
-Decide **cómo construirlo** y desglosa el trabajo en historias.
+Decide **cómo construirlo** y desglosa el trabajo en historias basándose de manera prioritaria en el contrato técnico (`SPEC.md`).
 
 | Workflow | Skill | Agente | Output | Obligatorio |
 |----------|-------|--------|--------|-------------|
@@ -199,14 +210,15 @@ flowchart TD
     end
 
     subgraph PHASE2["📋 FASE 2: PLANIFICACIÓN"]
-        CP["✅ Create PRD<br/>(Obligatorio)"] --> VP[Validate PRD]
-        VP --> EP[Edit PRD]
-        CP --> CU[Create UX Design]
+        CP["✅ PRD: bmad-prd<br/>(Create / Edit / Validate)"]
+        CU["🎨 UX: bmad-ux<br/>(DESIGN.md / EXPERIENCE.md)"]
+        CP & CU --> SPEC["🌉 Handoff: bmad-spec<br/>(SPEC.md + Companions)"]
     end
 
     subgraph PHASE3["🏗️ FASE 3: SOLUCIONAMIENTO"]
-        CA["✅ Create Architecture<br/>(Obligatorio)"] --> CE["✅ Create Epics & Stories<br/>(Obligatorio)"]
-        CE --> GPC[Generate Project Context]
+        SPEC --> CA["✅ Create Architecture<br/>(Obligatorio)"]
+        SPEC --> CE["✅ Create Epics & Stories<br/>(Obligatorio)"]
+        CA & CE --> GPC[Generate Project Context]
         CE --> IR["✅ Check Implementation Readiness<br/>(Obligatorio)"]
     end
 
@@ -298,7 +310,7 @@ En este repositorio, los agentes tienen `persistent_facts` para aplicar las pol�
 | **bmad-party-mode** | PM | Orquesta discusiones grupales multi-agente |
 | **bmad-advanced-elicitation** | — | Push al LLM para reconsiderar y refinar outputs (Socratic, Red Team, etc.) |
 | **bmad-customize** | BC | Crea/actualiza overrides de personalización en `_bmad/custom/` |
-| **bmad-distillator** | DG | Compresión lossless optimizada para LLM de documentos |
+| **bmad-spec** | SP | Destilar cualquier input (correo, PRD, dump) al contrato técnico estándar (`SPEC.md` + Companions) |
 | **bmad-editorial-review-prose** | EP | Copy-editor clínico para problemas de comunicación |
 | **bmad-editorial-review-structure** | ES | Editor estructural: cortes, reorganización, simplificación |
 | **bmad-review-adversarial-general** | AR | Revisión cínica adversarial de contenido |
@@ -325,10 +337,8 @@ En este repositorio, los agentes tienen `persistent_facts` para aplicar las pol�
 |-------|--------|-------------|
 | `bmad-agent-pm` | — | Cargar agente John (PM) |
 | `bmad-agent-ux-designer` | — | Cargar agente Sally (UX Designer) |
-| `bmad-create-prd` | CP | Crear PRD desde cero |
-| `bmad-validate-prd` | VP | Validar PRD contra estándares |
-| `bmad-edit-prd` | EP | Editar PRD existente |
-| `bmad-create-ux-design` | CU | Planificar patrones UX y especificaciones |
+| `bmad-prd` | PRD | Facilitación de PRD completa (Create, Edit, Validate) con reporte HTML |
+| `bmad-ux` | CU | Planificar patrones de experiencia de usuario y estilo visual (DESIGN.md / EXPERIENCE.md) |
 
 #### Fase 3 — Solucionamiento
 | Skill | Código | Descripción |
@@ -600,7 +610,7 @@ Estos workflows están disponibles en cualquier momento del proyecto:
 | Editorial Review (Structure) | ES | Core | Revisión estructural |
 | Adversarial Review | AR | Core | Revisión crítica adversarial |
 | Edge Case Hunter | ECH | Core | Caza de edge cases |
-| Distillator | DG | Core | Compresión lossless para LLM |
+| BMad Spec | SP | Core | Destilar cualquier input a SPEC.md + Companions |
 
 ---
 
@@ -616,15 +626,17 @@ graph TD
     
     subgraph BM["📋 BMad Method"]
         BM0["Fase 0: Foundation"] --> BM1["PRD"]
-        BM1 --> BM2["Architecture"]
+        BM1 --> BM1_5["Spec (bmad-spec)"]
+        BM1_5 --> BM2["Architecture"]
         BM2 --> BM3["Epics & Stories"]
         BM3 --> BM4["Sprint Cycle"]
     end
     
     subgraph ENT["🏢 Enterprise"]
         ENT0["Fase 0: Foundation"] --> ENT1["Full Analysis Phase"]
-        ENT1 --> ENT2["PRD + UX Design"]
-        ENT2 --> ENT3["Architecture + Readiness Check"]
+        ENT1 --> ENT2["PRD + UX Design (bmad-ux)"]
+        ENT2 --> ENT2_5["Spec (bmad-spec)"]
+        ENT2_5 --> ENT3["Architecture + Readiness Check"]
         ENT3 --> ENT4["Sprint Cycle + QA + Retros"]
     end
 ```
