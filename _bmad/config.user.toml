@@ -10,7 +10,7 @@
 # ─────────────────────────────────────────────────────────────────
 
 [core]
-user_name = "Eva"
+user_name = "GEN-user"
 communication_language = "Spanish"
 
 [modules.bmm]

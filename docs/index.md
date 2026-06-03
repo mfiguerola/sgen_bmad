@@ -9,7 +9,7 @@
 - **[OWASP_general.md](./OWASP_general.md)** - Secure coding protocol and LLM mitigation strategies
 - **[accesibility_how_to_test.md](./accesibility_how_to_test.md)** - Practical testing guide for accessibility assessment methods
 - **[accessibility_WCAG2.2.md](./accessibility_WCAG2.2.md)** - Implementation manual for WCAG 2.2 accessibility rules
-- **[constitucionSGEN.md](./constitucionSGEN.md)** - Fundamental safety, ethics, and governance principles
+- **[ConstitucionGen1.4.0.md](./ConstitucionGen1.4.0.md)** - Global agent constitution (safety, ethics, and execution protocols)
 
 ## Subdirectories
 
