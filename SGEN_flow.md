@@ -759,7 +759,7 @@ persistent_facts = [
 | `docs/MOBILE_security.md` | Reglas de seguridad mobile |
 | `docs/OWASP_general.md` | Guías OWASP generales |
 | `docs/FAQ_chatbot_bestpractices.md` | Best practices para chatbots |
-| `docs/constitucionSGEN.md` | Constitución del proyecto SGEN |
+| `docs/ConstitucionGen1.4.0.md` | Constitución global de agentes (v1.4.0) |
 
 ### Skills Custom de Windsurf
 
