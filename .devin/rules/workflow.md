@@ -106,8 +106,16 @@ At the start of a session:
 
 1. Read the project key from `.devin/rules/project.md` and call `mem_context(project: "<project key from project.md>")`.
 2. Inspect the nearest relevant artifacts on disk.
-3. Infer the active phase from the latest reviewed artifact set.
-4. Continue from the most specific reviewed artifact that is closest to execution.
+3. Determine whether the project is freshly initialized, in-progress, or reviewed within the current phase.
+4. Infer the active phase from the latest reviewed artifact set.
+5. Continue from the most specific reviewed artifact that is closest to execution.
+
+Validation rule:
+
+- Do not infer phase advancement from file existence alone.
+- If the project is `greenfield`, no downstream artifacts exist, and `docs/project/` remains mostly scaffold/template content, treat the project as `F0 - freshly initialized`.
+- If foundation artifacts contain material project-specific content but do not yet satisfy the exit gate, treat the project as `F0 - foundation in progress`.
+- Only treat Foundation as reviewed when its reviewed checklist is satisfied.
 
 Guiding rule:
 
@@ -134,6 +142,11 @@ An artifact is considered reviewed when:
 3. It has no critical placeholders or unresolved gaps.
 4. The user or team accepts it as the basis for continuing.
 
+Scaffold/template interpretation:
+
+- A `docs/project/` artifact remains scaffold/template when it is still dominated by instructional text, example-only content, unchecked template checklists, or empty sections without project-specific decisions.
+- Scaffold/template artifacts count as existing Foundation inputs, but not as reviewed evidence for advancing beyond `F0 - freshly initialized`.
+
 ## Reviewed Checklist By Phase
 
 Use these as minimum exit-check heuristics so that "reviewed" does not depend only on momentary judgment.
@@ -153,6 +166,7 @@ Use these as minimum exit-check heuristics so that "reviewed" does not depend on
 Purpose:
 
 - Establish business, domain, technical, UX, quality, security, and scope foundations.
+- Distinguish a freshly scaffolded project from a materially worked foundation without advancing phase until the exit gate is met.
 
 Artifacts:
 
@@ -161,6 +175,12 @@ Artifacts:
 Exit gate:
 
 - Foundation documents exist, are coherent enough to proceed, and have been reviewed.
+
+F0 interpretation rule:
+
+- `F0 - freshly initialized`: the project has been scaffolded, but foundation artifacts are still mostly scaffold/template content.
+- `F0 - foundation in progress`: foundation artifacts contain material project-specific content, but the exit gate is not yet satisfied.
+- `F0 - foundation reviewed`: foundation artifacts satisfy the reviewed checklist and planning may begin.
 
 Engram usage:
 
