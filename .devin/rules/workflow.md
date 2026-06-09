@@ -1,0 +1,378 @@
+---
+trigger: always_on
+---
+
+## SGEN - BMAD Workflow — Conceptual Phases and Memory
+
+This workflow defines the active conceptual phases, entry/exit gates, and routing rules for this project.
+
+The active workflow continues to live under `.devin/rules/`.
+
+## Purpose
+
+This workflow exists to answer four questions clearly:
+
+1. What phase are we in?
+2. What artifact must exist before we continue?
+3. What kind of change belongs in which phase?
+4. What is the role of BMAD skills versus project rules versus Engram?
+
+It is intentionally simple. It does not try to be an orchestrator runtime.
+
+## Responsibilities
+
+| Component         | Responsibility                                                     |
+| ----------------- | ------------------------------------------------------------------ |
+| `workflow.md`     | Defines conceptual phases, entry and exit gates, and routing rules |
+| Artifacts on disk | Source of truth for project state                                  |
+| BMAD skills       | Execute the detailed internal workflow for a concrete task         |
+| Engram            | Preserve continuity, decisions, discoveries, and session memory    |
+
+## Phase-To-Skill Resolution
+
+Resolve skills by phase intent, not by assuming one fixed skill name forever.
+
+Important:
+
+1. The lists below are examples, not an exhaustive registry.
+2. BMAD versions may rename, split, merge, or add skills.
+3. A skill may support more than one phase depending on the installed BMAD version.
+4. Phase advancement is determined by artifacts and gates, not by completing a hardcoded list of skill names.
+
+### Common phase-owned skills
+
+| Phase               | Intent                                           | Common BMAD skills in that phase                                                                                                                            |
+| ------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation     | Establish project foundations                    | `bmad-document-project`                                                                                                                                     |
+| F1 — Analysis       | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research`                                       |
+| F2 — Planning       | Define what will be built                        | `bmad-create-prd`, `bmad-edit-prd`, `bmad-validate-prd`, optional `bmad-create-ux-design`                                                                   |
+| F3 — Solutioning    | Define how the work will be built and decomposed | `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-generate-project-context`, `bmad-sprint-planning`, `bmad-check-implementation-readiness` |
+| F4 — Implementation | Execute reviewed work from concrete stories      | `bmad-create-story`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests`, `bmad-sprint-status`                                               |
+
+### Cross-phase and supporting skills
+
+These skills may appear in several phases or support the workflow without defining phase state themselves.
+
+| Skill category              | Examples                                                                                                                                                              | Typical role                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-qa`, `bmad-agent-sm`, `bmad-agent-tech-writer`, `bmad-agent-ux-designer` | Adopt a working persona for a task or phase                 |
+| Review and challenge        | `bmad-code-review`, `bmad-review-adversarial-general`, `bmad-review-edge-case-hunter`, `validate-prd-consistency`                                                     | Validate quality, consistency, and risks                    |
+| Editing and transformation  | `bmad-edit-prd`, `bmad-shard-doc`, `bmad-distillator`, `bmad-editorial-review-prose`, `bmad-editorial-review-structure`                                               | Refine, split, compress, or improve artifacts               |
+| Flow support                | `bmad-help`, `bmad-init`, `bmad-index-docs`                                                                                                                           | Help the agent orient itself in the project or workflow     |
+| Quick flow                  | `bmad-quick-dev`, `bmad-agent-quick-flow-solo-dev`                                                                                                                    | Handle small, well-scoped work outside the full phased path |
+| Iteration and correction    | `bmad-correct-course`, `bmad-retrospective`                                                                                                                           | Re-route, assess impact, or improve after implementation    |
+| Project-specific extensions | `engram`, `sng-visual-qa`                                                                                                                                             | Support project conventions or specialized workflows        |
+
+Use the skill that best matches the phase purpose and expected artifact in the installed BMAD version.
+
+If a BMAD version splits a phase across several skills, all required artifacts and gates must still be satisfied before advancing.
+
+## What This Workflow Governs
+
+This workflow governs:
+
+1. Phase intent
+2. Phase order
+3. Required artifacts
+4. Routing rules for new work
+5. Minimal Engram usage expectations
+
+This workflow does not govern:
+
+1. The internal step-by-step procedure of each BMAD skill
+2. Runtime orchestration, dispatch, or sub-agent contracts
+3. Tool-specific implementation details
+4. A separate project state engine outside project artifacts
+
+## Source Of Truth
+
+Use this order of authority:
+
+1. Artifacts on disk are the source of truth for requirements, architecture, stories, and implementation state.
+2. Engram is the continuity layer for decisions, discoveries, and session memory.
+3. If Engram and an artifact disagree, the artifact wins until explicitly updated.
+
+Canonical locations:
+
+1. Foundation context: `docs/project/`
+2. Planning artifacts: `_bmad-output/planning-artifacts/`
+3. Implementation artifacts: `_bmad-output/implementation-artifacts/`
+
+`workflow-progress.md` is not part of this workflow and must not be used as a state tracker.
+
+## Session Start Heuristic
+
+At the start of a session:
+
+1. Read the project key from `.devin/rules/project.md` and call `mem_context(project: "<project key from project.md>")`.
+2. Inspect the nearest relevant artifacts on disk.
+3. Infer the active phase from the latest reviewed artifact set.
+4. Continue from the most specific reviewed artifact that is closest to execution.
+
+Guiding rule:
+
+- Never treat Engram as the primary cursor of phase state.
+- Use artifacts to determine where the project really is.
+
+## Phase Request Rule
+
+**MANDATORY**: Before responding to any user request that mentions a phase (e.g., "start phase 0", "run F1", "go back to phase X", "what phase are we in"):
+
+1. Call `mem_context` with the project key.
+2. Inspect all three canonical artifact locations on disk.
+3. Determine the real current phase from artifacts.
+4. Only then respond — either confirming the request makes sense or surfacing the contradiction.
+
+Never answer a phase-related request based on assumptions. The project may already be far ahead of what the user says.
+
+## Reviewed Artifact Definition
+
+An artifact is considered reviewed when:
+
+1. It exists on disk.
+2. It is sufficiently complete for its purpose.
+3. It has no critical placeholders or unresolved gaps.
+4. The user or team accepts it as the basis for continuing.
+
+## Reviewed Checklist By Phase
+
+Use these as minimum exit-check heuristics so that "reviewed" does not depend only on momentary judgment.
+
+| Phase               | Minimum reviewed checklist                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation     | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
+| F1 — Analysis       | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
+| F2 — Planning       | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
+| F3 — Solutioning    | Architecture and epics exist; they trace to planning artifacts; implementation can start from concrete reviewed execution units               |
+| F4 — Implementation | The active story exists; the story has enough context to implement safely; review and test expectations are clear for the work being executed |
+
+## Conceptual Phases
+
+### Phase 0 — Foundation
+
+Purpose:
+
+- Establish business, domain, technical, UX, quality, security, and scope foundations.
+
+Artifacts:
+
+- `docs/project/1.vision.md` through `docs/project/12.scope.md`
+
+Exit gate:
+
+- Foundation documents exist, are coherent enough to proceed, and have been reviewed.
+
+Engram usage:
+
+- Save only when a foundation decision is revisited with non-obvious tradeoffs or when a foundation constraint affects a later phase in a non-obvious way.
+
+### Phase 1 — Analysis
+
+Purpose:
+
+- Explore the problem space before formal planning.
+
+Typical outputs:
+
+- Product brief
+- Market, domain, or technical research
+- Brainstorming outputs
+
+Exit gate:
+
+- Discovery outputs are sufficient to support planning and have been reviewed.
+
+Project rule:
+
+- In this project, Phase 1 is mandatory for greenfield work, even if some BMAD versions model analysis as optional.
+
+Engram usage:
+
+- Save validated assumptions, rejected assumptions, and findings that materially change scope, constraints, or direction.
+
+### Phase 2 — Planning
+
+Purpose:
+
+- Define what will be built and for whom.
+
+Core artifact:
+
+- `_bmad-output/planning-artifacts/prd.md`
+
+Exit gate:
+
+- The PRD exists, is aligned with the foundation, and has been reviewed.
+
+Engram usage:
+
+- Save only when planning reveals contradictions in earlier artifacts or forces a previously unclear scope decision.
+
+### Phase 3 — Solutioning
+
+Purpose:
+
+- Define how the planned work will be built and decomposed.
+
+Core artifacts:
+
+- `_bmad-output/planning-artifacts/architecture.md`
+- `_bmad-output/planning-artifacts/epics.md`
+
+Optional supporting artifacts:
+
+- `project-context.md`
+- readiness report
+- implementation-ready story artifacts if the installed BMAD version creates them here
+
+Exit gate:
+
+1. Architecture exists and traces to planning artifacts.
+2. Epics decompose the work into execution units.
+3. Implementation can start from concrete, reviewed artifacts.
+4. If the installed BMAD version includes a readiness validation gate, that gate must be satisfied before implementation begins.
+
+Engram usage:
+
+- Save architectural decisions with tradeoffs.
+- Save technical conventions that implementation must follow.
+- Save discarded alternatives when the reason matters for future work.
+
+### Phase 4 — Implementation 
+
+Purpose:
+
+- Execute approved work one implementation-ready story at a time.
+
+Typical artifacts:
+
+- story files
+- sprint status or planning artifacts
+- code changes
+- test artifacts
+- review outputs
+
+Minimum execution prerequisites:
+
+1. There is at least one concrete story artifact with enough context to implement.
+2. If the installed BMAD version uses story states, the story is in a valid implementation-ready state such as `ready-for-dev`.
+3. If the installed BMAD version uses sprint planning or status tracking, the implementation state has been initialized.
+
+Execution rule:
+
+1. Do not implement from ideas, chats, PRD text, or architecture notes alone.
+2. Implement only from a concrete story or equivalent implementation-ready artifact.
+3. If a story state system exists, the story must be in a valid ready state before work starts.
+4. If the BMAD version separates create, validate, develop, and review, respect those lifecycle steps.
+
+Engram usage:
+
+- Save completed stories.
+- Save bugs with root cause and fix.
+- Save patterns, conventions, and gotchas discovered during implementation.
+
+## Phase Entry Checklist
+
+| Phase | Minimum prerequisite                                                                          |
+| ----- | --------------------------------------------------------------------------------------------- |
+| F0    | Greenfield start or explicit need to establish foundation                                     |
+| F1    | Foundation reviewed                                                                           |
+| F2    | Discovery outputs reviewed                                                                    |
+| F3    | PRD reviewed                                                                                  |
+| F4    | Architecture and execution structure reviewed; at least one implementation-ready story exists |
+
+## Quick Flow
+
+Quick Flow is allowed only when all of the following are true:
+
+1. The work is a single cohesive user-facing goal.
+2. The work does not require new foundation, planning scope, or significant solutioning.
+3. Existing project context is sufficient to implement safely.
+
+If Quick Flow reveals scope expansion, ambiguity, or architectural impact, route the work back into the phased workflow immediately.
+
+Quick Flow circuit breaker:
+
+Abort Quick Flow and route back into the phased workflow if any of the following becomes true:
+
+1. A second user-facing scope appears.
+2. The work requires changes to requirements, scope, architecture, or technical conventions.
+3. The work requires creating or materially updating planning or solutioning artifacts.
+4. The change stops being explainable as one cohesive implementation unit.
+5. As a secondary warning sign, the work starts touching multiple layers or an unexpectedly wide file set.
+
+## Change Routing
+
+When new work appears during implementation, route it before coding.
+
+| Situation                                           | Route to                                                  |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| Exploratory work or uncertainty                     | Phase 1                                                   |
+| Requirement or scope change                         | Phase 2                                                   |
+| Technical structure or convention change            | Phase 3                                                   |
+| Work already covered by the active story            | Phase 4                                                   |
+| New execution unit not covered by an existing story | Create or update the relevant story before implementation |
+| Foundational assumption or scope-boundary change    | Phase 0                                                   |
+
+Only continue implementation after the affected artifact has been updated and reviewed.
+
+### Downstream Re-Review Policy
+
+When work is routed back to an earlier phase, downstream artifacts are not deleted, but they must no longer be treated as reviewed until they are checked again against the updated upstream source.
+
+| Routing move        | Downstream consequence                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| F4 -> F3            | Active implementation artifacts require re-review against the updated solutioning artifacts       |
+| F4 -> F2            | Solutioning and implementation artifacts require re-review against the updated planning artifacts |
+| F3 -> F2            | Solutioning artifacts require re-review after planning changes                                    |
+| Any move back to F0 | All later-phase artifacts may require re-review because foundational assumptions changed          |
+
+Guiding rule:
+
+- Treat downstream artifacts as pending re-review, not as automatically invalid or deleted.
+
+## Engram Role
+
+Use Engram to preserve:
+
+1. Decisions with tradeoffs
+2. Discoveries and gotchas
+3. Bugs and root causes
+4. Patterns and conventions
+5. Session continuity
+
+Do not use Engram as:
+
+1. The primary state engine of the workflow
+2. The authoritative phase cursor
+3. A replacement for required project artifacts
+
+## Engram Usage By Phase
+
+| Phase               | Engram mode               | Save when                                                                                                              |
+| ------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation     | Significant events only   | A foundation decision is revisited with meaningful tradeoffs or a non-obvious foundation constraint affects later work |
+| F1 — Analysis       | Significant events only   | Discovery validates or rejects a major assumption, or changes expected scope or direction                              |
+| F2 — Planning       | Significant events only   | A contradiction or unplanned scope decision appears while shaping the PRD                                              |
+| F3 — Solutioning    | Proactive important saves | Architecture decisions, implementation conventions, discarded alternatives, readiness-relevant discoveries             |
+| F4 — Implementation | Proactive important saves | Completed stories, bugs, patterns, and stack gotchas                                                                   |
+
+## Anti-Goals
+
+This workflow must not evolve into:
+
+1. A runtime orchestrator with hidden state
+2. A second source of truth beside project artifacts
+3. A duplicate of the internal logic already owned by BMAD skills
+4. A process that blocks progress because memory and execution are over-coupled
+
+## Design Principle
+
+Keep the system legible.
+
+- Workflow rules define the frame.
+- Artifacts define the state.
+- Skills do the work.
+- Engram preserves continuity.
+
+If a new mechanism makes those boundaries less clear, it probably does not belong in the workflow.
