@@ -155,8 +155,8 @@ Use these as minimum exit-check heuristics so that "reviewed" does not depend on
 | F0 — Foundation              | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
 | F1 — Analysis                | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
 | F2 — Planning                | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
-| F2 -> F3 — Technical handoff | The technical handoff artifact produced by `bmad-spec` exists, reflects the reviewed planning inputs, and is accepted as the basis for solutioning |
-| F3 — Solutioning             | Architecture and epics exist; they trace to the reviewed technical handoff and planning artifacts; implementation can start from concrete reviewed execution units |
+| F2 -> F3 — Technical handoff | If used, the technical handoff artifact produced by `bmad-spec` reflects the reviewed planning inputs and is accepted as a recommended basis for solutioning |
+| F3 — Solutioning             | Architecture and epics exist; they trace to planning artifacts and to the reviewed technical handoff when one is used; implementation can start from concrete reviewed execution units |
 | F4 — Implementation          | The active story exists; the story has enough context to implement safely; review and test expectations are clear for the work being executed |
 
 ## Conceptual Phases
@@ -240,11 +240,15 @@ Core artifact:
 
 Exit gate:
 
-- The technical handoff artifact exists, is aligned with the reviewed planning inputs, and has been reviewed before solutioning begins.
+- If the technical handoff is used, its artifact should be aligned with the reviewed planning inputs and reviewed before it is used as input to solutioning.
 
 Project rule:
 
-- In this project, the `bmad-spec` handoff is mandatory between Planning and Solutioning.
+- In this project, the `bmad-spec` handoff is optional but strongly recommended between Planning and Solutioning.
+
+Operational guidance:
+
+- Suggest the `bmad-spec` handoff before Solutioning when PRD or UX complexity, ambiguity, or cross-functional coordination would benefit from a technical contract.
 
 Engram usage:
 
@@ -254,24 +258,24 @@ Engram usage:
 
 Purpose:
 
-- Define how the reviewed technical handoff will be built and decomposed.
+- Define how the planned work will be built and decomposed, using the reviewed technical handoff when one exists.
 
 Core artifacts:
 
 - `_bmad-output/planning-artifacts/architecture.md`
 - `_bmad-output/planning-artifacts/epics.md`
-- `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent reviewed handoff artifact
 
 Optional supporting artifacts:
 
+- `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent reviewed handoff artifact
 - `project-context.md`
 - readiness report
 - implementation-ready story artifacts if the installed BMAD version creates them here
 
 Exit gate:
 
-1. The reviewed technical handoff artifact exists and traces to planning artifacts.
-2. Architecture exists and traces to the reviewed technical handoff.
+1. Architecture exists and traces to planning artifacts.
+2. If a reviewed technical handoff artifact exists, architecture should trace to it as well.
 3. Epics decompose the work into execution units.
 4. Implementation can start from concrete, reviewed artifacts.
 5. If the installed BMAD version includes a readiness validation gate, that gate must be satisfied before implementation begins.
@@ -322,7 +326,7 @@ Engram usage:
 | F0    | Greenfield start or explicit need to establish foundation                                                  |
 | F1    | Foundation reviewed                                                                                        |
 | F2    | Discovery outputs reviewed                                                                                 |
-| F3    | PRD reviewed and the technical handoff artifact produced by `bmad-spec` reviewed                          |
+| F3    | PRD reviewed; if a technical handoff artifact produced by `bmad-spec` exists, it should also be reviewed |
 | F4    | Architecture and execution structure reviewed; at least one implementation-ready story exists              |
 
 ## Quick Flow
