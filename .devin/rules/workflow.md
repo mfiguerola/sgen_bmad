@@ -41,27 +41,28 @@ Important:
 
 ### Common phase-owned skills
 
-| Phase               | Intent                                           | Common BMAD skills in that phase                                                                                                                            |
-| ------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation     | Establish project foundations                    | `bmad-document-project`                                                                                                                                     |
-| F1 — Analysis       | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research`                                       |
-| F2 — Planning       | Define what will be built                        | `bmad-create-prd`, `bmad-edit-prd`, `bmad-validate-prd`, optional `bmad-create-ux-design`                                                                   |
-| F3 — Solutioning    | Define how the work will be built and decomposed | `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-generate-project-context`, `bmad-sprint-planning`, `bmad-check-implementation-readiness` |
-| F4 — Implementation | Execute reviewed work from concrete stories      | `bmad-create-story`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests`, `bmad-sprint-status`                                               |
+| Phase                          | Intent                                           | Common BMAD skills in that phase                                                                                                  |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation                | Establish project foundations                    | `bmad-document-project`                                                                                                         |
+| F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` |
+| F2 — Planning                  | Define what will be built                        | `bmad-prd`, optional `bmad-ux`                                                                                                  |
+| F2 -> F3 — Technical handoff   | Distill planning artifacts into the technical contract | `bmad-spec`                                                                                                                     |
+| F3 — Solutioning               | Define how the work will be built and decomposed | `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-generate-project-context`, `bmad-check-implementation-readiness` |
+| F4 — Implementation            | Execute reviewed work from concrete stories      | `bmad-sprint-planning`, `bmad-create-story`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests`, `bmad-sprint-status` |
 
 ### Cross-phase and supporting skills
 
 These skills may appear in several phases or support the workflow without defining phase state themselves.
 
-| Skill category              | Examples                                                                                                                                                              | Typical role                                                |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-qa`, `bmad-agent-sm`, `bmad-agent-tech-writer`, `bmad-agent-ux-designer` | Adopt a working persona for a task or phase                 |
-| Review and challenge        | `bmad-code-review`, `bmad-review-adversarial-general`, `bmad-review-edge-case-hunter`, `validate-prd-consistency`                                                     | Validate quality, consistency, and risks                    |
-| Editing and transformation  | `bmad-edit-prd`, `bmad-shard-doc`, `bmad-distillator`, `bmad-editorial-review-prose`, `bmad-editorial-review-structure`                                               | Refine, split, compress, or improve artifacts               |
-| Flow support                | `bmad-help`, `bmad-init`, `bmad-index-docs`                                                                                                                           | Help the agent orient itself in the project or workflow     |
-| Quick flow                  | `bmad-quick-dev`, `bmad-agent-quick-flow-solo-dev`                                                                                                                    | Handle small, well-scoped work outside the full phased path |
-| Iteration and correction    | `bmad-correct-course`, `bmad-retrospective`                                                                                                                           | Re-route, assess impact, or improve after implementation    |
-| Project-specific extensions | `engram`, `sng-visual-qa`                                                                                                                                             | Support project conventions or specialized workflows        |
+| Skill category              | Examples                                                                                                                                      | Typical role                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-tech-writer`, `bmad-agent-ux-designer`         | Adopt a working persona for a task or phase                 |
+| Review and challenge        | `bmad-code-review`, `bmad-review-adversarial-general`, `bmad-review-edge-case-hunter`, `validate-prd-consistency`                             | Validate quality, consistency, and risks                    |
+| Technical handoff and transformation | `bmad-spec`, `bmad-shard-doc`, `bmad-editorial-review-prose`, `bmad-editorial-review-structure`                                    | Distill, split, compress, or improve artifacts              |
+| Flow support                | `bmad-help`, `bmad-index-docs`                                                                                                                 | Help the agent orient itself in the project or workflow     |
+| Quick flow                  | `bmad-quick-dev`                                                                                                                               | Handle small, well-scoped work outside the full phased path |
+| Iteration and correction    | `bmad-correct-course`, `bmad-retrospective`                                                                                                   | Re-route, assess impact, or improve after implementation    |
+| Project-specific extensions | `engram`, `sng-visual-qa`                                                                                                                     | Support project conventions or specialized workflows        |
 
 Use the skill that best matches the phase purpose and expected artifact in the installed BMAD version.
 
@@ -97,8 +98,6 @@ Canonical locations:
 1. Foundation context: `docs/project/`
 2. Planning artifacts: `_bmad-output/planning-artifacts/`
 3. Implementation artifacts: `_bmad-output/implementation-artifacts/`
-
-`workflow-progress.md` is not part of this workflow and must not be used as a state tracker.
 
 ## Session Start Heuristic
 
@@ -151,13 +150,14 @@ Scaffold/template interpretation:
 
 Use these as minimum exit-check heuristics so that "reviewed" does not depend only on momentary judgment.
 
-| Phase               | Minimum reviewed checklist                                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation     | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
-| F1 — Analysis       | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
-| F2 — Planning       | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
-| F3 — Solutioning    | Architecture and epics exist; they trace to planning artifacts; implementation can start from concrete reviewed execution units               |
-| F4 — Implementation | The active story exists; the story has enough context to implement safely; review and test expectations are clear for the work being executed |
+| Phase                        | Minimum reviewed checklist                                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation              | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
+| F1 — Analysis                | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
+| F2 — Planning                | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
+| F2 -> F3 — Technical handoff | The technical handoff artifact produced by `bmad-spec` exists, reflects the reviewed planning inputs, and is accepted as the basis for solutioning |
+| F3 — Solutioning             | Architecture and epics exist; they trace to the reviewed technical handoff and planning artifacts; implementation can start from concrete reviewed execution units |
+| F4 — Implementation          | The active story exists; the story has enough context to implement safely; review and test expectations are clear for the work being executed |
 
 ## Conceptual Phases
 
@@ -228,16 +228,39 @@ Engram usage:
 
 - Save only when planning reveals contradictions in earlier artifacts or forces a previously unclear scope decision.
 
+### Transition — Technical Handoff
+
+Purpose:
+
+- Distill the reviewed planning artifacts into the technical contract used by solutioning.
+
+Core artifact:
+
+- `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent technical handoff artifact created by `bmad-spec`
+
+Exit gate:
+
+- The technical handoff artifact exists, is aligned with the reviewed planning inputs, and has been reviewed before solutioning begins.
+
+Project rule:
+
+- In this project, the `bmad-spec` handoff is mandatory between Planning and Solutioning.
+
+Engram usage:
+
+- Save only when the handoff introduces non-obvious technical constraints, clarifies ambiguity that affects later implementation, or records a discarded interpretation that matters later.
+
 ### Phase 3 — Solutioning
 
 Purpose:
 
-- Define how the planned work will be built and decomposed.
+- Define how the reviewed technical handoff will be built and decomposed.
 
 Core artifacts:
 
 - `_bmad-output/planning-artifacts/architecture.md`
 - `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent reviewed handoff artifact
 
 Optional supporting artifacts:
 
@@ -247,10 +270,11 @@ Optional supporting artifacts:
 
 Exit gate:
 
-1. Architecture exists and traces to planning artifacts.
-2. Epics decompose the work into execution units.
-3. Implementation can start from concrete, reviewed artifacts.
-4. If the installed BMAD version includes a readiness validation gate, that gate must be satisfied before implementation begins.
+1. The reviewed technical handoff artifact exists and traces to planning artifacts.
+2. Architecture exists and traces to the reviewed technical handoff.
+3. Epics decompose the work into execution units.
+4. Implementation can start from concrete, reviewed artifacts.
+5. If the installed BMAD version includes a readiness validation gate, that gate must be satisfied before implementation begins.
 
 Engram usage:
 
@@ -293,13 +317,13 @@ Engram usage:
 
 ## Phase Entry Checklist
 
-| Phase | Minimum prerequisite                                                                          |
-| ----- | --------------------------------------------------------------------------------------------- |
-| F0    | Greenfield start or explicit need to establish foundation                                     |
-| F1    | Foundation reviewed                                                                           |
-| F2    | Discovery outputs reviewed                                                                    |
-| F3    | PRD reviewed                                                                                  |
-| F4    | Architecture and execution structure reviewed; at least one implementation-ready story exists |
+| Phase | Minimum prerequisite                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------- |
+| F0    | Greenfield start or explicit need to establish foundation                                                  |
+| F1    | Foundation reviewed                                                                                        |
+| F2    | Discovery outputs reviewed                                                                                 |
+| F3    | PRD reviewed and the technical handoff artifact produced by `bmad-spec` reviewed                          |
+| F4    | Architecture and execution structure reviewed; at least one implementation-ready story exists              |
 
 ## Quick Flow
 
@@ -336,6 +360,15 @@ When new work appears during implementation, route it before coding.
 
 Only continue implementation after the affected artifact has been updated and reviewed.
 
+### Operational Guidance
+
+Use `Change Routing` as the conceptual decision rule.
+
+- If routing identifies a significant implementation-time change that impacts multiple upstream artifacts, prefer using `bmad-correct-course` to perform structured impact analysis and produce a change proposal before continuing implementation.
+- Do not treat `bmad-correct-course` as the only valid mechanism for every routed change.
+- For localized or phase-specific work, use the skill or workflow that best matches the routed phase intent in the installed BMAD version.
+- Phase advancement and return-to-implementation are still determined by updated artifacts and review gates, not by the name of a specific skill.
+
 ### Downstream Re-Review Policy
 
 When work is routed back to an earlier phase, downstream artifacts are not deleted, but they must no longer be treated as reviewed until they are checked again against the updated upstream source.
@@ -369,13 +402,14 @@ Do not use Engram as:
 
 ## Engram Usage By Phase
 
-| Phase               | Engram mode               | Save when                                                                                                              |
-| ------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation     | Significant events only   | A foundation decision is revisited with meaningful tradeoffs or a non-obvious foundation constraint affects later work |
-| F1 — Analysis       | Significant events only   | Discovery validates or rejects a major assumption, or changes expected scope or direction                              |
-| F2 — Planning       | Significant events only   | A contradiction or unplanned scope decision appears while shaping the PRD                                              |
-| F3 — Solutioning    | Proactive important saves | Architecture decisions, implementation conventions, discarded alternatives, readiness-relevant discoveries             |
-| F4 — Implementation | Proactive important saves | Completed stories, bugs, patterns, and stack gotchas                                                                   |
+| Phase                        | Engram mode               | Save when                                                                                                              |
+| ---------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| F0 — Foundation              | Significant events only   | A foundation decision is revisited with meaningful tradeoffs or a non-obvious foundation constraint affects later work |
+| F1 — Analysis                | Significant events only   | Discovery validates or rejects a major assumption, or changes expected scope or direction                              |
+| F2 — Planning                | Significant events only   | A contradiction or unplanned scope decision appears while shaping the PRD                                              |
+| F2 -> F3 — Technical handoff | Significant events only   | The handoff introduces non-obvious technical constraints, resolves ambiguity that affects implementation, or records a discarded interpretation that matters later |
+| F3 — Solutioning             | Proactive important saves | Architecture decisions, implementation conventions, discarded alternatives, readiness-relevant discoveries             |
+| F4 — Implementation          | Proactive important saves | Completed stories, bugs, patterns, and stack gotchas                                                                   |
 
 ## Anti-Goals
 
