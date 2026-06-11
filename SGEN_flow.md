@@ -78,7 +78,7 @@ sgen_bmad/
 
 BMAD sigue un flujo progresivo inspirado en metodologías ágiles, al cual en SGEN hemos añadido una **Fase 0** inicial y obligatoria para asentar los fundamentos y reglas de negocio del proyecto. Cada fase produce documentos que informan a la siguiente, garantizando que los agentes siempre sepan **qué construir y por qué**.
 
-En la versión 6.8.0, se introduce la etapa de **Handoff Técnico (`bmad-spec`)** como un puente formal de unificación y traducción técnica entre la planificación (negocio) y las soluciones de ingeniería.
+En la versión 6.8.0, se establece la etapa de **Handoff Técnico (`bmad-spec`)** como un puente formal de unificación y traducción técnica entre la planificación (negocio) y las soluciones de ingeniería.
 
 ```mermaid
 graph TD
@@ -152,7 +152,7 @@ Destila y unifica la visión de negocio (PRD) y la visual (UX) en un contrato t�
 
 | Workflow | Skill | Agente | Output | Obligatorio |
 |----------|-------|--------|--------|-------------|
-| Technical Distillation | `bmad-spec` | Amelia (Dev) 💻 / Winston (Architect) �️ | `SPEC.md` + Companions | No |
+| Technical Distillation | `bmad-spec` | Amelia (Dev) 💻 / Winston (Architect) 🏗️ | `SPEC.md` + Companions | No |
 
 ### 3.3 Fase 3: Solucionamiento (Obligatoria)
 
@@ -375,7 +375,7 @@ Cada skill se define en un archivo `SKILL.md` con frontmatter YAML:
 
 ```yaml
 ---
-name: bmad-create-prd
+name: bmad-prd
 description: 'Create a PRD from scratch...'
 ---
 Follow the instructions in ./workflow.md.
