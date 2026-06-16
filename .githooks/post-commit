@@ -1,0 +1,51 @@
+#!/bin/sh
+
+set -eu
+
+HOOK_DIR=$(dirname "$0")
+ENV_FILE="$HOOK_DIR/_engram.env"
+
+if [ ! -f "$ENV_FILE" ]; then
+    printf 'Aviso: falta %s. Ejecuta ./install.sh para regenerar la configuracion.\n' "$ENV_FILE"
+    exit 0
+fi
+
+. "$ENV_FILE"
+
+if ! command -v engram >/dev/null 2>&1; then
+    exit 0
+fi
+
+COMMIT_HASH=$(git rev-parse HEAD)
+COMMIT_MSG=$(git log -1 --pretty=%B)
+AUTHOR=$(git config user.name)
+FILES_CHANGED=$(git diff-tree --no-commit-id --name-only -r HEAD | wc -l | tr -d ' ')
+
+if printf '%s' "$COMMIT_MSG" | grep -qE '^(Merge|Revert)'; then
+    exit 0
+fi
+
+COMMIT_TYPE="manual"
+if printf '%s' "$COMMIT_MSG" | grep -qE '^(feat|fix|docs|style|refactor|test|chore|perf|ci|build):'; then
+    COMMIT_TYPE=$(printf '%s' "$COMMIT_MSG" | sed -E 's/^([a-z]+):.*/\1/')
+fi
+
+ENGRAM_TYPE="manual"
+case "$COMMIT_TYPE" in
+    feat) ENGRAM_TYPE="decision" ;;
+    fix) ENGRAM_TYPE="bugfix" ;;
+    refactor) ENGRAM_TYPE="architecture" ;;
+    perf) ENGRAM_TYPE="pattern" ;;
+    docs) ENGRAM_TYPE="discovery" ;;
+esac
+
+engram save \
+    --title "Commit: $(printf '%s' "$COMMIT_MSG" | cut -c1-60)" \
+    --type "$ENGRAM_TYPE" \
+    --content "**What**: Commit $COMMIT_HASH sincronizado en Engram
+**Why**: $COMMIT_MSG
+**Where**: $FILES_CHANGED archivos modificados
+**Author**: $AUTHOR" \
+    --project "$PROJECT_NAME" \
+    --capture-prompt false \
+    >/dev/null 2>&1 || exit 0

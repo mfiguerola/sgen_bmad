@@ -93,6 +93,12 @@ Use this order of authority:
 2. Engram is the continuity layer for decisions, discoveries, and session memory.
 3. If Engram and an artifact disagree, the artifact wins until explicitly updated.
 
+Project-local identifiers:
+
+1. `project-config.toml` is the canonical source for project-local metadata such as `project key` and `project mode`.
+2. `.devin/rules/project.md` may mirror those values for human-readable rule context, but it must not diverge from `project-config.toml`.
+3. `project-config.toml` does not define workflow phase state; phase state still comes from reviewed artifacts on disk.
+
 Canonical locations:
 
 1. Foundation context: `docs/project/`
@@ -103,7 +109,7 @@ Canonical locations:
 
 At the start of a session:
 
-1. Read the project key from `.devin/rules/project.md` and call `mem_context(project: "<project key from project.md>")`.
+1. Read the project key from `project-config.toml`. If it is unavailable, fall back to the mirrored `.devin/rules/project.md`, then call `mem_context(project: "<project key>")`.
 2. Inspect the nearest relevant artifacts on disk.
 3. Determine whether the project is freshly initialized, in-progress, or reviewed within the current phase.
 4. Infer the active phase from the latest reviewed artifact set.

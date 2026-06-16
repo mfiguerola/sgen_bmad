@@ -1,0 +1,36 @@
+#!/bin/sh
+
+set -eu
+
+HOOK_DIR=$(dirname "$0")
+ENV_FILE="$HOOK_DIR/_engram.env"
+
+if [ ! -f "$ENV_FILE" ]; then
+    printf 'Aviso: falta %s. Ejecuta ./install.sh para regenerar la configuracion.\n' "$ENV_FILE"
+    exit 0
+fi
+
+. "$ENV_FILE"
+
+if ! command -v engram >/dev/null 2>&1; then
+    exit 0
+fi
+
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+AUTHOR=$(git config user.name)
+FILES_CHANGED=$(git diff --name-only HEAD@{1} HEAD 2>/dev/null | wc -l | tr -d ' ')
+
+if [ "$FILES_CHANGED" -le 0 ]; then
+    exit 0
+fi
+
+engram save \
+    --title "Merge en $CURRENT_BRANCH" \
+    --type "manual" \
+    --content "**What**: Merge completado en rama $CURRENT_BRANCH
+**Why**: Integracion de cambios desde otra rama
+**Where**: $FILES_CHANGED archivos actualizados
+**Author**: $AUTHOR" \
+    --project "$PROJECT_NAME" \
+    --capture-prompt false \
+    >/dev/null 2>&1 || exit 0
