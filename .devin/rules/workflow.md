@@ -43,7 +43,7 @@ Important:
 
 | Phase                          | Intent                                           | Common BMAD skills in that phase                                                                                                  |
 | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation                | Establish project foundations                    | `bmad-document-project`                                                                                                         |
+| F0 — Foundation                | Establish project foundations                    | `sng-foundation-builder` (greenfield), `bmad-document-project` (brownfield)                                                    |
 | F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` |
 | F2 — Planning                  | Define what will be built                        | `bmad-prd`, optional `bmad-ux`                                                                                                  |
 | F2 -> F3 — Technical handoff   | Distill planning artifacts into the technical contract | `bmad-spec`                                                                                                                     |
@@ -158,7 +158,7 @@ Use these as minimum exit-check heuristics so that "reviewed" does not depend on
 
 | Phase                        | Minimum reviewed checklist                                                                                                                    |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation              | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
+| F0 — Foundation              | All 12 foundation docs exist; all required sections are complete; no skipped required sections remain; a foundation review has been performed with no critical or major findings |
 | F1 — Analysis                | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
 | F2 — Planning                | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
 | F2 -> F3 — Technical handoff | If used, the technical handoff artifact produced by `bmad-spec` reflects the reviewed planning inputs and is accepted as a recommended basis for solutioning |
@@ -180,13 +180,13 @@ Artifacts:
 
 Exit gate:
 
-- Foundation documents exist, are coherent enough to proceed, and have been reviewed.
+- All 12 foundation documents are complete, no skipped required sections remain, and a foundation review confirms there are no critical or major findings.
 
 F0 interpretation rule:
 
 - `F0 - freshly initialized`: the project has been scaffolded, but foundation artifacts are still mostly scaffold/template content.
 - `F0 - foundation in progress`: foundation artifacts contain material project-specific content, but the exit gate is not yet satisfied.
-- `F0 - foundation reviewed`: foundation artifacts satisfy the reviewed checklist and planning may begin.
+- `F0 - foundation reviewed`: all 12 foundation artifacts are complete and the foundation review passed with no critical or major findings, so planning may begin.
 
 Engram usage:
 
