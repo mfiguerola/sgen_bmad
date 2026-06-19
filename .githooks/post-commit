@@ -23,6 +23,7 @@ fi
 COMMIT_HASH=$(git rev-parse HEAD)
 COMMIT_MSG=$(git log -1 --pretty=%B)
 AUTHOR=$(git config user.name)
+CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r HEAD)
 FILES_CHANGED=$(git diff-tree --no-commit-id --name-only -r HEAD | wc -l | tr -d ' ')
 
 if printf '%s' "$COMMIT_MSG" | grep -qE '^(Merge|Revert)'; then
@@ -30,6 +31,10 @@ if printf '%s' "$COMMIT_MSG" | grep -qE '^(Merge|Revert)'; then
 fi
 
 if printf '%s' "$COMMIT_MSG" | grep -qE '^chore: sync engram memories$'; then
+    exit 0
+fi
+
+if [ -n "$CHANGED_FILES" ] && ! printf '%s\n' "$CHANGED_FILES" | grep -qv '^\.engram/'; then
     exit 0
 fi
 
