@@ -75,11 +75,13 @@ Los hooks viven en `.githooks/`.
 1. `post-commit` registra commits normales en Engram.
 2. `post-merge` importa memorias, registra merges y cubre `git pull` cuando integra via merge.
 3. `post-rewrite` importa memorias, registra rebases y cubre `git pull --rebase`.
-4. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
+4. `post-commit` tambien auto-commitea `.engram/` con `chore: sync engram memories` cuando la exportacion genera cambios reales.
+5. Ese auto-commit usa una guarda por variable de entorno y excluye el mensaje `chore: sync engram memories` para evitar recursion infinita.
+6. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
 
 Flujo de sincronizacion:
 
-1. `post-commit` hace `engram save` y luego `engram sync --export`.
+1. `post-commit` hace `engram save`, luego `engram sync --export` y auto-commitea `.engram/` si detecta cambios pendientes.
 2. `post-merge` hace `engram sync --import`, registra el merge y luego `engram sync --export`.
 3. `post-rewrite` hace `engram sync --import`, registra el rebase y luego `engram sync --export`.
 
