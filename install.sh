@@ -85,6 +85,12 @@ fi
 if command -v engram >/dev/null 2>&1; then
     ENGRAM_VERSION=$(engram --version 2>/dev/null || printf 'unknown')
     printf 'Engram detectado: %s\n' "$ENGRAM_VERSION"
+
+    if engram sync --status >/dev/null 2>&1; then
+        printf 'Engram sync disponible para el proyecto: %s\n' "$PROJECT_KEY"
+    else
+        printf 'Aviso: esta version de engram no soporta sync o no esta operativo.\n'
+    fi
 else
     printf 'Aviso: engram no esta instalado. Los hooks quedaran listos igualmente.\n'
 fi

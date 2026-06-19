@@ -49,3 +49,5 @@ engram save \
     --project "$PROJECT_NAME" \
     --capture-prompt false \
     >/dev/null 2>&1 || exit 0
+
+engram sync --export --project "$PROJECT_NAME" >/dev/null 2>&1 || exit 0

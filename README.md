@@ -7,7 +7,7 @@ Repositorio base para trabajar con sGen sobre BMAD, con memoria persistente en E
 1. Orquestacion conceptual del flujo sGen/BMAD por fases.
 2. Reglas operativas en `.devin/rules/`.
 3. Persistencia de decisiones y continuidad con Engram.
-4. Hooks Git para sincronizar commits y merges con Engram.
+4. Hooks Git para sincronizar commits, merges y rebases con Engram.
 
 ## Configuracion minima
 
@@ -57,16 +57,31 @@ Principios:
 Archivos relacionados:
 
 1. `.engram/config.json` - derivado, regenerado por `./install.sh`
-2. `.devin/rules/engram.md` - protocolo operativo de memoria
-3. `.githooks/post-commit` y `.githooks/post-merge` - sincronizacion automatica con Engram
+2. `.engram/chunks/` - chunks sincronizados que SI deben versionarse
+3. `.engram/manifest.json` - manifiesto de sincronizacion que SI debe versionarse
+4. `.devin/rules/engram.md` - protocolo operativo de memoria
+5. `.githooks/post-commit`, `.githooks/post-merge` y `.githooks/post-rewrite` - sincronizacion automatica con Engram
+
+Convencion de versionado:
+
+1. `.engram/chunks/` y `.engram/manifest.json` deben estar en control de versiones.
+2. Esos archivos son parte del mecanismo de continuidad compartida de Engram entre ramas, clones y maquinas.
+3. `.engram/config.json` sigue siendo derivado local y puede regenerarse con `./install.sh`.
 
 ## Hooks Git
 
 Los hooks viven en `.githooks/`.
 
 1. `post-commit` registra commits normales en Engram.
-2. `post-merge` registra merges y pulls en Engram.
-3. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
+2. `post-merge` importa memorias, registra merges y cubre `git pull` cuando integra via merge.
+3. `post-rewrite` importa memorias, registra rebases y cubre `git pull --rebase`.
+4. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
+
+Flujo de sincronizacion:
+
+1. `post-commit` hace `engram save` y luego `engram sync --export`.
+2. `post-merge` hace `engram sync --import`, registra el merge y luego `engram sync --export`.
+3. `post-rewrite` hace `engram sync --import`, registra el rebase y luego `engram sync --export`.
 
 Si cambias `project-config.toml`, vuelve a ejecutar `./install.sh`.
 
