@@ -26,7 +26,7 @@ It is intentionally simple. It does not try to be an orchestrator runtime.
 | `workflow.md`     | Defines conceptual phases, entry and exit gates, and routing rules |
 | Artifacts on disk | Source of truth for project state                                  |
 | BMAD skills       | Execute the detailed internal workflow for a concrete task         |
-| Engram            | Preserve continuity, decisions, discoveries, and session memory    |
+| Engram            | Preserve decisions, discoveries, and durable conventions           |
 
 ## Phase-To-Skill Resolution
 
@@ -90,12 +90,12 @@ This workflow does not govern:
 Use this order of authority:
 
 1. Artifacts on disk are the source of truth for requirements, architecture, stories, and implementation state.
-2. Engram is the continuity layer for decisions, discoveries, and session memory.
+2. Engram is the continuity layer for decisions, discoveries, and durable knowledge.
 3. If Engram and an artifact disagree, the artifact wins until explicitly updated.
 
 Project-local identifiers:
 
-1. `project-config.toml` is the canonical source for project-local metadata such as `project key` and `project mode`.
+1. Read the project key from `project-config.toml`. If it is unavailable, fall back to the mirrored `.devin/rules/project.md`, then call `mem_context(project: "<project key>")`.
 2. `.devin/rules/project.md` may mirror those values for human-readable rule context, but it must not diverge from `project-config.toml`.
 3. `project-config.toml` does not define workflow phase state; phase state still comes from reviewed artifacts on disk.
 
@@ -321,7 +321,7 @@ Execution rule:
 
 Engram usage:
 
-- Save completed stories.
+- Save the durable outcome of completed stories (decisions, patterns, gotchas), not the story log itself.
 - Save bugs with root cause and fix.
 - Save patterns, conventions, and gotchas discovered during implementation.
 
@@ -402,7 +402,7 @@ Use Engram to preserve:
 2. Discoveries and gotchas
 3. Bugs and root causes
 4. Patterns and conventions
-5. Session continuity
+5. Durable conventions and patterns
 
 Do not use Engram as:
 
@@ -419,7 +419,7 @@ Do not use Engram as:
 | F2 — Planning                | Significant events only   | A contradiction or unplanned scope decision appears while shaping the PRD                                              |
 | F2 -> F3 — Technical handoff | Significant events only   | The handoff introduces non-obvious technical constraints, resolves ambiguity that affects implementation, or records a discarded interpretation that matters later |
 | F3 — Solutioning             | Proactive important saves | Architecture decisions, implementation conventions, discarded alternatives, readiness-relevant discoveries             |
-| F4 — Implementation          | Proactive important saves | Completed stories, bugs, patterns, and stack gotchas                                                                   |
+| F4 — Implementation          | Proactive important saves | Durable outcomes of completed stories, bugs, patterns, and stack gotchas                                               |
 
 ## Anti-Goals
 

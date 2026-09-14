@@ -7,7 +7,7 @@ Repositorio base para trabajar con sGen sobre BMAD, con memoria persistente en E
 1. Orquestacion conceptual del flujo sGen/BMAD por fases.
 2. Reglas operativas en `.devin/rules/`.
 3. Persistencia de decisiones y continuidad con Engram.
-4. Hooks Git para sincronizar commits, merges y rebases con Engram.
+4. Hooks Git para importar y exportar memoria de Engram en commits, merges y rebases.
 
 ## Configuracion minima
 
@@ -48,44 +48,58 @@ chmod +x ./install.sh
 
 Engram se usa como capa de continuidad, no como fuente de verdad del workflow.
 
-Principios:
+Politica de guardado:
 
-1. Guardar decisiones, bugs, patrones, descubrimientos y continuidad de sesion.
-2. No usar Engram como cursor principal de fase.
-3. Si Engram contradice un artefacto revisado, gana el artefacto.
+1. Guardar solo conocimiento durable: decisiones y trade-offs, convenciones de equipo, bugs con causa raiz, descubrimientos no obvios y patrones que deba seguir la implementacion.
+2. No guardar progreso rutinario, lecturas de archivos, resumenes de sesion ni tareas completadas sin valor durable.
+3. El `project key` (`sgen_bmad`) se pasa siempre de forma explicita en cada llamada a Engram.
+4. No usar Engram como cursor principal de fase.
+5. Si Engram contradice un artefacto revisado, gana el artefacto.
+
+Sesiones:
+
+1. La gestion de sesion es opt-in y la controla el usuario.
+2. No se inicia ni se cierra sesion automaticamente; por defecto se asume continuidad del trabajo actual.
+3. `mem_session_start`, `mem_session_summary` y `mem_session_end` solo se ejecutan cuando el usuario lo pide explicitamente.
+4. Tras una compactacion no se crea un resumen de sesion automatico; solo se recupera contexto relevante con `mem_context`.
 
 Archivos relacionados:
 
-1. `.engram/config.json` - derivado, regenerado por `./install.sh`
+1. `.engram/config.json` - versionado; `./install.sh` lo regenera desde `project-config.toml`
 2. `.engram/chunks/` - chunks sincronizados que SI deben versionarse
 3. `.engram/manifest.json` - manifiesto de sincronizacion que SI debe versionarse
 4. `.devin/rules/engram.md` - protocolo operativo de memoria
-5. `.githooks/post-commit`, `.githooks/post-merge` y `.githooks/post-rewrite` - sincronizacion automatica con Engram
+5. `.githooks/commit-msg`, `.githooks/post-commit`, `.githooks/post-merge` y `.githooks/post-rewrite` - validacion de commits y sincronizacion automatica con Engram
 
 Convencion de versionado:
 
 1. `.engram/chunks/` y `.engram/manifest.json` deben estar en control de versiones.
 2. Esos archivos son parte del mecanismo de continuidad compartida de Engram entre ramas, clones y maquinas.
-3. `.engram/config.json` sigue siendo derivado local y puede regenerarse con `./install.sh`.
+3. `.engram/config.json` tambien esta versionado y se regenera con `./install.sh`; mantiene `project_name` sincronizado con `project-config.toml`.
 
 ## Hooks Git
 
-Los hooks viven en `.githooks/`.
+Los hooks viven en `.githooks/` y `./install.sh` los activa configurando `core.hooksPath`.
 
-1. `post-commit` registra commits normales en Engram.
-2. `post-merge` importa memorias, registra merges y cubre `git pull` cuando integra via merge.
-3. `post-rewrite` importa memorias, registra rebases y cubre `git pull --rebase`.
-4. `post-commit` tambien auto-commitea `.engram/` con `chore: sync engram memories` cuando la exportacion genera cambios reales.
-5. Si un commit solo toca `.engram/`, `post-commit` no vuelve a registrar memoria ni a exportar chunks, para evitar que reaparezcan cambios de sincronizacion en pruebas manuales.
-6. Ese auto-commit usa una guarda por variable de entorno y excluye el mensaje `chore: sync engram memories` para evitar recursion infinita.
-7. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
+1. `commit-msg` valida Conventional Commits y limita el asunto a 72 caracteres.
+2. `post-commit` exporta las memorias locales a `.engram/` y crea un commit de sincronizacion (`chore: sync engram memories`) solo cuando `.engram/` tiene cambios.
+3. `post-merge` importa las memorias del equipo tras merges y pulls. Nunca escribe en `.engram/` ni crea commits.
+4. `post-rewrite` importa las memorias del equipo tras un rebase. Nunca escribe en `.engram/`.
+5. `.githooks/_engram.env` es un derivado generado por `./install.sh`.
 
 Flujo de sincronizacion:
 
-1. `post-commit` hace `engram save`, luego `engram sync --export` y auto-commitea `.engram/` si detecta cambios pendientes.
-2. `post-merge` hace `engram sync --import`, registra el merge y luego `engram sync --export`.
-3. `post-rewrite` hace `engram sync --import`, registra el rebase y luego `engram sync --export`.
-4. Si el commit actual solo contiene cambios en `.engram/`, `post-commit` sale sin generar nuevas memorias.
+1. `post-commit` hace `engram sync --export` y auto-commitea `.engram/` si detecta cambios pendientes.
+2. `post-merge` y `post-rewrite` solo hacen `engram sync --import`: la importacion no genera commits, de modo que el export y su commit ocurren despues, en el siguiente `post-commit`.
+3. El auto-commit usa una guarda por variable de entorno (`ENGRAM_SYNC_POST_COMMIT`) y excluye el mensaje `chore: sync engram memories` para evitar recursion infinita.
+
+Para verificar la configuracion activa:
+
+```sh
+git config --get core.hooksPath
+```
+
+La salida esperada es `.githooks`.
 
 Si cambias `project-config.toml`, vuelve a ejecutar `./install.sh`.
 

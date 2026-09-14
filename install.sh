@@ -82,6 +82,18 @@ if [ -f "$PROJECT_MD" ]; then
     mv "$PROJECT_MD.tmp" "$PROJECT_MD"
 fi
 
+ENGRAM_MD="$ROOT_DIR/.devin/rules/engram.md"
+if [ -f "$ENGRAM_MD" ]; then
+    awk -v project_key="$PROJECT_KEY" '
+        /^The project key is strictly / {
+            print "The project key is strictly `" project_key "` — you MUST explicitly pass \"" project_key "\" in the `project` field of every Engram call. Do not try to infer it from the directory or use empty/root values."
+            next
+        }
+        { print }
+    ' "$ENGRAM_MD" > "$ENGRAM_MD.tmp"
+    mv "$ENGRAM_MD.tmp" "$ENGRAM_MD"
+fi
+
 if command -v engram >/dev/null 2>&1; then
     ENGRAM_VERSION=$(engram --version 2>/dev/null || printf 'unknown')
     printf 'Engram detectado: %s\n' "$ENGRAM_VERSION"

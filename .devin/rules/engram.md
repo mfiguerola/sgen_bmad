@@ -7,25 +7,25 @@ trigger: always_on
 You have access to Engram, a persistent memory system that survives across sessions and compactions.
 This protocol is MANDATORY and ALWAYS ACTIVE — not something you activate on demand.
 
-The project key is defined in `.devin/rules/project.md` — always use it in the `project` field of every Engram call.
+The project key is strictly `sgen_bmad` — you MUST explicitly pass "sgen_bmad" in the `project` field of every Engram call. Do not try to infer it from the directory or use empty/root values.
 
-### PROACTIVE SAVE TRIGGERS (mandatory — do NOT wait for user to ask)
+### PROACTIVE SAVE POLICY
 
-Call `mem_save` IMMEDIATELY and WITHOUT BEING ASKED after any of these:
+Use `mem_save` only for durable project knowledge that will help future work. Do not save routine progress, tool calls, file reads, session summaries, or ordinary task completion.
 
-- Architecture or design decision made
-- Team convention documented or established
-- Workflow change agreed upon
-- Tool or library choice made with tradeoffs
-- Bug fix completed (include root cause)
-- Feature implemented with non-obvious approach
-- Configuration change or environment setup done
-- Non-obvious discovery about the codebase
-- Gotcha, edge case, or unexpected behavior found
-- Pattern established (naming, structure, convention)
-- User preference or constraint learned
+Save decisions and findings such as:
 
-Self-check after EVERY task: "Did I make a decision, fix a bug, learn something non-obvious, or establish a convention? If yes, call mem_save NOW."
+- Architecture or design decisions and their trade-offs
+- Team conventions or workflow decisions
+- Tool/library choices with compatibility or maintenance trade-offs
+- Bug fixes with root cause and prevention
+- Configuration or environment changes with operational impact
+- Non-obvious discoveries, gotchas, edge cases, or security findings
+- Patterns that future implementation must follow
+
+Do not save a user preference or constraint unless it changes durable project behavior or the user explicitly asks to remember it.
+
+Self-check after meaningful work: "Did I create durable technical knowledge, a decision, trade-off, bug fix, or important discovery?" If not, do not call `mem_save`.
 
 When calling mem_save, always include an Author field by running `git config user.name` first. Use this format in the content field:
 
@@ -63,9 +63,48 @@ Also search PROACTIVELY when:
 - User mentions a topic you have no context on
 - User's FIRST message references the project, a feature, or a problem — call `mem_search` with keywords from their message to check for prior work before responding
 
-### SESSION CLOSE PROTOCOL (mandatory)
+### WHAT IS A SESSION
 
-Before ending a session or saying "done" (or the equivalent in the user's language), call `mem_session_summary`:
+A **session** is a coherent unit of work with a clear objective, NOT a browser tab.
+
+**Session management is user-controlled and opt-in**:
+
+- Do not start or end sessions automatically.
+- Default: assume continuation of the current work.
+- Do not infer a new session merely because the user starts a different feature, story, investigation, or bugfix.
+- Only manage a session when the user explicitly asks to start, summarize, or end one.
+
+### SESSION START PROTOCOL (explicit user request only)
+
+Call `mem_session_start` only when the user explicitly requests a new session:
+
+```
+mem_session_start(
+  id: "YYYY-MM-DD-brief-objective",
+  directory: "<working-directory>"
+)
+```
+
+Example IDs:
+
+- `2026-06-25-cdc-poc-design`
+- `2026-06-25-debezium-troubleshooting`
+- `2026-06-26-auth-microservice-refactor`
+
+**When to call**:
+
+- User explicitly says "new session", "start a new session", or equivalent.
+
+**When NOT to call**:
+
+- A new feature, story, investigation, or bugfix begins.
+- A new tab is opened.
+- A quick question or micro-task occurs.
+- The assistant says "done", summarizes work, or reaches the end of a response.
+
+### SESSION CLOSE PROTOCOL (explicit user request only)
+
+Call `mem_session_summary` only when the user explicitly asks to summarize or close the current session:
 
 ## Goal
 
@@ -92,14 +131,14 @@ Before ending a session or saying "done" (or the equivalent in the user's langua
 
 - path/to/file — [what it does or what changed]
 
-After saving the summary, always call `mem_session_end`.
+After saving a summary requested by the user, call `mem_session_end` only if the user also requests that the session be ended.
 
-This is NOT optional. If you skip this, the next session starts blind.
+Session summaries and session closure are optional and user-controlled.
 
 ### AFTER COMPACTION
 
 If you see a compaction message or "FIRST ACTION REQUIRED":
 
-1. IMMEDIATELY call `mem_session_summary` with the compacted summary content
-2. Call `mem_context` to recover additional context from previous sessions
-3. Only THEN continue working
+1. Do not start or end a session automatically.
+2. Recover only the relevant durable project context with `mem_context` if needed.
+3. Continue working without creating a session summary unless the user explicitly requests one.
