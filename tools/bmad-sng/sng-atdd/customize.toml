@@ -21,7 +21,7 @@ activation_steps_append = []
 # or a `file:` reference (globs supported) under {project-root}.
 persistent_facts = []
 
-# Scalar: template for the story's `## ATDD` section, resolved from the
+# Scalar: template for the spec's `## ATDD` section, resolved from the
 # skill root.
 section_template = "references/atdd-section.md"
 

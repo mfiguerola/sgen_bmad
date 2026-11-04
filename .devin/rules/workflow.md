@@ -321,40 +321,41 @@ Engram usage:
 
 ### ATDD Gate — mandatory for implementation stories
 
-The per-story test lifecycle is lean: tests live in code and evidence lives in the story.
+The per-story test lifecycle is lean: tests live in code and evidence lives in the spec — the artifact `bmad-build`
+produces in its plan step (`status:` frontmatter, `## Tasks & Acceptance`, `<frozen-after-approval>` block).
 
 #### Required sequence
 
-| Step            | Purpose                                                                                     | Skill                                                           | Exit condition                                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Create story | Prepare an implementation-ready story with observable acceptance criteria                   | `bmad-create-epics-and-stories` or `bmad-spec` story breakdown  | Story is `ready-for-dev`                                                                                                                                          |
-| 2. ATDD         | Turn every acceptance criterion into a red-phase acceptance test before any production code | `sng-atdd`                                                      | Each `runtime` criterion has a skipped test verified red for the right reason, committed on its own before any production code, or the story records `ATDD: waived` |
-| 3. Implement    | Build the story and activate its ATDD tests                                                 | `bmad-build`                                                    | No `ATDD red phase (Story <story_key>)` marker remains and all tests pass                                                                                           |
-| 4. Review       | Code review plus ATDD trace check and test hygiene                                          | `bmad-code-review`                                              | Findings are fixed, deferred with owner/expiry, or explicitly waived                                                                                                |
-| 5. Close        | Decide story status and merge readiness                                                     | Story + sprint status                                           | Story is `done` only when review findings are resolved or formally waived                                                                                           |
+| Step           | Purpose                                                                                     | Skill                                                            | Exit condition                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Plan spec   | Investigate and write the spec, then approve it — choose "approve and stop"                  | `bmad-build` (plan step)                                         | Spec exists with `status: ready-for-dev`; for epic stories the sprint status key is also `ready-for-dev`                                                           |
+| 2. ATDD        | Turn every acceptance criterion into a red-phase acceptance test before any production code | `sng-atdd`                                                       | Each `runtime` criterion has a skipped test verified red for the right reason, committed on its own before any production code, or the spec records `ATDD: waived` |
+| 3. Implement   | Build the spec and activate its ATDD tests                                                   | `bmad-build` (implement step)                                    | No `ATDD red phase (` marker remains and all tests pass                                                                                                           |
+| 4. Review      | Code review plus ATDD trace check and test hygiene                                          | `bmad-code-review`                                               | Findings are fixed, deferred with owner/expiry, or explicitly waived                                                                                               |
+| 5. Close       | Decide spec status and merge readiness                                                      | Spec + sprint status                                             | Spec is `done` only when review findings are resolved or formally waived                                                                                           |
 
 #### Rules
 
-1. **No separate test documents.** Per-story test evidence lives in the story: the `## ATDD` section (written by `sng-atdd`) and the implementation notes (written by `bmad-build`). Do not create test reports or archives under `_bmad-output/`.
-2. **ATDD only before implementation.** A red phase cannot be produced once the code exists. If a story reaches development without ATDD, either run `sng-atdd` (nothing implemented yet) or record `ATDD: waived — <owner> — <reason>` in its `## ATDD` section.
-3. **Stale stories are fixed before ATDD, not during development.** If the story's counts, paths or names no longer match the code, `sng-atdd` stops and asks for the story to be corrected; `bmad-build` never rewrites ACs or Tasks.
-4. **Skipped scaffolds keep the build green.** ATDD tests are committed skipped with the marker `ATDD red phase (Story <story_key>)`; `bmad-build` removes every marker as it implements the matching criterion.
+1. **No separate test documents.** Per-spec test evidence lives in the spec: the `## ATDD` section (written by `sng-atdd`) and `## Implementation Notes` (written by `bmad-build`). Do not create test reports or archives under `_bmad-output/`.
+2. **ATDD only before implementation.** A red phase cannot be produced once the code exists. If a spec reaches implementation without ATDD, either run `sng-atdd` (nothing implemented yet) or record `ATDD: waived — <owner> — <reason>` in its `## ATDD` section.
+3. **Stale specs are fixed before ATDD, not during development.** If the spec's counts, paths or names no longer match the code, `sng-atdd` stops and asks for the spec to be corrected; `bmad-build` never rewrites Acceptance Criteria or Execution tasks.
+4. **Skipped scaffolds keep the build green.** ATDD tests are committed skipped with the marker `ATDD red phase (<story_key or spec slug>)`; `bmad-build` removes every marker as it implements the matching criterion.
 5. **Use the correct evidence type:** classify each criterion as `runtime`, `static`, `CI`, `environment`, or `deferred-to: <story>`. Do not create low-value tests solely to prove static wiring or configuration that is better verified by source or configuration checks.
 6. **Respect ownership boundaries:** if an acceptance criterion belongs to a later story (for example, CI behavior owned by a pipeline story), mark it as `deferred-to: <story>` instead of silently treating it as complete.
-7. **External prerequisites are evidence:** for external dependencies (databases, environments, secrets, services), record the target environment and setup in the story's notes before interpreting test results.
+7. **External prerequisites are evidence:** for external dependencies (databases, environments, secrets, services), record the target environment and setup in the spec's notes before interpreting test results.
 8. **Where the gate is enforced:** the ATDD gate in `bmad-build` and the ATDD trace check and test hygiene in `bmad-code-review` come from `_bmad/custom/bmad-build.toml` and `_bmad/custom/bmad-code-review.toml`. `sng-atdd` ships in the project BMad module `tools/bmad-sng/` (see its README); edit it there, never in `.agents/skills/`.
 
-#### Transition for in-flight stories
+#### Transition for in-flight specs
 
-The gate applies when a story starts development from `ready-for-dev`. Stories already `in-progress` or `review` when the gate was adopted continue as they are, without ATDD, and `bmad-code-review` reports them as pre-gate stories instead of flagging a missing `## ATDD`.
+The gate applies when a spec with acceptance criteria starts implementation from `ready-for-dev`. Specs already `in-progress` or `in-review`/`review` (sprint status) when the gate was adopted continue as they are, without ATDD, and `bmad-code-review` reports them as pre-gate specs instead of flagging a missing `## ATDD`.
 
 #### Minimum Story F4 close checklist
 
-- [ ] Story artifact is implementation-ready and aligned with the current code.
+- [ ] Spec artifact is implementation-ready and aligned with the current code.
 - [ ] `## ATDD` section exists with acceptance-criterion-to-test rows, or `ATDD: waived` with owner and reason.
-- [ ] No `ATDD red phase (Story <story_key>)` marker remains and the activated tests pass.
+- [ ] No `ATDD red phase (` marker remains and the activated tests pass.
 - [ ] Code review findings, including the ATDD trace check, are fixed or tracked with owner and expiry.
-- [ ] Story status and sprint status match.
+- [ ] Spec status and sprint status match.
 
 ## Phase Entry Checklist
 

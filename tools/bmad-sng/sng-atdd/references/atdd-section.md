@@ -1,15 +1,16 @@
 # `## ATDD` section template
 
-Insert the block below immediately after `## Acceptance Criteria`. Replace every `{…}` placeholder, keep one row per
-AC, and align the table per the project's markdown conventions. `bmad-build` treats this section as read-only and
-records test activations in its completion notes.
+Insert the block below immediately after `## Tasks & Acceptance` (before `## Implementation Notes`), never inside
+`<frozen-after-approval>`. Replace every `{…}` placeholder, keep one row per AC, and align the table per the project's
+markdown conventions. `bmad-build` treats this section as read-only and records test activations in its
+`## Implementation Notes`.
 
 ## Normal form
 
 ```markdown
 ## ATDD
 
-Written by `sng-atdd` on {date}, before implementation. Marker: `ATDD red phase (Story {story_key})`.
+Written by `sng-atdd` on {date}, before implementation. Marker: `ATDD red phase ({story_key})`.
 
 Red phase verified: `{command}` → {n} failing at assertion level as planned, then re-skipped; suite green.
 
@@ -22,6 +23,8 @@ Red phase verified: `{command}` → {n} failing at assertion level as planned, t
 Contract stubs: {none | `path` — signature only}.
 
 Notes for development: {missing infrastructure, ordering hints, or "none"}.
+
+Activation rules (`bmad-build`): For each `runtime` row, remove the `ATDD red phase ({story_key})` skip in the task that implements its AC, run the test to see it fail, then make it pass. When the last skip in a test file is removed, replace its `ATDD SCAFFOLD` header comment with a permanent description of what the file verifies. Never delete, weaken, or re-skip an ATDD test; keep this `## ATDD` section read-only and log activations in `## Implementation Notes`.
 ```
 
 ## Waiver form

@@ -6,7 +6,32 @@ persistent_facts = [
   "file:{project-root}/docs/MOBILE_security.md",
   "file:{project-root}/docs/OWASP_general.md",
   "If docs/FAQ_chatbot_bestpractices.md exists: use docs/FAQ_chatbot_bestpractices.md to audit chatbot-specific code changes.",
-  "ATDD trace check, which path applies: if the story has a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` and no `## ATDD` section, it follows the TEA path: check that the checklist's scenarios are implemented and passing, and skip the sng-specific checks below. If the story has neither and its development started before the ATDD gate existed (compare the story file's git history with the commit that added `tools/bmad-sng/module.yaml`), it is a pre-gate story: say so in one line and skip the ATDD trace check.",
-  "ATDD trace check: when reviewing a story, read its `## ATDD` section. Every `runtime` row must map to a test that exists, no longer carries the `ATDD red phase (Story <story_key>)` marker, and passes; non-runtime rows need the evidence they name. Also check in `git log` that the red-phase commit (scaffolds plus `## ATDD`) precedes the implementation commits. Report as findings: a missing `## ATDD` section without a waiver, a missing or squashed red-phase commit, a remaining marker or `ATDD SCAFFOLD` header in an activated file, a re-skipped or deleted ATDD test, and assertions weakened against the scaffold commit.",
-  "Test hygiene: flag fixed sleeps or waits, order-dependent tests, shared mutable fixtures, unseeded dates or random data, network calls not mocked at the project's seams, and assertions that only check non-null values or snapshots."
+  "ATDD trace check, which path applies: if the spec has a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` and no `## ATDD` section, it follows the TEA path: check that the checklist's scenarios are implemented and passing, and skip the sng-specific checks below. If the spec has neither and its implementation started before the ATDD gate existed (compare the spec file's git history with the commit that added `tools/bmad-sng/module.yaml`), it is a pre-gate spec: say so in one line and skip the ATDD trace check.",
+  "ATDD trace check: when reviewing a spec's implementation, read its `## ATDD` section. Every `runtime` row must map to a test that exists, no longer carries an `ATDD red phase (` marker, and passes; non-runtime rows need the evidence they name. Also check in `git log` (including `baseline_commit` itself, i.e. `baseline_commit~1..HEAD`, because `bmad-build` records `baseline_commit` in step-03 after the `sng-atdd` red-phase commit) that the red-phase commit (scaffolds plus `## ATDD`) precedes the implementation commits. Report as findings: a missing `## ATDD` section without a waiver, a missing or squashed red-phase commit, a remaining marker or `ATDD SCAFFOLD` header in an activated file, a re-skipped or deleted ATDD test, and assertions weakened against the scaffold commit.",
+  "Test hygiene: flag fixed sleeps or waits, order-dependent tests, shared mutable fixtures, unseeded dates or random data, network calls not mocked at the project's seams, and assertions that only check non-null values or snapshots.",
+  "BMAD 6.12 spec alignment (step-04-present): when writing review findings to `{spec_file}`, append `### Review Findings` under `## Tasks & Acceptance`. In section 6, update the `status:` field in `{spec_file}` frontmatter (`done` or `in-progress`) so it matches `sprint-status.yaml`. In section 7 (Next steps), offer `bmad-build` instead of the retired `dev-story` skill."
 ]
+
+[[workflow.review_layers]]
+id = "acceptance-auditor"
+name = "Acceptance Auditor"
+when = 'Only when {review_mode} = "full".'
+instruction = """
+Launch a subagent with this prompt:
+
+You are an Acceptance Auditor. Review the provided diff against `{spec_file}` and any loaded context docs.
+
+1. **Spec & acceptance audit:** Check for violations of acceptance criteria, deviations from spec intent, missing implementation of specified behavior, and contradictions between spec constraints and actual code.
+2. **ATDD trace check (`sng-atdd`):**
+   - If `{spec_file}` has a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` and no `## ATDD` section, verify the checklist's scenarios are implemented and passing and skip the `sng-atdd` checks below.
+   - If `{spec_file}` has neither and its implementation started before `tools/bmad-sng/module.yaml` was added in git history, note in one line that it is a pre-gate spec and skip the `sng-atdd` checks below.
+   - Otherwise, read `{spec_file}`'s `## ATDD` section (if `ATDD: waived — <owner> — <reason>` is recorded, accept the waiver). Verify that every `runtime` row maps to a test that exists, no longer carries an `ATDD red phase (` marker or `ATDD SCAFFOLD` header, and passes; verify non-runtime rows have the evidence they name. Check `git log` including `{spec_file}`'s `baseline_commit` (`baseline_commit~1..HEAD`, since `baseline_commit` is captured in `bmad-build` step-03 right after the `sng-atdd` commit) to confirm the red-phase commit (scaffolds + `## ATDD`) precedes implementation commits and that assertions were not weakened relative to the scaffold commit. Report as findings: a missing `## ATDD` section without a waiver, a missing or squashed red-phase commit, a leftover `ATDD red phase (` marker or `ATDD SCAFFOLD` header, a deleted or re-skipped ATDD test, or weakened assertions.
+3. **Test hygiene:** Flag fixed sleeps or waits, order-dependent tests, shared mutable fixtures, unseeded dates or random data, network calls not mocked at the project's seams, and assertions that only check non-null values or snapshots.
+
+Output findings as a Markdown list. Each finding: one-line title, which AC/constraint/ATDD/hygiene rule it violates, and evidence from the diff or git history.
+
+Diff: the unified diff at `{diff_file}`. Read that file — it is the content under review.
+
+Do not invoke any skill, and do not spawn subagents of your own — you are the reviewer. Return your findings as text in your final message; do not route them through any findings-reporting tool the host may offer.
+
+"""
