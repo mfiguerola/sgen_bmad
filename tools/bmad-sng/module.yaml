@@ -1,0 +1,10 @@
+code: sng
+name: "SNG Project Extensions"
+description: "Project skills that extend the BMad Method story cycle: lean red-phase ATDD and forensic investigation case files"
+default_selected: false
+
+# Variables from Core Config inserted automatically by installer:
+## user_name
+## communication_language
+## document_output_language
+## output_folder
