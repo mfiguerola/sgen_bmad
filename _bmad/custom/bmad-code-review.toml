@@ -1,9 +1,12 @@
 [workflow]
 persistent_facts = [
-  "file:{project-root}/docs/accesibility_how_to_test.md",
+  "file:{project-root}/docs/accessibility_WCAG2.2.md",
   "file:{project-root}/docs/BACK_security.md",
   "file:{project-root}/docs/FRONT_security.md",
   "file:{project-root}/docs/MOBILE_security.md",
   "file:{project-root}/docs/OWASP_general.md",
-  "If docs/FAQ_chatbot_bestpractices.md exists: use docs/FAQ_chatbot_bestpractices.md to audit chatbot-specific code changes."
+  "If docs/FAQ_chatbot_bestpractices.md exists: use docs/FAQ_chatbot_bestpractices.md to audit chatbot-specific code changes.",
+  "ATDD trace check, which path applies: if the story has a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` and no `## ATDD` section, it follows the TEA path: check that the checklist's scenarios are implemented and passing, and skip the sng-specific checks below. If the story has neither and its development started before the ATDD gate existed (compare the story file's git history with the commit that added `tools/bmad-sng/module.yaml`), it is a pre-gate story: say so in one line and skip the ATDD trace check.",
+  "ATDD trace check: when reviewing a story, read its `## ATDD` section. Every `runtime` row must map to a test that exists, no longer carries the `ATDD red phase (Story <story_key>)` marker, and passes; non-runtime rows need the evidence they name. Also check in `git log` that the red-phase commit (scaffolds plus `## ATDD`) precedes the implementation commits. Report as findings: a missing `## ATDD` section without a waiver, a missing or squashed red-phase commit, a remaining marker or `ATDD SCAFFOLD` header in an activated file, a re-skipped or deleted ATDD test, and assertions weakened against the scaffold commit.",
+  "Test hygiene: flag fixed sleeps or waits, order-dependent tests, shared mutable fixtures, unseeded dates or random data, network calls not mocked at the project's seams, and assertions that only check non-null values or snapshots."
 ]

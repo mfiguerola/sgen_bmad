@@ -5,5 +5,10 @@ persistent_facts = [
   "file:{project-root}/docs/BACK_security.md",
   "file:{project-root}/docs/MOBILE_security.md",
   "file:{project-root}/docs/OWASP_general.md",
-  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being implemented: read docs/FAQ_chatbot_bestpractices.md now and apply it."
+  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being implemented: read docs/FAQ_chatbot_bestpractices.md now and apply it.",
+  "ATDD gate (sng-atdd): it applies only when the story is `ready-for-dev` when you load it, that is, when development starts. A story already `in-progress` or `review` started before the gate or follows TEA: continue it as it is, without the gate. For a `ready-for-dev` story, before implementing any task, check for one of: a `## ATDD` section (an AC-to-test table or an `ATDD: waived` line), or a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` (TEA path: follow its activation instructions instead of the rules below). If there is neither, HALT and tell the user to run `sng-atdd` first; do not write the acceptance tests yourself.",
+  "ATDD activation: tests carrying the marker `ATDD red phase (Story <story_key>)` are the story's red phase. In the task that implements their AC, remove the skip, run the test and see it fail, then make it pass. Never delete, weaken, or re-skip an ATDD test; if an AC change makes one obsolete, record why in Completion Notes. The `## ATDD` section is read-only for you: record activations in Completion Notes.",
+  "When the last skip of an ATDD test file is removed, replace its `ATDD SCAFFOLD ...` header comment with a permanent one that says what the file verifies and why, with no reference to the red phase.",
+  "If the story's ACs or Tasks contradict the current code (stale counts, paths or names), do not rewrite them: HALT, show the user the measured difference and ask for the story to be corrected first.",
+  "Before marking the story for review, search the codebase for `ATDD red phase (Story <story_key>)` and for leftover `ATDD SCAFFOLD` headers in activated files. None may remain; every activated test must pass."
 ]
