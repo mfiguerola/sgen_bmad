@@ -13,7 +13,7 @@ The phased analysis is internally organized into 5 phases to overcome the typica
 2. **Triage + Scope Manifest** — with human gate
 3. **Directed analysis** — by zones/aspects (layout, spacing, typography, color, icons, states, etc.)
 4. **Single HTML report** — with cause classification (IMPL_ERROR, DATA_MISMATCH, BROWSER_LIMIT, UNKNOWN, etc.) and score weighted by zone priority
-5. **Optional handoff** — to bmad-create-story
+5. **Optional handoff** — to bmad-build
 
 > **Recommended models**: Claude 4.6/4.7 Opus, which dominate visual reasoning. Performs better with reasoning models and high multimodal capacity. Avoid lite models or models with low reasoning effort.
 > **Note**: This skill is in testing phase: it may report false positives due to model hallucinations.
@@ -51,7 +51,7 @@ The skill workflow follows this process:
 
 ### Phase 4: Handoff (references/03-handoff.md)
 - For findings with HIGH or MEDIUM confidence, generates development story seed files
-- Compatible with bmad-create-story for direct handoff to development
+- Story seed files accepted by bmad-build for direct handoff to implementation
 
 ---
 
@@ -139,7 +139,7 @@ Self-contained file at `sng-visual-qa-output/qa-report-[view-name]-[YYYY-MM-DD]-
 `sng-visual-qa-output/vqa-session.json` — persists configuration and findings between phases
 
 ### Development Handoff (optional)
-Story seed files compatible with `bmad-create-story` for findings with HIGH or MEDIUM confidence
+Story seed files handed to `bmad-build` for findings with HIGH or MEDIUM confidence
 
 ---
 

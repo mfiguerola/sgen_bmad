@@ -2,7 +2,7 @@
 
 Loaded on demand during Step 6. Write the report to `_bmad-output/planning-artifacts/prd-consistency-report.md` (overwrite if it exists) using exactly this structure, and also print it inline so the user can read it without opening a file.
 
-Why this structure: the frontmatter makes the report machine-readable for downstream agents (e.g. `bmad-edit-prd` could pick up the `verdict` and the `criticalFindingIds` to drive its edit pass). The body is human-readable, with each finding self-contained (quotes from both sides + actionable fix).
+Why this structure: the frontmatter makes the report machine-readable for downstream agents (e.g. `bmad-prd` with the update intent could pick up the `verdict` and the `criticalFindingIds` to drive its edit pass). The body is human-readable, with each finding self-contained (quotes from both sides + actionable fix).
 
 ## Template
 
@@ -98,7 +98,7 @@ Only when verdict is **Fail** or **Pass with reservations**. Order by impact: ev
 
 ## Notes for downstream agents
 
-If `verdict` is `Fail`, the recommended next step is `bmad-edit-prd` driven by the `criticalFindingIds` array in the frontmatter. Do not proceed to `bmad-create-epics-and-stories` until the verdict is `Pass` or `Pass with reservations` and the user has acknowledged the remaining Major findings.
+If `verdict` is `Fail`, the recommended next step is `bmad-prd` with the update intent, driven by the `criticalFindingIds` array in the frontmatter. Do not proceed to `bmad-create-epics-and-stories` until the verdict is `Pass` or `Pass with reservations` and the user has acknowledged the remaining Major findings.
 ```
 
 ## Tone and style for the body

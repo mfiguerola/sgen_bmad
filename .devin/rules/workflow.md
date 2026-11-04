@@ -43,12 +43,12 @@ Important:
 
 | Phase                          | Intent                                           | Common BMAD skills in that phase                                                                                                  |
 | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation                | Establish project foundations                    | `bmad-document-project`                                                                                                         |
-| F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` |
+| F0 — Foundation                | Establish project foundations                    | `bmad-project-context`                                                                                                          |
+| F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-deep-recon`                                                       |
 | F2 — Planning                  | Define what will be built                        | `bmad-prd`, optional `bmad-ux`                                                                                                  |
 | F2 -> F3 — Technical handoff   | Distill planning artifacts into the technical contract | `bmad-spec`                                                                                                                     |
-| F3 — Solutioning               | Define how the work will be built and decomposed | `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-generate-project-context`, `bmad-check-implementation-readiness` |
-| F4 — Implementation            | Execute reviewed work from concrete stories      | `bmad-sprint-planning`, `bmad-create-story`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests`, `bmad-sprint-status` |
+| F3 — Solutioning               | Define how the work will be built and decomposed | `bmad-architecture`, `bmad-create-epics-and-stories`, `bmad-project-context`                                                      |
+| F4 — Implementation            | Execute reviewed work from concrete stories      | `bmad-sprint-planning` (includes the readiness gate and status view), `bmad-build`, `bmad-build-auto`, `bmad-code-review`, `bmad-qa-generate-e2e-tests` |
 
 ### Cross-phase and supporting skills
 
@@ -56,13 +56,13 @@ These skills may appear in several phases or support the workflow without defini
 
 | Skill category              | Examples                                                                                                                                      | Typical role                                                |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-tech-writer`, `bmad-agent-ux-designer`         | Adopt a working persona for a task or phase                 |
-| Review and challenge        | `bmad-code-review`, `bmad-review-adversarial-general`, `bmad-review-edge-case-hunter`, `validate-prd-consistency`                             | Validate quality, consistency, and risks                    |
-| Technical handoff and transformation | `bmad-spec`, `bmad-shard-doc`, `bmad-editorial-review-prose`, `bmad-editorial-review-structure`                                    | Distill, split, compress, or improve artifacts              |
-| Flow support                | `bmad-help`, `bmad-index-docs`                                                                                                                 | Help the agent orient itself in the project or workflow     |
-| Quick flow                  | `bmad-quick-dev`                                                                                                                               | Handle small, well-scoped work outside the full phased path |
+| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-ux-designer`                                  | Adopt a working persona for a task or phase                 |
+| Review and challenge        | `bmad-code-review`, `bmad-review` (lenses: `adversarial`, `edge-case-hunter`, `verification-gap`, `structure`, `prose`), `validate-prd-consistency` | Validate quality, consistency, and risks                    |
+| Technical handoff and transformation | `bmad-spec`, `bmad-review` (structure and prose lenses for artifact improvement)                                               | Distill, compress, or improve artifacts                     |
+| Flow support                | `bmad-help`, `bmad-walkthrough`                                                                                                                | Help the agent orient itself or walk a human through a change |
+| Quick flow                  | `bmad-build`                                                                                                                                   | Handle small, well-scoped work outside the full phased path |
 | Iteration and correction    | `bmad-correct-course`, `bmad-retrospective`                                                                                                   | Re-route, assess impact, or improve after implementation    |
-| Project-specific extensions | `engram`, `sng-visual-qa`                                                                                                                     | Support project conventions or specialized workflows        |
+| Project-specific extensions | `engram`, `sng-visual-qa`, `sng-spec-sync`                                                                                                     | Support project conventions or specialized workflows        |
 
 Use the skill that best matches the phase purpose and expected artifact in the installed BMAD version.
 
@@ -268,7 +268,7 @@ Core artifacts:
 Optional supporting artifacts:
 
 - `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent reviewed handoff artifact
-- `project-context.md`
+- `AGENTS.md` context block produced by `bmad-project-context`
 - readiness report
 - implementation-ready story artifacts if the installed BMAD version creates them here
 
@@ -303,7 +303,7 @@ Typical artifacts:
 Minimum execution prerequisites:
 
 1. There is at least one concrete story artifact with enough context to implement.
-2. If the installed BMAD version uses story states, the story is in a valid implementation-ready state such as `ready-for-dev`.
+2. If the installed BMAD version uses story states, the execution unit is in a valid implementation-ready state (for example a `stories.yaml` entry dispatched to `bmad-build`, or a legacy status such as `ready-for-dev`).
 3. If the installed BMAD version uses sprint planning or status tracking, the implementation state has been initialized.
 
 Execution rule:

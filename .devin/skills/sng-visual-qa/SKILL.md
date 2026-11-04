@@ -92,7 +92,7 @@ This skill performs a structured, two-step visual QA comparison between two visu
 
 **Phase 2 — Analysis** (`02-analysis.md`): targeted analysis of exactly the zones and aspects specified in the confirmed Scope Manifest. Each finding carries a cause (from `CAUSE-TAXONOMY.md`), confidence level, estimated delta, and CSS candidate. Noise is filtered using `NOISE-FILTERS.md`. Findings are routed to the appropriate section of the HTML report.
 
-For actionable findings with ALTA or MEDIA confidence, **Phase 4** generates development story seed files compatible with `bmad-create-story` for direct development handoff.
+For actionable findings with ALTA or MEDIA confidence, **Phase 4** generates development story seed files handed to `bmad-build` for direct implementation.
 
 ---
 

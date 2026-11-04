@@ -32,7 +32,7 @@ For each patch targeting `{doc}`, compute the line delta from the diff: `delta =
 
 If any doc's projection ≥ 600 lines, include a one-line soft note in the approval block — no HALT, no action required, just visibility:
 
-> 📐 `{doc}` is currently {N} lines — these patches may bring it close to 600. Consider `bmad-shard-doc` when convenient.
+> 📐 `{doc}` is currently {N} lines — these patches may bring it close to 600. Consider splitting it into per-section files when convenient.
 
 Present findings by severity with their proposed patches. Offer the approval menu:
 
@@ -86,7 +86,7 @@ For each doc group, load and follow `write-document.md` from `bmad-agent-tech-wr
 - **Integration constraint**: each patch must integrate naturally into the existing section — reads as if it was always there. No ADR-style appended blocks inline in the doc. Section prose only.
 - **Traceability marker**: after writing, the changes will be recorded in `trace.md` referencing this report ID
 
-**Size check** — after writing each doc, run `wc -l "{doc_path}"` via `Bash` to read the actual current size. If it exceeds 600 lines, add a recommendation to the completion summary: "📐 `{doc}` reached {N} lines — consider running `bmad-shard-doc` when convenient." No interruption — continue with remaining docs.
+**Size check** — after writing each doc, run `wc -l "{doc_path}"` via `Bash` to read the actual current size. If it exceeds 600 lines, add a recommendation to the completion summary: "📐 `{doc}` reached {N} lines — consider splitting it into per-section files when convenient." No interruption — continue with remaining docs.
 
 **ADR writing** — for each finding with `adr-proposed: yes` that was approved:
 - Locate `{adr_location}` from `docs-map.md`. If not yet created, create `{planning_artifacts}/adrs/` with `mkdir -p`.

@@ -47,7 +47,7 @@ Store as `IMPL_ARTIFACTS`.
 
 3. **On user response [D]:** End the skill. No further output.
 
-> **Note on bmad-create-story availability:** If `bmad-create-story` is not available in this environment, present the seed file path to the developer directly and suggest creating the story manually using the seed's template structure.
+> **Note on handoff target:** Seed files are handed to `bmad-build`, which accepts a bare story file as input. If `bmad-build` is not available in this environment, present the seed file path to the developer directly and suggest implementing the fix manually using the seed's structure.
 
 4. **On user response [A], [B], or [C]:**
 
@@ -68,13 +68,13 @@ Store as `IMPL_ARTIFACTS`.
 
 ## Note on epic assignment
 
-FVB seed files are not part of any existing epic in `epics.md`. When `bmad-create-story` processes a seed, it will not find a matching epic/story number automatically. The user must assign an epic and story number in the new window. The seed's `Suggested story key` field provides a starting point, but the final assignment is manual.
+FVB seed files are not part of any existing epic in `epics.md` or `stories.yaml`. `bmad-build` treats each seed as a standalone implementation input, so no epic/story numbering is required. If the team wants the fix tracked in the sprint, the user can register it in `sprint-status.yaml` manually.
 
 ---
 
 ## Seed file format
 
-Write the file using the `bmad-create-story` template structure. All fields are pre-filled from the finding data. The file is intentionally incomplete — `bmad-create-story` will enrich it with architecture and tech-stack context in the new window.
+Write the file using the story seed structure below. All fields are pre-filled from the finding data. The file is intentionally lightweight — `bmad-build` investigates the change and adds the context it needs in the new window.
 
 ```markdown
 # Story: fix-[element]-[zone-name]
@@ -100,7 +100,7 @@ so that the browser implementation matches the Figma design spec.
 - Figma muestra: [figma_description from finding]
 - Browser muestra actualmente: [browser_description from finding]
 - Severidad: [CRÍTICO / NOTABLE / MENOR]
-- Suggested story key: vqa-[SLUG] (asigna epic_num y story_num según el sprint activo)
+- Suggested story key: vqa-[SLUG]
 
 ### References
 
@@ -119,17 +119,16 @@ Note: seed file paths should use `{project-root}` prefix if the IMPL_ARTIFACTS p
 
 Show one copiable block per seed file, in `{communication_language}`.
 
-The prompt must include the seed file path as part of the invocation message — not as a response to a question — so that `bmad-create-story` receives it as direct user input and skips sprint-status auto-discovery.
+The prompt must include the seed file path as part of the invocation message — not as a response to a question — so that `bmad-build` receives it as direct user input.
 
 ```
 --- HANDOFF [VQA-ID o ZONE-SLUG] ---
 Abre una ventana nueva y pega lo siguiente como primer mensaje:
 
-Ejecuta bmad-create-story con este story docs path:
+Ejecuta bmad-build con este story file:
 [IMPL_ARTIFACTS]/vqa-[VIEW_NAME]-[DATE]-[SLUG]-seed.md
 
 Corrección visual: [one-line description]. Severidad: [level].
-Asigna el número de épica/historia que corresponda al sprint activo.
 ---
 ```
 

@@ -3,5 +3,7 @@ persistent_facts = [
   "file:{project-root}/docs/accessibility_WCAG2.2.md",
   "file:{project-root}/docs/FRONT_security.md",
   "file:{project-root}/docs/BACK_security.md",
-  "file:{project-root}/docs/OWASP_general.md"
+  "file:{project-root}/docs/MOBILE_security.md",
+  "file:{project-root}/docs/OWASP_general.md",
+  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being implemented: read docs/FAQ_chatbot_bestpractices.md now and apply it."
 ]

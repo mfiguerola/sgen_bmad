@@ -186,7 +186,7 @@ For each patch targeting `{doc}`, compute `delta = (added lines) − (removed li
 
 If any doc's projection ≥ 600 lines, include a one-line soft note in the approval block — no HALT, no action required, just visibility:
 
-> 📐 `{doc}` is currently {N} lines — these patches may bring it close to 600. Consider `bmad-shard-doc` when convenient.
+> 📐 `{doc}` is currently {N} lines — these patches may bring it close to 600. Consider splitting it into per-section files when convenient.
 
 ```
 📊 Epic {epic_num} spec sync — analysis complete
@@ -234,7 +234,7 @@ For each write pass, follow `write-document.md` with inputs:
 - **Output language**: `{document_output_language}`
 - **Integration constraint**: each change reads as natural section prose — no appended blocks, no inline ADR citations unless they genuinely aid a reader's understanding
 
-**Size check** — after writing each doc, run `wc -l "{doc_path}"` via `Bash`. If the result exceeds 600 lines, add a recommendation to the completion summary: "📐 `{doc}` reached {N} lines — consider running `bmad-shard-doc` when convenient." No interruption — continue with remaining docs.
+**Size check** — after writing each doc, run `wc -l "{doc_path}"` via `Bash`. If the result exceeds 600 lines, add a recommendation to the completion summary: "📐 `{doc}` reached {N} lines — consider splitting it into per-section files when convenient." No interruption — continue with remaining docs.
 
 **ADR writing**: for each approved finding with `adr-proposed: yes`:
 - Locate `{adr_location}` from `docs-map.md`. If not yet created, run `mkdir -p "{planning_artifacts}/adrs"`.

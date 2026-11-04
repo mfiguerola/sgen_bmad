@@ -1,5 +1,7 @@
 # BMAD Method — Análisis Completo
 
+> **⚠️ Documento histórico:** este análisis describe BMAD ≤6.10 (skills como `bmad-create-story`, `bmad-dev-story`, `bmad-quick-dev` y el catálogo de la época). El repo instaló **6.12.4** el 2026-11-04 — desde 6.11.0 el catálogo se consolidó (`bmad-build`, `bmad-review`, `bmad-deep-recon`, `bmad-project-context`, `bmad-walkthrough`) y varias skills fueron eliminadas. Ver `.devin/rules/workflow.md` para el mapeo fase→skill vigente.
+>
 > **Versión analizada:** 6.8.0  
 > **Fuentes:** [docs.bmad-method.org](https://docs.bmad-method.org/), repositorio local `sgen_bmad`  
 > **Fecha de análisis:** 2026-06-03  

@@ -11,7 +11,7 @@ Cross-document validator for the SGEN/BMad customization. The 12 documents under
 
 This skill **does**: detect contradictions, ungrounded claims, scope conflicts, terminology drift, and coverage gaps between the PRD and the 12 context documents.
 
-This skill **does not**: review PRD structure or AI-readiness in isolation (use `/review-prd` for that), nor run BMad's internal PRD checks like density, SMART, or completeness (use `bmad-validate-prd` for that). When the PRD has just been generated or edited, the natural sequence is `bmad-validate-prd` → this skill → `bmad-edit-prd` to fix findings.
+This skill **does not**: review PRD structure or AI-readiness in isolation (use `/review-prd` for that), nor run BMad's internal PRD checks like density, SMART, or completeness (use `bmad-prd` with the validate intent for that). When the PRD has just been generated or edited, the natural sequence is `bmad-prd` validate → this skill → `bmad-prd` update to fix findings.
 
 ## Operating principle
 

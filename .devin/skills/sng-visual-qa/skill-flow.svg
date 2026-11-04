@@ -185,7 +185,7 @@
   <text x="290" y="880" text-anchor="middle" fill="#94a3b8" font-size="9" letter-spacing="3">PHASE 4</text>
   <text x="290" y="898" text-anchor="middle" fill="#6b7280" font-size="13" font-weight="bold">HANDOFF</text>
   <text x="290" y="914" text-anchor="middle" fill="#64748b" font-size="9">si hay hallazgos ALTA / MEDIA</text>
-  <text x="290" y="929" text-anchor="middle" fill="#64748b" font-size="9">seed files → bmad-create-story</text>
+  <text x="290" y="929" text-anchor="middle" fill="#64748b" font-size="9">seed files → bmad-build</text>
 
   <!-- ═══════════════════════════════════ -->
   <!-- TITLE -->
