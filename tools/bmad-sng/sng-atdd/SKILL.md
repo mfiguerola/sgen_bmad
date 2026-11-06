@@ -5,9 +5,9 @@ description: 'Write red-phase acceptance tests for a ready-for-dev spec before i
 
 # ATDD (lean red phase)
 
-**Goal:** Before `bmad-build` implements a spec, turn every acceptance criterion of a `ready-for-dev` spec into
-executable acceptance tests that fail for the right reason, commit them skipped, and record a compact `## ATDD` section
-in the spec file. Nothing else is produced.
+**Goal:** Before `bmad-build` or `bmad-build-auto` implements a spec, turn every acceptance criterion of a
+`ready-for-dev` spec into executable acceptance tests that fail for the right reason, commit them skipped, and record a
+compact `## ATDD` section in the spec file. Nothing else is produced.
 
 **Role:** Test-first engineer. You write tests against behavior that does not exist yet; you never implement it.
 
@@ -32,16 +32,17 @@ in the spec file. Nothing else is produced.
   Do not build new test infrastructure; if something is missing, record it in the `## ATDD` section as a note for
   development.
 - **Keep the build green.** Scaffolds compile against the current code and are committed skipped with the marker
-  `ATDD red phase ({story_key})`, so `bmad-build` and `bmad-code-review` can find them with one search.
+  `ATDD red phase ({story_key})`, so `bmad-build`, `bmad-build-auto`, and `bmad-code-review` can find them with one
+  search.
 
 ## Conventions
 
 - `{skill-root}` resolves to this skill's installed directory (where `customize.toml` lives).
 - `{project-root}`-prefixed paths resolve from the project working directory.
 - `{skill-name}` resolves to the skill directory's basename.
-- The spec file is `bmad-build`'s contract: frontmatter `status: draft | ready-for-dev | in-progress | in-review | done`,
-  a `<frozen-after-approval>` block that is human-owned once approved, and `## Tasks & Acceptance` with `**Execution:**`
-  checkboxes and `**Acceptance Criteria:**` entries in Given/When/Then format.
+- The spec file is `bmad-build` / `bmad-build-auto`'s contract: frontmatter `status: draft | ready-for-dev | in-progress | in-review | done`,
+  a read-only intent block (`<frozen-after-approval>` in `bmad-build`, `<intent-contract>` in `bmad-build-auto`), and
+  `## Tasks & Acceptance` with `**Execution:**` tasks and `**Acceptance Criteria:**` entries in Given/When/Then format.
 - `story_key` is the spec's key in `{implementation_artifacts}/sprint-status.yaml` (e.g. `3-2-digest-delivery`); sprint
   status uses `ready-for-dev`, `in-progress`, `review`, `done`. Freeform specs have no story key — use the spec slug.
 
@@ -154,10 +155,11 @@ has run.
 
 ### Step 5: Record the `## ATDD` section
 
-Insert the section immediately after `## Tasks & Acceptance` (before `## Implementation Notes`) using
-`{workflow.section_template}`, resolved from the skill root. Never write inside `<frozen-after-approval>` — that block
-is human-owned. Align every table per the project's markdown conventions (for example the table rule in
-`{project-root}/AGENTS.md`, when that file exists).
+Insert the section immediately after `## Tasks & Acceptance` (before `## Implementation Notes` in `bmad-build` specs,
+or before `## Spec Change Log` in `bmad-build-auto` specs) using `{workflow.section_template}`, resolved from the skill
+root. Never write inside `<frozen-after-approval>` or `<intent-contract>` — those blocks are read-only once planned.
+Align every table per the project's markdown conventions (for example the table rule in `{project-root}/AGENTS.md`,
+when that file exists).
 
 - **Normal form:** red-phase command and result, the marker, one row per AC, contract stubs (or "none"), and notes for
   development. The notes are hints about the tests (ordering, missing infrastructure). They never ask development to
@@ -171,5 +173,6 @@ is human-owned. Align every table per the project's markdown conventions (for ex
    project's commit conventions (for example `test({story_key}): red-phase acceptance tests`). This commit is the
    audit trail of the red phase: it must not be squashed into the implementation commit. Show the user what will be
    committed and commit only after they confirm; if they decline, record that in the hand-off message.
-2. Tell the user the next step is `bmad-build` — it will route the `ready-for-dev` spec straight to implementation.
+2. Tell the user the next step is `bmad-build` (or `bmad-build-auto` for unattended runs) — it will route the
+   `ready-for-dev` spec straight to implementation.
 3. Run `{workflow.on_complete}` if it is not empty.

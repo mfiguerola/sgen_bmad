@@ -1,0 +1,25 @@
+[workflow]
+persistent_facts = [
+  "file:{project-root}/docs/accessibility_WCAG2.2.md",
+  "file:{project-root}/docs/FRONT_security.md",
+  "file:{project-root}/docs/BACK_security.md",
+  "file:{project-root}/docs/MOBILE_security.md",
+  "file:{project-root}/docs/OWASP_general.md",
+  "If docs/FAQ_chatbot_bestpractices.md exists and a CHATBOT feature is being implemented: read docs/FAQ_chatbot_bestpractices.md now and apply it.",
+  "ATDD gate (sng-atdd): it applies when a spec with `**Acceptance Criteria:**` entries is about to start implementation — whether step-01 routed a `ready-for-dev` spec to step-03 on load, or step-02 just set it `ready-for-dev`. Specs already `in-progress` or `in-review`/`review` (sprint status) when the gate was adopted continue without it, as do specs following a TEA checklist. Before proceeding to step-03 implementation, check `{spec_file}` for one of: a `## ATDD` section (an AC-to-test table or an `ATDD: waived` line), or a TEA checklist `_bmad-output/test-artifacts/atdd-checklist-<story_key>.md` (TEA path: follow its activation instructions instead of the rules below). If there is neither, HALT with status `ready-for-dev` and blocking condition `ATDD red phase required: run sng-atdd on {spec_file} before resuming bmad-build-auto` (keep status `ready-for-dev`, not `blocked`, so the next `bmad-build-auto` run after `sng-atdd` routes straight to step-03); do not write the acceptance tests yourself.",
+  "ATDD activation: tests carrying a marker starting `ATDD red phase (` are the spec's red phase. In the task that implements their AC, remove the skip, run the test and see it fail, then make it pass. Never delete, weaken, or re-skip an ATDD test; if an AC change makes one obsolete, record why in `## Auto Run Result` (or `## Implementation Notes` if present). The `## ATDD` section is read-only for you: record activations in `## Auto Run Result` (or `## Implementation Notes`).",
+  "When the last skip of an ATDD test file is removed, replace its `ATDD SCAFFOLD ...` header comment with a permanent one that says what the file verifies and why, with no reference to the red phase.",
+  "If the spec's Acceptance Criteria or Execution tasks contradict the current code (stale counts, paths or names), do not rewrite them: HALT with status `blocked` and blocking condition `stale spec contradicts current code`, including the measured difference.",
+  "When writing a spec in step-02, include the applicable project security and accessibility standards from `docs/` (`{project-root}/docs/OWASP_general.md`, and whichever of `BACK_security.md`, `FRONT_security.md`, `MOBILE_security.md`, `accessibility_WCAG2.2.md`, `FAQ_chatbot_bestpractices.md` apply to the touched layers) in the spec frontmatter `context:` list so the context-free implementation subagent loads them in step-03.",
+  "Before setting the spec `in-review`, search the codebase for `ATDD red phase (` and for leftover `ATDD SCAFFOLD` headers in activated files. None may remain; every activated test must pass."
+]
+
+implementation_handoff = """
+Launch a subagent with no prior conversation context, with this prompt:
+
+> Read {spec_file} fully and implement it — the spec is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
+>
+> If `{spec_file}` has a `## ATDD` section with `runtime` test rows: as you implement each AC, remove the `ATDD red phase (` skip marker from its scaffold test, run the test to see it fail, and make it pass. When the last skip in a test file is removed, replace its `ATDD SCAFFOLD ...` header comment with a permanent description of what the file verifies. Never delete, weaken, or re-skip an ATDD test. Treat `## ATDD` as read-only and report all test activations so they can be recorded in the spec. Before finishing, verify no `ATDD red phase (` marker or `ATDD SCAFFOLD` header remains in activated files.
+>
+> When done, report what you changed, how you verified it, and anything left incomplete or risky.
+"""

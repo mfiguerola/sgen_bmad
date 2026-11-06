@@ -6,7 +6,7 @@ module from this folder on every run, these skills survive BMad upgrades.
 
 | Skill             | Purpose                                                                                                                                                               |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sng-atdd`        | Lean red phase between `bmad-build`'s plan step ("approve and stop", spec `ready-for-dev`) and its implement step: skipped acceptance tests in code plus a `## ATDD` section in the spec. Replaces the TEA loop. |
+| `sng-atdd`        | Lean red phase between `bmad-build` / `bmad-build-auto`'s plan step (spec `ready-for-dev`) and its implement step: skipped acceptance tests in code plus a `## ATDD` section in the spec. Replaces the TEA loop. |
 | `sng-investigate` | Fork of `bmad-investigate` (BMAD 6.8.0, MIT), which upstream retired in 6.10.0.                                                                                       |
 
 ## Editing rules
@@ -33,6 +33,6 @@ installed (check `_bmad/_config/manifest.yaml`).
 
 ## Architecture & verification notes
 
-- **Standalone skill vs. `bmad-build` fork:** `sng-atdd` is intentionally kept as an independent skill rather than forking `bmad-build`. In BMAD 6.12, `bmad-build` step-02 ends with an explicit **"Approve and stop"** checkpoint that leaves the spec at `status: ready-for-dev`; `sng-atdd` runs at that boundary, writes the `## ATDD` section (including activation instructions for the context-free implementation subagent), and `bmad-build` resumes straight into step-03 implementation. Gate enforcement and review auditing live in `_bmad/custom/bmad-build.toml` and `_bmad/custom/bmad-code-review.toml`, avoiding fork maintenance and upstream drift ahead of BMAD v7.
+- **Standalone skill vs. `bmad-build` fork:** `sng-atdd` is intentionally kept as an independent skill rather than forking `bmad-build` or `bmad-build-auto`. In BMAD 6.12, `bmad-build` step-02 ends with an explicit **"Approve and stop"** checkpoint (and `bmad-build-auto` supports halting at `status: ready-for-dev` after planning); `sng-atdd` runs at that boundary, writes the `## ATDD` section (including activation instructions for the context-free implementation subagent), and `bmad-build` / `bmad-build-auto` resumes straight into step-03 implementation. Gate enforcement and review auditing live in `_bmad/custom/bmad-build.toml`, `_bmad/custom/bmad-build-auto.toml`, and `_bmad/custom/bmad-code-review.toml`, avoiding fork maintenance and upstream drift ahead of BMAD v7.
 - **Verification scope in this repository:** Because `sgen_bmad` is a workflow/template repository without application code or a test runner, verification here is structural (`make bmad-update`, TOML customization merge via `resolve_customization.py`, and snapshot rendering via `render_skill.py`). End-to-end execution of red-phase test scaffolds happens in downstream projects that contain production code and test suites.
 

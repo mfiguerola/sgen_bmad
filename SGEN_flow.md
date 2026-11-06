@@ -46,7 +46,8 @@ sgen_bmad/
 │   │   ├── config.toml             # Overrides de equipo (committed)
 │   │   ├── config.user.toml        # Overrides personales (gitignored)
 │   │   ├── bmad-agent-*.toml       # Persistent facts para Mary, Winston, Amelia y John
-│   │   ├── bmad-build.toml         # Gate ATDD, handoff a subagente y seguridad en implementación
+│   │   ├── bmad-build.toml         # Gate ATDD, handoff a subagente y seguridad en implementación interactiva
+│   │   ├── bmad-build-auto.toml    # Gate ATDD, handoff a subagente y seguridad en implementación desatendida
 │   │   ├── bmad-code-review.toml   # Auditoría ATDD, higiene de tests y seguridad en code review
 │   │   └── bmad-*.toml             # Overrides de architecture, prd, ux, walkthrough, qa, epics
 │   ├── render/                     # Snapshots inmutables generados en runtime por render_skill.py (gitignored)
@@ -176,9 +177,9 @@ Construye el proyecto historia a historia bajo el contrato de especificación de
 | Paso / Workflow | Skill | Módulo | Output | Obligatorio |
 |-----------------|-------|--------|--------|-------------|
 | 0. Sprint Planning / Status | `bmad-sprint-planning` | BMM | `sprint-status.yaml` / resumen de estado | ✅ Sí |
-| 1. Planificar Spec de Historia | `bmad-build` (Steps 1–2 → *"Approve and stop"*) | BMM | Spec de historia (`status: ready-for-dev`, `## Tasks & Acceptance`, `<frozen-after-approval>`) | ✅ Sí |
+| 1. Planificar Spec de Historia | `bmad-build` / `bmad-build-auto` (Steps 1–2 → `ready-for-dev`) | BMM | Spec de historia (`status: ready-for-dev`, `## Tasks & Acceptance`, `<frozen-after-approval>` / `<intent-contract>`) | ✅ Sí |
 | 2. Red-Phase ATDD | `sng-atdd` | SNG | Tests de aceptación en skip (`ATDD red phase (...)`) verificados en rojo + sección `## ATDD` en la spec | ✅ Sí |
-| 3. Implementar y Revisar | `bmad-build` (Steps 3–5) | BMM | Código de producción, activación de tests ATDD, revisión interna en 3 capas y commit | ✅ Sí |
+| 3. Implementar y Revisar | `bmad-build` / `bmad-build-auto` (Steps 3–5) | BMM | Código de producción, activación de tests ATDD, revisión interna y commit | ✅ Sí |
 | 4. Code Review + Trace ATDD | `bmad-code-review` | BMM | Revisión en 4 capas (incluyendo auditoría de trazabilidad ATDD e higiene de tests) | ✅ Sí |
 | Walkthrough | `bmad-walkthrough` | BMM | Guía interactiva para revisión humana del cambio | No |
 | QA Automation Test | `bmad-qa-generate-e2e-tests` | BMM | Suite de tests API / E2E adicionales | No |
@@ -508,8 +509,8 @@ La configuración sigue una jerarquía de tres capas gestionada por `_bmad/scrip
 |---------|-----------|
 | `bmad-agent-analyst.toml`, `bmad-agent-architect.toml`, `bmad-agent-dev.toml`, `bmad-agent-pm.toml` | Cargan las guías de seguridad (`OWASP_general.md`, `BACK_security.md`, `FRONT_security.md`, `MOBILE_security.md`, `FAQ_chatbot_bestpractices.md`) según el rol |
 | `bmad-prd.toml`, `bmad-ux.toml`, `bmad-architecture.toml`, `bmad-create-epics-and-stories.toml`, `bmad-walkthrough.toml`, `bmad-qa-generate-e2e-tests.toml` | Inyectan estándares de accesibilidad (`docs/accessibility_WCAG2.2.md`) y seguridad en los workflows de planificación, diseño, arquitectura y pruebas |
-| `bmad-build.toml` | Fuerza el **ATDD Gate** antes de implementar, propaga los documentos de seguridad al `context:` de la spec en `step-02` e inyecta las reglas de activación ATDD en `implementation_handoff` para el subagente de `step-03` |
-| `bmad-code-review.toml` | Extiende la capa `acceptance-auditor` con el **ATDD trace check** (incluyendo inspección de `baseline_commit~1..HEAD`) y **Test hygiene**, y alinea el paso de cierre con el frontmatter `status:` de 6.12 |
+| `bmad-build.toml`, `bmad-build-auto.toml` | Fuerzan el **ATDD Gate** antes de implementar (en `bmad-build-auto` hace HALT con `status: ready-for-dev` tras planificar si aún no existe `## ATDD`), propagan los documentos de seguridad al `context:` de la spec en `step-02` e inyectan las reglas de activación ATDD en `implementation_handoff` para el subagente de `step-03` |
+| `bmad-code-review.toml` | Extiende la capa `acceptance-auditor` con el **ATDD trace check** (incluyendo inspección de `<baseline>~1..HEAD` para `baseline_commit` o `baseline_revision`) y **Test hygiene**, y alinea el paso de cierre con el frontmatter `status:` de 6.12 |
 
 ### 13.2 Mantenimiento y Actualización (`make bmad-update`)
 
