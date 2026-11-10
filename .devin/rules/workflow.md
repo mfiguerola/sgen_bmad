@@ -43,12 +43,12 @@ Important:
 
 | Phase                          | Intent                                           | Common BMAD skills in that phase                                                                                                  |
 | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation                | Establish project foundations                    | `bmad-document-project`                                                                                                         |
-| F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` |
+| F0 — Foundation                | Establish project foundations                    | `bmad-project-context`                                                                                                          |
+| F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-deep-recon`                                                       |
 | F2 — Planning                  | Define what will be built                        | `bmad-prd`, optional `bmad-ux`                                                                                                  |
 | F2 -> F3 — Technical handoff   | Distill planning artifacts into the technical contract | `bmad-spec`                                                                                                                     |
-| F3 — Solutioning               | Define how the work will be built and decomposed | `bmad-create-architecture`, `bmad-create-epics-and-stories`, `bmad-generate-project-context`, `bmad-check-implementation-readiness` |
-| F4 — Implementation            | Execute reviewed work from concrete stories      | `bmad-sprint-planning`, `bmad-create-story`, `bmad-dev-story`, `bmad-code-review`, `bmad-qa-generate-e2e-tests`, `bmad-sprint-status` |
+| F3 — Solutioning               | Define how the work will be built and decomposed | `bmad-architecture`, `bmad-create-epics-and-stories`, `bmad-project-context`                                                      |
+| F4 — Implementation            | Execute reviewed work from concrete stories      | `bmad-sprint-planning` (includes the readiness gate and status view), `sng-atdd`, `bmad-build`, `bmad-build-auto`, `bmad-code-review`, `bmad-qa-generate-e2e-tests` |
 
 ### Cross-phase and supporting skills
 
@@ -56,13 +56,13 @@ These skills may appear in several phases or support the workflow without defini
 
 | Skill category              | Examples                                                                                                                                      | Typical role                                                |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-tech-writer`, `bmad-agent-ux-designer`         | Adopt a working persona for a task or phase                 |
-| Review and challenge        | `bmad-code-review`, `bmad-review-adversarial-general`, `bmad-review-edge-case-hunter`, `validate-prd-consistency`                             | Validate quality, consistency, and risks                    |
-| Technical handoff and transformation | `bmad-spec`, `bmad-shard-doc`, `bmad-editorial-review-prose`, `bmad-editorial-review-structure`                                    | Distill, split, compress, or improve artifacts              |
-| Flow support                | `bmad-help`, `bmad-index-docs`                                                                                                                 | Help the agent orient itself in the project or workflow     |
-| Quick flow                  | `bmad-quick-dev`                                                                                                                               | Handle small, well-scoped work outside the full phased path |
+| Agent/persona activation    | `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-architect`, `bmad-agent-dev`, `bmad-agent-ux-designer`                                  | Adopt a working persona for a task or phase                 |
+| Review and challenge        | `bmad-code-review`, `bmad-review` (lenses: `adversarial`, `edge-case-hunter`, `verification-gap`, `structure`, `prose`), `validate-prd-consistency` | Validate quality, consistency, and risks                    |
+| Technical handoff and transformation | `bmad-spec`, `bmad-review` (structure and prose lenses for artifact improvement)                                               | Distill, compress, or improve artifacts                     |
+| Flow support                | `bmad-help`, `bmad-walkthrough`                                                                                                                | Help the agent orient itself or walk a human through a change |
+| Quick flow                  | `bmad-build`                                                                                                                                   | Handle small, well-scoped work outside the full phased path |
 | Iteration and correction    | `bmad-correct-course`, `bmad-retrospective`                                                                                                   | Re-route, assess impact, or improve after implementation    |
-| Project-specific extensions | `engram`, `sng-visual-qa`                                                                                                                     | Support project conventions or specialized workflows        |
+| Project-specific extensions | `engram`, `sng-visual-qa`, `sng-spec-sync`                                                                                                     | Support project conventions or specialized workflows        |
 
 Use the skill that best matches the phase purpose and expected artifact in the installed BMAD version.
 
@@ -268,7 +268,7 @@ Core artifacts:
 Optional supporting artifacts:
 
 - `_bmad-output/implementation-artifacts/SPEC.md` or the equivalent reviewed handoff artifact
-- `project-context.md`
+- `AGENTS.md` context block produced by `bmad-project-context`
 - readiness report
 - implementation-ready story artifacts if the installed BMAD version creates them here
 
@@ -303,7 +303,7 @@ Typical artifacts:
 Minimum execution prerequisites:
 
 1. There is at least one concrete story artifact with enough context to implement.
-2. If the installed BMAD version uses story states, the story is in a valid implementation-ready state such as `ready-for-dev`.
+2. If the installed BMAD version uses story states, the execution unit is in a valid implementation-ready state (for example a `stories.yaml` entry dispatched to `bmad-build`, or a legacy status such as `ready-for-dev`).
 3. If the installed BMAD version uses sprint planning or status tracking, the implementation state has been initialized.
 
 Execution rule:
@@ -318,6 +318,45 @@ Engram usage:
 - Save completed stories.
 - Save bugs with root cause and fix.
 - Save patterns, conventions, and gotchas discovered during implementation.
+
+### ATDD Gate — mandatory for implementation stories
+
+The per-story test lifecycle is lean: tests live in code and evidence lives in the spec — the artifact `bmad-build`
+(or `bmad-build-auto`) produces in its plan step (`status:` frontmatter, `## Tasks & Acceptance`, and a read-only
+`<frozen-after-approval>` or `<intent-contract>` block).
+
+#### Required sequence
+
+| Step           | Purpose                                                                                                     | Skill                                                      | Exit condition                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Plan spec   | Investigate and write the spec, then pause after planning ("approve and stop" in `bmad-build`, or halt at `ready-for-dev` in `bmad-build-auto`) | `bmad-build` / `bmad-build-auto` (plan step)               | Spec exists with `status: ready-for-dev`; for epic stories the sprint status key is also `ready-for-dev`                                                           |
+| 2. ATDD        | Turn every acceptance criterion into a red-phase acceptance test before any production code                 | `sng-atdd`                                                 | Each `runtime` criterion has a skipped test verified red for the right reason, committed on its own before any production code, or the spec records `ATDD: waived` |
+| 3. Implement   | Build the spec and activate its ATDD tests                                                                  | `bmad-build` / `bmad-build-auto` (implement step)          | No `ATDD red phase (` marker remains and all tests pass                                                                                                           |
+| 4. Review      | Code review plus ATDD trace check and test hygiene                                                          | `bmad-code-review`                                         | Findings are fixed, deferred with owner/expiry, or explicitly waived                                                                                               |
+| 5. Close       | Decide spec status and merge readiness                                                                      | Spec + sprint status                                       | Spec is `done` only when review findings are resolved or formally waived                                                                                           |
+
+#### Rules
+
+1. **No separate test documents.** Per-spec test evidence lives in the spec: the `## ATDD` section (written by `sng-atdd`) and `## Implementation Notes` / `## Auto Run Result` (written by `bmad-build` / `bmad-build-auto`). Do not create test reports or archives under `_bmad-output/`.
+2. **ATDD only before implementation.** A red phase cannot be produced once the code exists. If a spec reaches implementation without ATDD, either run `sng-atdd` (nothing implemented yet) or record `ATDD: waived — <owner> — <reason>` in its `## ATDD` section.
+3. **Stale specs are fixed before ATDD, not during development.** If the spec's counts, paths or names no longer match the code, `sng-atdd` stops and asks for the spec to be corrected; `bmad-build` / `bmad-build-auto` never rewrites Acceptance Criteria or Execution tasks.
+4. **Skipped scaffolds keep the build green.** ATDD tests are committed skipped with the marker `ATDD red phase (<story_key or spec slug>)`; `bmad-build` / `bmad-build-auto` removes every marker as it implements the matching criterion.
+5. **Use the correct evidence type:** classify each criterion as `runtime`, `static`, `CI`, `environment`, or `deferred-to: <story>`. Do not create low-value tests solely to prove static wiring or configuration that is better verified by source or configuration checks.
+6. **Respect ownership boundaries:** if an acceptance criterion belongs to a later story (for example, CI behavior owned by a pipeline story), mark it as `deferred-to: <story>` instead of silently treating it as complete.
+7. **External prerequisites are evidence:** for external dependencies (databases, environments, secrets, services), record the target environment and setup in the spec's notes before interpreting test results.
+8. **Where the gate is enforced:** the ATDD gate in `bmad-build` and `bmad-build-auto` and the ATDD trace check and test hygiene in `bmad-code-review` come from `_bmad/custom/bmad-build.toml`, `_bmad/custom/bmad-build-auto.toml`, and `_bmad/custom/bmad-code-review.toml`. `sng-atdd` ships in the project BMad module `tools/bmad-sng/` (see its README); edit it there, never in `.agents/skills/`.
+
+#### Transition for in-flight specs
+
+The gate applies when a spec with acceptance criteria starts implementation from `ready-for-dev`. Specs already `in-progress` or `in-review`/`review` (sprint status) when the gate was adopted continue as they are, without ATDD, and `bmad-code-review` reports them as pre-gate specs instead of flagging a missing `## ATDD`.
+
+#### Minimum Story F4 close checklist
+
+- [ ] Spec artifact is implementation-ready and aligned with the current code.
+- [ ] `## ATDD` section exists with acceptance-criterion-to-test rows, or `ATDD: waived` with owner and reason.
+- [ ] No `ATDD red phase (` marker remains and the activated tests pass.
+- [ ] Code review findings, including the ATDD trace check, are fixed or tracked with owner and expiry.
+- [ ] Spec status and sprint status match.
 
 ## Phase Entry Checklist
 

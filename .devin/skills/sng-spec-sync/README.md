@@ -195,7 +195,7 @@ All Mira's outputs live under `{planning_artifacts}/spec-sync/`:
     ADR-007-redis-sessions.md
 ```
 
-**Foundational docs** are updated in place — patches are integrated as natural section prose, not appended blocks. Docs exceeding 600 lines after patching trigger a `bmad-shard-doc` recommendation.
+**Foundational docs** are updated in place — patches are integrated as natural section prose, not appended blocks. Docs exceeding 600 lines after patching trigger a recommendation to split the document into per-section files.
 
 ---
 

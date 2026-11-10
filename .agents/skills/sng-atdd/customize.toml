@@ -1,0 +1,30 @@
+# DO NOT EDIT the installed copy -- it is overwritten on every BMAD install.
+# Source of truth: tools/bmad-sng/sng-atdd/customize.toml.
+#
+# Workflow customization surface for sng-atdd. Mirrors the BMad
+# customization shape under the [workflow] namespace, so team overrides
+# go in _bmad/custom/sng-atdd.toml and personal ones in
+# _bmad/custom/sng-atdd.user.toml.
+
+[workflow]
+
+# --- Configurable below. Overrides merge per BMad structural rules: ---
+#   scalars: override wins • arrays (persistent_facts, activation_steps_*): append
+
+# Steps to run before the standard activation (config load, greet).
+activation_steps_prepend = []
+
+# Steps to run after greet but before the procedure begins.
+activation_steps_append = []
+
+# Static context loaded on activation. Each entry is a literal sentence
+# or a `file:` reference (globs supported) under {project-root}.
+persistent_facts = []
+
+# Scalar: template for the spec's `## ATDD` section, resolved from the
+# skill root.
+section_template = "references/atdd-section.md"
+
+# Scalar: executed after the hand-off. Leave empty for no custom
+# post-completion behavior.
+on_complete = ""
