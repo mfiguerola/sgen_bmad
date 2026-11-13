@@ -62,6 +62,13 @@ EOF
 chmod +x "$GITHOOKS_DIR"/*
 git config core.hooksPath .githooks
 
+# Merge driver semantico para .engram/manifest.json (ver .gitattributes).
+# Git exige registrar los merge drivers en el git config local: el atributo
+# merge=engram-manifest solo selecciona el driver, no lo define.
+# Ruta relativa al raiz del repo (git ejecuta el driver con cwd = working tree).
+git config merge.engram-manifest.name 'Union 3-way del registro de chunks de Engram'
+git config merge.engram-manifest.driver '.githooks/merge-engram-manifest %O %A %B %L %P'
+
 PROJECT_MD="$ROOT_DIR/.devin/rules/project.md"
 if [ -f "$PROJECT_MD" ]; then
     awk -v project_key="$PROJECT_KEY" -v project_mode="$PROJECT_MODE" '

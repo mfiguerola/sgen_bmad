@@ -7,7 +7,7 @@ Repositorio base para trabajar con sGen sobre BMAD, con memoria persistente en E
 1. Orquestacion conceptual del flujo sGen/BMAD por fases.
 2. Reglas operativas en `.devin/rules/`.
 3. Persistencia de decisiones y continuidad con Engram.
-4. Hooks Git para importar y exportar memoria de Engram en commits, merges y rebases.
+4. Hooks Git para importar y exportar memoria de Engram en commits, merges y rebases, y merge driver para el manifest de chunks.
 
 ## Configuracion minima
 
@@ -42,7 +42,9 @@ chmod +x ./install.sh
 2. Genera `.engram/config.json` con `project_name`.
 3. Genera `.githooks/_engram.env` con la clave del proyecto.
 4. Configura `git config core.hooksPath .githooks`.
-5. Sincroniza las lineas derivadas en `.devin/rules/project.md`.
+5. Registra el merge driver `merge.engram-manifest` en el git config local.
+6. Sincroniza las lineas derivadas en `.devin/rules/project.md`.
+7. Propaga el `project key` a `.devin/rules/engram.md`.
 
 ## Engram
 
@@ -70,6 +72,7 @@ Archivos relacionados:
 3. `.engram/manifest.json` - manifiesto de sincronizacion que SI debe versionarse
 4. `.devin/rules/engram.md` - protocolo operativo de memoria
 5. `.githooks/commit-msg`, `.githooks/post-commit`, `.githooks/post-merge` y `.githooks/post-rewrite` - validacion de commits y sincronizacion automatica con Engram
+6. `.githooks/merge-engram-manifest` y `.gitattributes` - merge driver para `.engram/manifest.json`
 
 Convencion de versionado:
 
@@ -102,6 +105,29 @@ git config --get core.hooksPath
 La salida esperada es `.githooks`.
 
 Si cambias `project-config.toml`, vuelve a ejecutar `./install.sh`.
+
+## Merge driver de Engram
+
+`.engram/manifest.json` es un registro append-only de chunks. Cada desarrollador anade entradas al final del array, por lo que el merge textual conflictua cuando ambas ramas tocan la misma zona.
+
+Para evitarlo, el repo define un **merge driver custom** de Git. No es un hook: ningun hook puede resolver conflictos, porque `post-merge` corre despues y solo si el merge ya termino sin conflicto. El merge driver es la unica primitiva de Git que produce contenido unido durante el merge.
+
+1. `.gitattributes` (versionado) selecciona el driver para `.engram/manifest.json` con el atributo `merge=engram-manifest`.
+2. `install.sh` registra el driver en el git config **local** (`merge.engram-manifest.driver`); ese config no viaja con el repo.
+3. El driver hace la union 3-way por chunk id: los ids son unicos y el contenido de cada chunk vive en su propio fichero `.engram/chunks/<id>.jsonl.gz`, que nunca conflictua.
+4. Ante ids duplicados gana `ours`; el orden resultante preserva el de `base` y anade las entradas nuevas de `theirs` y `ours` al final.
+5. Si el driver no esta registrado o falla, Git cae al merge textual estandar: conflicto manual, sin perdida de datos.
+
+Requisito por clone: tras clonar, ejecuta `./install.sh` una vez. Sin ese paso, los conflictos textuales del manifest vuelven.
+
+Para verificar que el driver esta registrado:
+
+```sh
+git config --get merge.engram-manifest.driver
+git check-attr merge .engram/manifest.json
+```
+
+La salida esperada es el comando del driver y `merge: engram-manifest`.
 
 ## Metodologia sGen / BMAD
 
@@ -142,7 +168,9 @@ La orquestacion en este repo es deliberadamente ligera.
 3. `.devin/rules/workflow.md` - modelo conceptual del flujo
 4. `.devin/rules/project.md` - espejo legible para reglas
 5. `.devin/rules/engram.md` - protocolo de memoria
-6. `_bmad-output/` - artefactos de trabajo por fase
+6. `.gitattributes` - selecciona el merge driver de `.engram/manifest.json`
+7. `.githooks/merge-engram-manifest` - union 3-way del manifest de chunks
+8. `_bmad-output/` - artefactos de trabajo por fase
 
 ## Uso recomendado
 
