@@ -1,0 +1,129 @@
+#!/bin/sh
+# Merge driver semantico para .engram/manifest.json
+#
+# Registro (lo hace install.sh):
+#   git config merge.engram-manifest.driver '.githooks/merge-engram-manifest %O %A %B %L %P'
+#   .gitattributes:  .engram/manifest.json merge=engram-manifest
+#
+# Git invoca:  <driver> %O %A %B %L %P
+#   %O = version comun (ancestro)   %A = version nuestra (se sobreescribe con el resultado)
+#   %B = version de la otra rama    %L = tamano marcador conflicto   %P = path
+#
+# El manifest es un registro append-only de chunks ({id, created_by, created_at,
+# sessions, memories, prompts}). Cada usuario anade entradas al final del array,
+# por lo que el merge textual conflictua siempre. Aqui se hace la union 3-way
+# por chunk id (dedup), que es determinista: los ids son unicos y el contenido
+# del chunk vive en su propio fichero .engram/chunks/<id>.jsonl.gz, que nunca
+# conflictua. Exit 0 = merge limpio; exit != 0 = git deja marcadores de conflicto.
+#
+# Prioridad ante ids duplicados: ours > theirs > base (la vista local es la mas
+# reciente). El orden del array resultante preserva el orden de base y anade
+# las entradas nuevas de theirs y ours al final, minimizando el diff.
+
+set -eu
+
+if [ "$#" -lt 3 ]; then
+    printf 'uso: merge-engram-manifest <base> <ours> <theirs> [marker-size] [path]\n' >&2
+    exit 1
+fi
+
+BASE=$1
+OURS=$2
+THEIRS=$3
+
+pick_interpreter() {
+    if command -v python3 >/dev/null 2>&1; then
+        printf 'python3'
+    elif command -v node >/dev/null 2>&1; then
+        printf 'node'
+    else
+        printf 'none'
+    fi
+}
+
+IMPL=$(pick_interpreter)
+if [ "$IMPL" = "none" ]; then
+    printf 'merge-engram-manifest: no hay python3 ni node; fallback a conflicto manual\n' >&2
+    exit 1
+fi
+
+TMP_OUT="${OURS}.merged.$$"
+trap 'rm -f "$TMP_OUT"' EXIT
+
+case "$IMPL" in
+python3)
+    python3 - "$BASE" "$OURS" "$THEIRS" "$TMP_OUT" <<'PYEOF'
+import json, sys
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+base, ours, theirs = (load(p) for p in sys.argv[1:4])
+# Nunca degradar a un manifest vacio: si la version local no se puede
+# parsear, abortar y dejar que git muestre el conflicto manual.
+if ours is None:
+    sys.exit(1)
+merged, order = {}, []
+for src in (base, theirs, ours):
+    if not src:
+        continue
+    for entry in src.get("chunks") or []:
+        if not isinstance(entry, dict):
+            continue
+        cid = entry.get("id")
+        if cid is None:
+            continue
+        if cid not in merged:
+            merged[cid] = entry
+            order.append(cid)
+        else:
+            merged[cid] = entry
+
+version = 2
+for src in (base, theirs, ours):
+    if isinstance(src, dict) and isinstance(src.get("version"), int):
+        version = src["version"]
+        break
+
+result = {"version": version, "chunks": [merged[cid] for cid in order]}
+with open(sys.argv[4], "w", encoding="utf-8") as f:
+    json.dump(result, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+PYEOF
+    ;;
+node)
+    node -e '
+const fs = require("fs");
+function load(p) { try { const d = JSON.parse(fs.readFileSync(p, "utf8")); return (d && typeof d === "object") ? d : null; } catch { return null; } }
+const [base, ours, theirs, out] = process.argv.slice(1);
+const oursData = load(ours);
+if (!oursData) process.exit(1);
+const merged = new Map();
+for (const src of [load(base), load(theirs), oursData]) {
+  if (!src) continue;
+  for (const entry of (src.chunks || [])) {
+    if (entry && typeof entry === "object" && entry.id != null) merged.set(entry.id, entry);
+  }
+}
+let version = 2;
+for (const src of [load(base), load(theirs), oursData]) {
+  if (src && Number.isInteger(src.version)) { version = src.version; break; }
+}
+const result = { version, chunks: [...merged.values()] };
+fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
+' "$BASE" "$OURS" "$THEIRS" "$TMP_OUT"
+    ;;
+esac
+
+if [ ! -s "$TMP_OUT" ]; then
+    printf 'merge-engram-manifest: resultado vacio; fallback a conflicto manual\n' >&2
+    exit 1
+fi
+
+mv "$TMP_OUT" "$OURS"
+exit 0
