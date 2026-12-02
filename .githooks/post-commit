@@ -1,0 +1,62 @@
+#!/bin/sh
+# Hook post-commit para sincronizar memoria de Engram
+# Se ejecuta después de cada commit exitoso
+
+set -eu
+
+HOOK_DIR=$(dirname "$0")
+ENV_FILE="$HOOK_DIR/_engram.env"
+
+if [ ! -f "$ENV_FILE" ]; then
+    printf 'Aviso: falta %s. Ejecuta ./install.sh para regenerar la configuracion.\n' "$ENV_FILE"
+    exit 0
+fi
+
+. "$ENV_FILE"
+
+# Asegurar que estamos en la raíz del repositorio
+REPO_ROOT=$(git rev-parse --show-toplevel)
+cd "$REPO_ROOT" || exit 0
+
+# Verificar que engram esté disponible
+if ! command -v engram >/dev/null 2>&1; then
+    exit 0
+fi
+
+# Guard anti-recursión: si ya estamos en un commit de sync, salir
+if [ "${ENGRAM_SYNC_POST_COMMIT:-0}" = "1" ]; then
+    exit 0
+fi
+
+# Filtrar commits de sync propios (evita recursión)
+COMMIT_MSG=$(git log -1 --pretty=%B)
+if printf '%s' "$COMMIT_MSG" | grep -qE '^chore: sync engram memories$'; then
+    exit 0
+fi
+
+# Exportar memories locales a .engram/ y commitear si hubo cambios
+engram sync --export --project "$PROJECT_NAME" >/dev/null 2>&1 || exit 0
+
+# Detectar si .engram/ tiene cambios para commitear
+HAS_TRACKED_CHANGES=0
+HAS_UNTRACKED_CHANGES=0
+
+if ! git diff --quiet HEAD -- .engram/ 2>/dev/null; then
+    HAS_TRACKED_CHANGES=1
+fi
+
+if git ls-files --others --exclude-standard .engram/ | grep -q .; then
+    HAS_UNTRACKED_CHANGES=1
+fi
+
+if [ "$HAS_TRACKED_CHANGES" -eq 0 ] && [ "$HAS_UNTRACKED_CHANGES" -eq 0 ]; then
+    exit 0
+fi
+
+git add .engram/
+
+if git diff --cached --quiet -- .engram/ 2>/dev/null; then
+    exit 0
+fi
+
+ENGRAM_SYNC_POST_COMMIT=1 git commit -m "chore: sync engram memories" --no-verify >/dev/null 2>&1 || exit 0

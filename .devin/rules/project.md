@@ -4,7 +4,9 @@ trigger: always_on
 
 ## Project Configuration
 
-This file is the single source of truth for project-local identifiers and paths used by the other files in `.devin/rules/`.
+This file mirrors project-local identifiers for the rules under `.devin/rules/`.
+
+Canonical source: `project-config.toml`.
 
 - **Project key**: `sgen_bmad`
 - **Project mode**: `greenfield`
@@ -18,7 +20,7 @@ This project uses the conceptual BMAD phase model defined in `.devin/rules/workf
 
 - **Required greenfield path**: `0 -> 1 -> 2 -> 3 -> 4`
 
-This file defines project-local configuration only.
+This file mirrors project-local configuration for rule consumption. Update `project-config.toml` first, then run `./install.sh` to propagate synced values.
 
 Workflow governance is defined in `.devin/rules/workflow.md`.
 Engram usage is defined in `.devin/rules/engram.md`.

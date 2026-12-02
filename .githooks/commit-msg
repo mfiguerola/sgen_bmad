@@ -1,0 +1,57 @@
+#!/bin/sh
+# Hook commit-msg para validar Conventional Commits
+# Se ejecuta antes de que un commit se finalice
+
+set -eu
+
+COMMIT_MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$COMMIT_MSG_FILE")
+
+# Permitir commits de merge (auto-generados por git)
+if printf '%s' "$FIRST_LINE" | grep -qE '^Merge '; then
+    exit 0
+fi
+
+# Permitir commits de revert (auto-generados por git)
+if printf '%s' "$FIRST_LINE" | grep -qE '^Revert '; then
+    exit 0
+fi
+
+# Permitir commits de sync de Engram
+if printf '%s' "$FIRST_LINE" | grep -qE '^chore: sync engram memories$'; then
+    exit 0
+fi
+
+# Validar formato Conventional Commits
+# Formato: <type>[scope]: <description>
+ALLOWED_TYPES="feat|fix|docs|style|refactor|test|chore|perf|ci|build"
+PATTERN="^(${ALLOWED_TYPES})(\(.+\))?: .+"
+
+if ! printf '%s' "$FIRST_LINE" | grep -qE "$PATTERN"; then
+    printf '\nError: el mensaje de commit no sigue Conventional Commits.\n\n' >&2
+    printf 'Formato esperado: <type>[scope]: <description>\n' >&2
+    printf 'Tipos permitidos: feat, fix, docs, style, refactor, test, chore, perf, ci, build\n\n' >&2
+    printf 'Ejemplos validos:\n' >&2
+    printf '  feat: add user login\n' >&2
+    printf '  fix(auth): handle expired JWT token\n' >&2
+    printf '  docs: update API documentation\n' >&2
+    printf '  refactor: simplify auth middleware\n\n' >&2
+    printf 'Tu mensaje: %s\n\n' "$FIRST_LINE" >&2
+    exit 1
+fi
+
+# Validar que la primera linea no exceda 72 caracteres
+LINE_LENGTH=$(printf '%s' "$FIRST_LINE" | wc -c | tr -d ' ')
+if [ "$LINE_LENGTH" -gt 72 ]; then
+    printf '\nError: la primera linea del commit excede 72 caracteres (%d).\n' "$LINE_LENGTH" >&2
+    printf 'Mantén el asunto conciso. Usa el body para detalles.\n\n' >&2
+    exit 1
+fi
+
+# Validar que no termine en punto
+if printf '%s' "$FIRST_LINE" | grep -qE '\.$'; then
+    printf '\nError: el asunto del commit no debe terminar en punto.\n\n' >&2
+    exit 1
+fi
+
+exit 0

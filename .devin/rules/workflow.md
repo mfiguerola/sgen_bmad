@@ -26,7 +26,7 @@ It is intentionally simple. It does not try to be an orchestrator runtime.
 | `workflow.md`     | Defines conceptual phases, entry and exit gates, and routing rules |
 | Artifacts on disk | Source of truth for project state                                  |
 | BMAD skills       | Execute the detailed internal workflow for a concrete task         |
-| Engram            | Preserve continuity, decisions, discoveries, and session memory    |
+| Engram            | Preserve decisions, discoveries, and durable conventions           |
 
 ## Phase-To-Skill Resolution
 
@@ -43,7 +43,7 @@ Important:
 
 | Phase                          | Intent                                           | Common BMAD skills in that phase                                                                                                  |
 | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation                | Establish project foundations                    | `bmad-document-project`                                                                                                         |
+| F0 — Foundation                | Establish project foundations                    | `sng-foundation-builder` (greenfield), `bmad-document-project` (brownfield)                                                    |
 | F1 — Analysis                  | Explore and validate the problem space           | `bmad-brainstorming`, `bmad-product-brief`, `bmad-prfaq`, `bmad-market-research`, `bmad-domain-research`, `bmad-technical-research` |
 | F2 — Planning                  | Define what will be built                        | `bmad-prd`, optional `bmad-ux`                                                                                                  |
 | F2 -> F3 — Technical handoff   | Distill planning artifacts into the technical contract | `bmad-spec`                                                                                                                     |
@@ -90,8 +90,14 @@ This workflow does not govern:
 Use this order of authority:
 
 1. Artifacts on disk are the source of truth for requirements, architecture, stories, and implementation state.
-2. Engram is the continuity layer for decisions, discoveries, and session memory.
+2. Engram is the continuity layer for decisions, discoveries, and durable knowledge.
 3. If Engram and an artifact disagree, the artifact wins until explicitly updated.
+
+Project-local identifiers:
+
+1. Read the project key from `project-config.toml`. If it is unavailable, fall back to the mirrored `.devin/rules/project.md`, then call `mem_context(project: "<project key>")`.
+2. `.devin/rules/project.md` may mirror those values for human-readable rule context, but it must not diverge from `project-config.toml`.
+3. `project-config.toml` does not define workflow phase state; phase state still comes from reviewed artifacts on disk.
 
 Canonical locations:
 
@@ -103,7 +109,7 @@ Canonical locations:
 
 At the start of a session:
 
-1. Read the project key from `.devin/rules/project.md` and call `mem_context(project: "<project key from project.md>")`.
+1. Read the project key from `project-config.toml`. If it is unavailable, fall back to the mirrored `.devin/rules/project.md`, then call `mem_context(project: "<project key>")`.
 2. Inspect the nearest relevant artifacts on disk.
 3. Determine whether the project is freshly initialized, in-progress, or reviewed within the current phase.
 4. Infer the active phase from the latest reviewed artifact set.
@@ -152,7 +158,7 @@ Use these as minimum exit-check heuristics so that "reviewed" does not depend on
 
 | Phase                        | Minimum reviewed checklist                                                                                                                    |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| F0 — Foundation              | Foundation docs exist; required sections are materially filled; no critical gaps block planning                                               |
+| F0 — Foundation              | All 12 foundation docs exist; all required sections are complete; no skipped required sections remain; a foundation review has been performed with no critical or major findings |
 | F1 — Analysis                | Discovery outputs exist; they are sufficient to support planning; no major unanswered question blocks the PRD                                 |
 | F2 — Planning                | `prd.md` exists; it is aligned with foundation artifacts; no critical TBDs or contradictions block solutioning                                |
 | F2 -> F3 — Technical handoff | If used, the technical handoff artifact produced by `bmad-spec` reflects the reviewed planning inputs and is accepted as a recommended basis for solutioning |
@@ -174,13 +180,13 @@ Artifacts:
 
 Exit gate:
 
-- Foundation documents exist, are coherent enough to proceed, and have been reviewed.
+- All 12 foundation documents are complete, no skipped required sections remain, and a foundation review confirms there are no critical or major findings.
 
 F0 interpretation rule:
 
 - `F0 - freshly initialized`: the project has been scaffolded, but foundation artifacts are still mostly scaffold/template content.
 - `F0 - foundation in progress`: foundation artifacts contain material project-specific content, but the exit gate is not yet satisfied.
-- `F0 - foundation reviewed`: foundation artifacts satisfy the reviewed checklist and planning may begin.
+- `F0 - foundation reviewed`: all 12 foundation artifacts are complete and the foundation review passed with no critical or major findings, so planning may begin.
 
 Engram usage:
 
@@ -315,7 +321,7 @@ Execution rule:
 
 Engram usage:
 
-- Save completed stories.
+- Save the durable outcome of completed stories (decisions, patterns, gotchas), not the story log itself.
 - Save bugs with root cause and fix.
 - Save patterns, conventions, and gotchas discovered during implementation.
 
@@ -396,7 +402,7 @@ Use Engram to preserve:
 2. Discoveries and gotchas
 3. Bugs and root causes
 4. Patterns and conventions
-5. Session continuity
+5. Durable conventions and patterns
 
 Do not use Engram as:
 
@@ -413,7 +419,7 @@ Do not use Engram as:
 | F2 — Planning                | Significant events only   | A contradiction or unplanned scope decision appears while shaping the PRD                                              |
 | F2 -> F3 — Technical handoff | Significant events only   | The handoff introduces non-obvious technical constraints, resolves ambiguity that affects implementation, or records a discarded interpretation that matters later |
 | F3 — Solutioning             | Proactive important saves | Architecture decisions, implementation conventions, discarded alternatives, readiness-relevant discoveries             |
-| F4 — Implementation          | Proactive important saves | Completed stories, bugs, patterns, and stack gotchas                                                                   |
+| F4 — Implementation          | Proactive important saves | Durable outcomes of completed stories, bugs, patterns, and stack gotchas                                               |
 
 ## Anti-Goals
 
